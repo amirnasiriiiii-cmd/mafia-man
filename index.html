@@ -149,7 +149,6 @@ hr{border:0;border-top:1px solid #49404a;margin:20px 0}
 <button class="wide secondary" id="refreshRoomsButton" onclick="loadPublicRooms()">بروزرسانی اتاق‌ها</button>
 <div id="publicRooms" class="small">در حال دریافت...</div>
 </section>
-
 <section class="panel hidden" id="game">
 <h3>اتاق بازی</h3>
 <p>کد اتاق: <b class="gold" id="roomLabel"></b></p>
@@ -724,6 +723,8 @@ console.error('loadPublicRooms:',error);
 loadingRooms=false;
 refreshButton.disabled=false;
 }
+}
+
 async function startGame(){
 if(!currentRoom||currentHost!==userId)
 return say('فقط میزبان می‌تواند بازی را شروع کند.');
@@ -883,7 +884,6 @@ console.warn('refreshGameState',e);
 say('بروزرسانی وضعیت بازی ناموفق بود: '+e.message);
 }
 }
-
 function renderTargetOptions(players){
 const select=$('targetSelect');
 if(!select)return;
@@ -997,6 +997,8 @@ say('نمایش نقش‌ها ناموفق بود: '+e.message);
 }finally{
 b.disabled=false;
 }
+}
+
 async function startGame(){
 if(!currentRoom||currentHost!==userId)
 return say('فقط میزبان می‌تواند بازی را شروع کند.');
@@ -1156,119 +1158,6 @@ console.warn('refreshGameState',e);
 say('بروزرسانی وضعیت بازی ناموفق بود: '+e.message);
 }
 }
-
-function renderTargetOptions(players){
-const select=$('targetSelect');
-if(!select)return;
-
-const previous=select.value;
-select.innerHTML='<option value="">انتخاب بازیکن</option>';
-
-for(const p of players){
-if(p.alive===false||p.isAlive===false)continue;
-const option=document.createElement('option');
-option.value=p.userId;
-option.textContent=p.name||p.playerName||p.userId;
-select.appendChild(option);
-}
-
-if([...select.options].some(o=>o.value===previous))
-select.value=previous;
-}
-
-async function submitGameAction(action){
-const targetId=$('targetSelect').value;
-if(!targetId)return say('ابتدا بازیکن هدف را انتخاب کن.');
-
-const button=$(action==='nightAction'?
-'nightActionButton':'voteButton');
-
-button.disabled=true;
-
-try{
-const result=await callRoleFunction({
-action,
-roomcode:currentRoom,
-targetId
-});
-
-say(result.message||'انتخاب شما ثبت شد.');
-await refreshGameState();
-
-}catch(e){
-say('ثبت انتخاب ناموفق بود: '+e.message);
-}finally{
-button.disabled=false;
-}
-}
-
-async function advanceGamePhase(){
-const b=$('advancePhaseButton');
-b.disabled=true;
-
-try{
-const result=await callRoleFunction({
-action:'advancePhase',
-roomcode:currentRoom
-});
-say(result.message||'مرحله بازی تغییر کرد.');
-await refreshGameState();
-
-}catch(e){
-say('تغییر مرحله ناموفق بود: '+e.message);
-}finally{
-b.disabled=false;
-}
-}
-
-async function togglePauseGame(){
-const b=$('pauseGameButton');
-b.disabled=true;
-
-try{
-const result=await callRoleFunction({
-action:'pauseGame',
-roomcode:currentRoom
-});
-
-say(result.message||(result.paused?
-'بازی متوقف شد.':'بازی ادامه یافت.'));
-
-await refreshGameState();
-
-}catch(e){
-say('تغییر وضعیت توقف ناموفق بود: '+e.message);
-}finally{
-b.disabled=false;
-}
-}
-
-async function showModeratorRoles(){
-const b=$('showRolesButton');
-b.disabled=true;
-
-try{
-const data=await callRoleFunction({
-action:'moderatorRoles',
-roomcode:currentRoom
-});
-
-const ul=$('moderatorRolesList');
-ul.innerHTML='';
-
-for(const item of data.roles||[]){
-const li=document.createElement('li');
-li.textContent=(item.playerName||item.userId||'بازیکن')+
-' — '+(item.roleName||item.role||'نامشخص');
-ul.appendChild(li);
-}
-
-$('moderatorRolesPanel').classList.remove('hidden');
-
-}catch(e){
-say('نمایش نقش‌ها ناموفق بود: '+e.message);
-}finally{
-b.disabled=false;
 }
 function updateReadyButton(){
 $('readyButton').textContent=ready?'لغو آمادگی':'آماده‌ام';
@@ -1525,6 +1414,7 @@ pc.onnegotiationneeded=()=>{};
 
 return state;
 }
+
 async function syncPeers(){
 if(!currentRoom)return;
 
@@ -1722,7 +1612,7 @@ $('micButton').classList.remove('active');
 $('micButton').textContent='برای صحبت نگه دار';
 }
 
-// اصلاح ورود خودکار و بازیابی نام بازیکن
+// بازیابی نام بازیکن بدون رد کردن صفحه ورود
 
 try{
 const savedPlayerName=localStorage.getItem('mafiaPlayerName');
