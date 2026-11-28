@@ -224,7 +224,6 @@ hr{border:0;border-top:1px solid #49404a;margin:20px 0}
 
 <script>
 'use strict';
-
 const CFG={
 endpoint:'https://fra.cloud.appwrite.io/v1',
 project:'6b07ab18000a7a4b0bcc',
@@ -421,6 +420,7 @@ console.warn('بستن اشتراک ناموفق بود:',e);
 }
 playerSub=messageSub=null;
 }
+
 function resetPhoneLogin(){
 pendingPhoneUserId=null;
 $('otpArea').classList.remove('show');
@@ -458,6 +458,7 @@ currentHost=userId;
 currentMaxPlayers=max;
 currentScenario=scenario;
 await enterRoom(code,getName());
+if(currentRoom!==code||!myPlayerRow)throw new Error('اتاق ساخته شد اما ثبت بازیکن میزبان کامل نشد؛ مجوزهای جدول players را بررسی کن.');
 loadPublicRooms();
 }catch(e){
 say('خطا در ساخت اتاق: '+e.message);
@@ -502,6 +503,7 @@ currentMaxPlayers=Number(room.maxplayers)||12;
 currentScenario=room.scenario||'classic';
 say('اتاق پیدا شد؛ در حال ورود...');
 await enterRoom(code,playerName);
+if(currentRoom!==code||!myPlayerRow)throw new Error('ورود به اتاق کامل نشد؛ ثبت بازیکن در جدول players انجام نشد.');
 
 }catch(error){
 say('خطا در ورود از لابی عمومی: '+(error.message||error));
@@ -514,7 +516,6 @@ if(button)button.disabled=false;
 async function joinRoom(){
 await joinRoomByCode($('roomCode').value,$('joinButton'));
 }
-
 async function enterRoom(code,name){
 try{
 await stopSubs();
@@ -625,7 +626,10 @@ gameRefreshTimer=setInterval(
 say('وارد لابی شدی. می‌توانی چت کنی یا دکمه صوتی را نگه داری.');
 
 }catch(e){
-say('خطا در ورود به لابی: '+e.message);
+currentRoom='';
+myPlayerRow='';
+say('خطا در ورود به لابی: '+(e.message||e));
+throw e;
 }
 }
 
@@ -720,8 +724,6 @@ console.error('loadPublicRooms:',error);
 loadingRooms=false;
 refreshButton.disabled=false;
 }
-}
-
 async function startGame(){
 if(!currentRoom||currentHost!==userId)
 return say('فقط میزبان می‌تواند بازی را شروع کند.');
@@ -995,8 +997,279 @@ say('نمایش نقش‌ها ناموفق بود: '+e.message);
 }finally{
 b.disabled=false;
 }
+async function startGame(){
+if(!currentRoom||currentHost!==userId)
+return say('فقط میزبان می‌تواند بازی را شروع کند.');
+
+const b=$('startGameButton');
+b.disabled=true;
+
+try{
+say('در حال بررسی آمادگی بازیکنان و تعیین نقش‌ها...');
+const result=await callRoleFunction({
+action:'startGame',
+roomcode:currentRoom
+});
+
+roleLoaded=false;
+await refreshGameState();
+say(result.message||'بازی شروع شد.');
+
+}catch(e){
+say('شروع بازی ناموفق بود: '+e.message);
+}finally{
+b.disabled=false;
+}
 }
 
+async function refreshGameState(){
+if(!currentRoom)return;
+
+try{
+const r=await db.listRows({
+databaseId:CFG.database,
+tableId:CFG.rooms,
+queries:[
+Appwrite.Query.equal('roomcode',currentRoom),
+Appwrite.Query.limit(1)
+]
+});
+
+const room=r.rows?.[0];
+if(!room)return;
+
+currentHost=room.hostId||currentHost;
+
+const active=String(room.status||'').toLowerCase()==='active';
+const starting=String(room.status||'').toLowerCase()==='starting';
+const finished=String(room.status||'').toLowerCase()==='finished';
+
+$('hostGameControls').classList.toggle('hidden',currentHost!==userId);
+$('startGameButton').classList.toggle('hidden',active||starting||finished);
+$('showRolesButton').classList.toggle('hidden',!active&&!finished);
+$('readyButton').classList.toggle('hidden',active||starting||finished);
+$('liveGamePanel').classList.toggle('hidden',!active&&!finished);
+
+if(starting){
+say('در حال تعیین نقش‌ها...');
+return;
+}
+
+if(!active){
+roleLoaded=false;
+$('myRolePanel').classList.add('hidden');
+$('actionPanel').classList.add('hidden');
+$('moderatorControls').classList.add('hidden');
+
+if(finished){
+$('gamePhaseLabel').textContent='مرحله: پایان';
+$('gameStatusLabel').textContent='برنده: '+(room.winner||'نامشخص');
+$('countdownLabel').textContent='بازی به پایان رسیده است.';
+}
+return;
+}
+
+const state=await callRoleFunction({
+action:'getState',
+roomcode:currentRoom
+});
+
+const phase=state.phase||room.currentphase||'night';
+
+if(state.isModerator&&!state.paused&&
+Number(state.remaining)<=0&&!phaseAdvanceBusy){
+
+phaseAdvanceBusy=true;
+try{
+await callRoleFunction({
+action:'advancePhase',
+roomcode:currentRoom
+});
+}catch(autoError){
+console.warn('auto phase advance',autoError);
+}finally{
+phaseAdvanceBusy=false;
+}
+return;
+}
+
+const phaseNames={
+night:'شب',
+discussion:'گفتگو',
+voting:'رأی‌گیری',
+finished:'پایان',
+lobby:'لابی'
+};
+
+$('gamePhaseLabel').textContent='مرحله: '+(phaseNames[phase]||phase);
+$('gameStatusLabel').textContent=state.paused?
+'بازی متوقف است':'بازی در جریان است';
+
+$('countdownLabel').textContent=state.paused?
+'زمان متوقف شده':
+'زمان باقی‌مانده: '+Math.max(0,Number(state.remaining)||0)+' ثانیه';
+
+$('moderatorControls').classList.toggle('hidden',!state.isModerator);
+$('pauseGameButton').textContent=state.paused?'ادامه بازی':'توقف بازی';
+
+renderTargetOptions(state.players||[]);
+
+const ownRole=state.myRole?.roleName||
+state.myRole?.role||
+state.roleName||
+state.role||
+'نامشخص';
+
+$('myRoleName').textContent=ownRole;
+$('myRolePanel').classList.remove('hidden');
+roleLoaded=true;
+
+const roleId=state.myRole?.role||state.role||'';
+
+const canNight=phase==='night'&&[
+'mafia','godfather','doctor','detective','ranger',
+'guard','sniper','special_detective','doctor_lecter',
+'negotiator','natasha','johnny','bomber','poisoner',
+'wizard','professional_killer','werewolf',
+'guardian_angel','jailer','spy','bodyguard'
+].includes(roleId);
+
+const me=(state.players||[]).find(x=>x.userId===userId);
+const canVote=phase==='voting'&&me&&
+me.canVote!==false&&me.alive!==false;
+
+$('nightActionButton').classList.toggle('hidden',!canNight);
+$('voteButton').classList.toggle('hidden',!canVote);
+
+$('targetLabel').textContent=phase==='voting'?
+'برای رأی‌گیری بازیکن را انتخاب کن':
+'هدف اقدام شب را انتخاب کن';
+
+$('actionPanel').classList.toggle('hidden',!canNight&&!canVote);
+
+if(state.winner){
+$('gameStatusLabel').textContent='برنده: '+state.winner;
+}
+
+}catch(e){
+console.warn('refreshGameState',e);
+say('بروزرسانی وضعیت بازی ناموفق بود: '+e.message);
+}
+}
+
+function renderTargetOptions(players){
+const select=$('targetSelect');
+if(!select)return;
+
+const previous=select.value;
+select.innerHTML='<option value="">انتخاب بازیکن</option>';
+
+for(const p of players){
+if(p.alive===false||p.isAlive===false)continue;
+const option=document.createElement('option');
+option.value=p.userId;
+option.textContent=p.name||p.playerName||p.userId;
+select.appendChild(option);
+}
+
+if([...select.options].some(o=>o.value===previous))
+select.value=previous;
+}
+
+async function submitGameAction(action){
+const targetId=$('targetSelect').value;
+if(!targetId)return say('ابتدا بازیکن هدف را انتخاب کن.');
+
+const button=$(action==='nightAction'?
+'nightActionButton':'voteButton');
+
+button.disabled=true;
+
+try{
+const result=await callRoleFunction({
+action,
+roomcode:currentRoom,
+targetId
+});
+
+say(result.message||'انتخاب شما ثبت شد.');
+await refreshGameState();
+
+}catch(e){
+say('ثبت انتخاب ناموفق بود: '+e.message);
+}finally{
+button.disabled=false;
+}
+}
+
+async function advanceGamePhase(){
+const b=$('advancePhaseButton');
+b.disabled=true;
+
+try{
+const result=await callRoleFunction({
+action:'advancePhase',
+roomcode:currentRoom
+});
+say(result.message||'مرحله بازی تغییر کرد.');
+await refreshGameState();
+
+}catch(e){
+say('تغییر مرحله ناموفق بود: '+e.message);
+}finally{
+b.disabled=false;
+}
+}
+
+async function togglePauseGame(){
+const b=$('pauseGameButton');
+b.disabled=true;
+
+try{
+const result=await callRoleFunction({
+action:'pauseGame',
+roomcode:currentRoom
+});
+
+say(result.message||(result.paused?
+'بازی متوقف شد.':'بازی ادامه یافت.'));
+
+await refreshGameState();
+
+}catch(e){
+say('تغییر وضعیت توقف ناموفق بود: '+e.message);
+}finally{
+b.disabled=false;
+}
+}
+
+async function showModeratorRoles(){
+const b=$('showRolesButton');
+b.disabled=true;
+
+try{
+const data=await callRoleFunction({
+action:'moderatorRoles',
+roomcode:currentRoom
+});
+
+const ul=$('moderatorRolesList');
+ul.innerHTML='';
+
+for(const item of data.roles||[]){
+const li=document.createElement('li');
+li.textContent=(item.playerName||item.userId||'بازیکن')+
+' — '+(item.roleName||item.role||'نامشخص');
+ul.appendChild(li);
+}
+
+$('moderatorRolesPanel').classList.remove('hidden');
+
+}catch(e){
+say('نمایش نقش‌ها ناموفق بود: '+e.message);
+}finally{
+b.disabled=false;
+}
 function updateReadyButton(){
 $('readyButton').textContent=ready?'لغو آمادگی':'آماده‌ام';
 }
@@ -1252,7 +1525,6 @@ pc.onnegotiationneeded=()=>{};
 
 return state;
 }
-
 async function syncPeers(){
 if(!currentRoom)return;
 
@@ -1450,9 +1722,34 @@ $('micButton').classList.remove('active');
 $('micButton').textContent='برای صحبت نگه دار';
 }
 
+// اصلاح ورود خودکار و بازیابی نام بازیکن
+
+try{
+const savedPlayerName=localStorage.getItem('mafiaPlayerName');
+if(savedPlayerName){
+$('welcomeName').value=savedPlayerName;
+}
+}catch(e){
+console.warn('بازیابی نام ناموفق بود:',e);
+}
+
+$('welcomeName').addEventListener('input',()=>{
+try{
+localStorage.setItem('mafiaPlayerName',getName());
+}catch(e){
+console.warn('ذخیره نام ناموفق بود:',e);
+}
+});
+
 (async()=>{
-let a=await ensureAuth();
-if(a)revealApp();
+const a=await ensureAuth();
+
+if(a){
+showMode('guest');
+authMessage(
+'حساب قبلی شناسایی شد؛ نام بازیکن را بررسی کن و ورود مهمان را بزن.'
+);
+}
 })();
 
 </script>
