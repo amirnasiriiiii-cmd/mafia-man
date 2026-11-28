@@ -1,372 +1,395 @@
 ```html
-.room-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#292319,#17151a 65%,#101014);border:1px solid #92703a;border-radius:14px;padding:16px;margin:10px 0;box-shadow:0 9px 24px #0005}
-.room-card:after{content:"♛";position:absolute;left:12px;top:7px;font-size:32px;color:#d4ad6320}
-.room-card h4{color:#f0d18a;font-size:16px;margin:0 0 9px}
-.room-info{color:#d3c5aa;line-height:2.2;font-size:12px}
-.room-status{color:#c5a45f}.room-status.full{color:#c5a45f}
-.empty-rooms{padding:25px 10px;text-align:center;color:#b8a98e;line-height:2}
-#players li{background:linear-gradient(110deg,#28231b,#17161a);border:1px solid #72572e;border-radius:11px;padding:12px;margin:8px 0}
-.player-line{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.chat-box{background:#09090c;border:1px solid #765b31;border-radius:13px}
-.chat-message{background:linear-gradient(110deg,#29231b,#17161a);border:1px solid #574327}
-.chat-message b{color:#edce85}
-.role-card{background:radial-gradient(circle at 50% 0%,#49351f,#171419 75%);border:1px solid #d2a957;box-shadow:0 8px 28px #0008}
-.role-name{color:#f4d58c;text-shadow:0 0 15px #d6a64b55}
-.role-list li{background:#211e19;border-color:#6b522d}
-.mic{background:linear-gradient(110deg,#f1d48d,#a97831);color:#1a140b;border:1px solid #f4d995;border-radius:12px}
-.mic.active{background:linear-gradient(110deg,#d9b66e,#936323);color:#171109}
-.mic-state{color:#d4b46e}
-#message{color:#f0d18a}
-.phase-line{color:#e7d3a7}
-@media(max-width:420px){.app-header h1{font-size:28px}.brand{font-size:33px;letter-spacing:2px}.panel{padding:16px}}
-</style>
-</head>
-<body>
-<main>
-<section id="welcome" class="welcome">
-  <div class="eyebrow">THE SECRET FAMILY</div>
-  <div class="mafia-emblem"><div class="emblem-ring"><span>♛</span><small>MM</small></div></div>
-  <div class="brand">MAFIA <span>MAN</span></div>
-  <div class="tagline">قدرت در سکوت است؛ اعتماد، گران‌بهاترین دارایی خانواده</div>
-  <div class="rule"><i></i><span>ورود به خانواده</span><i></i></div>
-
-  <div class="auth-tabs">
-    <button id="phoneTab" class="auth-tab active" onclick="showMode('phone')">ورود با شماره موبایل</button>
-    <button id="guestTab" class="auth-tab" onclick="showMode('guest')">ورود مهمان</button>
-  </div>
-
-  <div id="phoneMode">
-    <label class="field-label" for="phone">شماره موبایل</label>
-    <input id="phone" type="tel" inputmode="tel" placeholder="مثلاً 09123456789">
-    <button id="sendCodeBtn" class="primary" onclick="startPhoneLogin()">ارسال کد ورود</button>
-    <div id="otpBox" class="otp">
-      <label class="field-label" for="otp">کد تأیید</label>
-      <input id="otp" inputmode="numeric" placeholder="کد پیامک شده">
-      <button class="primary" onclick="verifyPhoneCode()">تأیید و ورود</button>
-      <button class="text-btn" onclick="resetPhoneLogin()">تغییر شماره موبایل</button>
-    </div>
-  </div>
-
-  <div id="guestMode" class="hidden">
-    <label class="field-label" for="guestName">نام بازیکن</label>
-    <input id="guestName" maxlength="24" placeholder="نامی که دیگران می‌بینند">
-    <p class="guest-copy">بدون نیاز به شماره موبایل وارد بازی شو و در اتاق‌های عمومی یا خصوصی شرکت کن.</p>
-    <button class="primary" onclick="continueAsGuest()">ورود به‌عنوان مهمان</button>
-  </div>
-  <div id="authMessage" class="auth-message"></div>
-  <div class="footer">MAFIA MAN · BLACK & GOLD EDITION<br>ورود شما به معنای پذیرش قوانین خانواده است.</div>
-</section>
-
-<section id="app" class="hidden">
-  <header class="app-header">
-    <div class="header-mark">♛</div>
-    <h1>MAFIA <span>MAN</span></h1>
-    <div class="subtitle">به خانواده خوش آمدی؛ بازی از اینجا آغاز می‌شود</div>
-  </header>
-
-  <section id="entry" class="panel">
-    <div class="section-kicker">FAMILY HEADQUARTERS</div>
-    <h3>ورود به دنیای مافیا</h3>
-    <label class="field-label" for="playerName">نام بازیکن</label>
-    <input id="playerName" maxlength="24" placeholder="نام خود را وارد کن">
-    <div class="gold-divider">CHOOSE YOUR DESTINY</div>
-    <button class="wide" onclick="createRoom()">♛ ساخت اتاق جدید</button>
-    <button class="wide secondary" onclick="showPublicLobby()">ورود به لابی عمومی</button>
-    <label class="field-label" for="roomCode">کد اتاق خصوصی</label>
-    <input id="roomCode" maxlength="12" placeholder="کد اتاق را وارد کن">
-    <button class="wide secondary" onclick="joinRoomByCode()">ورود به اتاق با کد</button>
-    <div id="entryMessage" class="small"></div>
-  </section>
-
-  <section id="publicLobby" class="panel hidden">
-    <div class="section-kicker">THE UNDERGROUND NETWORK</div>
-    <div class="public-title"><h3>لابی عمومی خانواده</h3><span class="small"><span class="online-dot"></span>اتاق‌های فعال</span></div>
-    <p class="small">یکی از اتاق‌های آماده را انتخاب کن و وارد جمع بازیکنان شو.</p>
-    <button class="wide" onclick="loadPublicRooms()">⟳ بروزرسانی اتاق‌ها</button>
-    <div id="publicRooms"></div>
-    <div id="publicMessage" class="small"></div>
-    <button class="wide secondary" onclick="backToEntry()">بازگشت</button>
-  </section>
-
-  <section id="game" class="hidden">
-    <div class="panel">
-      <div class="section-kicker">PRIVATE FAMILY ROOM</div>
-      <h3>اتاق خانواده</h3>
-      <div class="phase-line"><span>کد اتاق: <b id="currentRoomCode" class="gold">---</b></span><span>وضعیت: <b id="roomStatus" class="gold">در انتظار</b></span></div>
-      <p id="roomMessage" class="small">بازیکنان در حال ورود هستند.</p>
-      <div class="gold-divider">FAMILY MEMBERS</div>
-      <ul id="players"></ul>
-      <div id="hostControls" class="hidden">
-        <button class="wide" onclick="startGame()">♛ شروع بازی</button>
-        <button class="wide secondary" onclick="showModeratorRoles()">مدیریت نقش‌ها</button>
-      </div>
-      <button id="readyBtn" class="wide secondary" onclick="setReady()">اعلام آمادگی</button>
-      <button class="wide secondary" onclick="leaveRoom()">خروج از اتاق</button>
-    </div>
-
-    <div id="liveGame" class="panel hidden">
-      <div class="section-kicker">THE GAME IS ON</div>
-      <h3>میز بازی</h3>
-      <div class="phase-line"><span>مرحله: <b id="phaseName" class="gold">---</b></span><span>زمان: <b id="phaseTimer" class="gold">60</b></span></div>
-      <div id="rolePanel" class="role-card hidden"><div class="small">نقش مخفی شما</div><div id="roleName" class="role-name">---</div><div id="roleDescription" class="small"></div></div>
-      <div id="actionPanel" class="panel hidden">
-        <h3>انتخاب هدف</h3>
-        <div id="targetOptions"></div>
-        <button class="wide" onclick="submitGameAction()">ثبت انتخاب</button>
-      </div>
-      <div id="moderatorPanel" class="panel hidden">
-        <h3>پنل گرداننده</h3>
-        <div id="moderatorContent"></div>
-        <button class="wide secondary" onclick="advanceGamePhase()">رفتن به مرحله بعد</button>
-        <button class="wide secondary" onclick="togglePauseGame()">توقف / ادامه بازی</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="section-kicker">FAMILY COMMUNICATION</div>
-      <h3>گفتگوی خانواده</h3>
-      <div id="chatBox" class="chat-box"></div>
-      <div class="chat-input"><input id="chatInput" placeholder="پیام خود را بنویس..."><button onclick="sendChat()">ارسال</button></div>
-    </div>
-
-    <div class="panel">
-      <div class="section-kicker">SECURE VOICE CHANNEL</div>
-      <h3>ارتباط صوتی</h3>
-      <p class="small">برای صحبت، دکمه را نگه دار و پس از پایان صحبت رها کن.</p>
-      <button id="micBtn" class="mic">نگه دار و صحبت کن</button>
-      <div id="voiceStatus" class="small">میکروفون خاموش است.</div>
-    </div>
-  </section>
-</section>
-</main>
-    const count=(playersResult.rows||[]).length;
-    const max=Number(room.maxplayers)||12;
-    const card=document.createElement('div');
-    card.className='room-card';
-    const title=document.createElement('h4');
-    title.textContent='♛ اتاق '+room.roomcode;
-    const info=document.createElement('div');
-    info.className='room-info';
-    info.textContent='بازیکنان: '+count+' از '+max+' · سناریو: '+scenarioName(room.scenario);
-    const status=document.createElement('div');
-    status.className='room-status'+(count>=max?' full':'');
+const CFG={endpoint:'https://fra.cloud.appwrite.io/v1',project:'6b07ab18000a7a4b0bcc',database:'6b07af6f000798319ab0',rooms:'6b07af9d00191c9f315e',players:'6b07b22000258b36e472',messages:'6b07b4dd003d807c28e1',functionId:'6b07d13e00207f50c75c'};
+const {Client,Account,TablesDB,Functions,ID,Query}=Appwrite;
+const client=new Client().setEndpoint(CFG.endpoint).setProject(CFG.project);
+const account=new Account(client),db=new TablesDB(client),functions=new Functions(client);
+const $=id=>document.getElementById(id);
+let userId='',currentRoom='',currentHost='',myPlayerRow='',ready=false,pendingPhoneUserId=null,pendingPhoneSessionId=null;
+let roomSub=null,messageSub=null,gameRefreshTimer=null,phaseAdvanceBusy=false,roleLoaded=false,loadingRooms=false;
+let seenMessages=new Set(),localStream=null,pttActive=false,peers=new Map();
+const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+function say(message){$('message').textContent=String(message||'')}
+function authMessage(message){$('authMessage').textContent=String(message||'')}
+function getName(){return ($('welcomeName').value||'بازیکن').trim().slice(0,50)||'بازیکن'}
+function normalizePhone(value){let p=String(value||'').replace(/[^\d+]/g,'');if(p.startsWith('00'))p='+'+p.slice(2);if(p.startsWith('0'))p='+98'+p.slice(1);if(!p.startsWith('+'))p='+'+p;return p}
+function showMode(mode){
+ $('phoneMode').classList.toggle('hidden',mode!=='phone');
+ $('guestMode').classList.toggle('hidden',mode!=='guest');
+ $('phoneTab').classList.toggle('active',mode==='phone');
+ $('guestTab').classList.toggle('active',mode==='guest');
+ authMessage('');
+}
+async function ensureAuth(){
+ try{const u=await account.get();userId=u.$id;return u}
+ catch(e){return null}
+}
+function revealApp(){
+ $('welcome').classList.add('hidden');$('app').classList.remove('hidden');
+ $('entry').classList.remove('hidden');$('publicLobby').classList.remove('hidden');
+ say('به خانواده MAFIA MAN خوش آمدی.');
+}
+async function continueAsGuest(){
+ const b=$('guestButton');b.disabled=true;
+ try{
+  const name=getName();if(!name){authMessage('ابتدا نام بازیکن را وارد کن.');return}
+  let u=await ensureAuth();
+  if(!u){u=await account.createAnonymousSession();userId=u.userId||u.$id}
+  localStorage.setItem('mafiaPlayerName',name);revealApp();
+ }catch(e){authMessage('ورود مهمان ناموفق بود: '+e.message)}
+ finally{b.disabled=false}
+}
+async function startPhoneLogin(){
+ const phone=normalizePhone($('phoneNumber').value);
+ if(phone.length<8)return authMessage('شماره موبایل را با کد کشور وارد کن.');
+ const b=$('sendCodeButton');b.disabled=true;
+ try{
+  const token=await account.createPhoneToken(ID.unique(),phone);
+  pendingPhoneUserId=token.userId;pendingPhoneSessionId=token.$id;
+  $('otpArea').classList.add('show');authMessage('کد تأیید برای شماره شما ارسال شد.');
+ }catch(e){authMessage('ارسال کد ناموفق بود: '+e.message)}
+ finally{b.disabled=false}
+}
+async function verifyPhoneCode(){
+ const code=$('otpCode').value.trim();if(!pendingPhoneUserId||!code)return authMessage('کد تأیید را وارد کن.');
+ const b=$('verifyCodeButton');b.disabled=true;
+ try{
+  await account.createSession(pendingPhoneUserId,code);
+  const u=await account.get();userId=u.$id;
+  localStorage.setItem('mafiaPlayerName',getName());revealApp();
+ }catch(e){authMessage('کد تأیید نامعتبر است یا منقضی شده: '+e.message)}
+ finally{b.disabled=false}
+}
+function resetPhoneLogin(){
+ $('otpArea').classList.remove('show');$('otpCode').value='';
+ pendingPhoneUserId=null;pendingPhoneSessionId=null;authMessage('');
+}
+async function callRoleFunction(payload){
+ const execution=await functions.createExecution(CFG.functionId,JSON.stringify(payload),false,'/','POST',{'Content-Type':'application/json'});
+ let result={};
+ try{result=JSON.parse(execution.responseBody||'{}')}catch(e){throw new Error(execution.responseBody||'پاسخ نامعتبر از سرور')}
+ if(execution.status==='failed'||execution.responseStatusCode>=400||result.error)throw new Error(result.error||result.message||'اجرای عملیات سرور ناموفق بود');
+ return result;
+}
+function scenarioName(v){return ({classic:'کلاسیک',commando:'تکاور',negotiation:'مذاکره'})[v]||v||'کلاسیک'}
+async function createRoom(){
+ const b=$('createButton');b.disabled=true;
+ try{
+  if(!userId){const u=await ensureAuth();if(!u)throw new Error('ابتدا وارد حساب شو.')}
+  const roomcode=Math.random().toString(36).slice(2,8).toUpperCase();
+  const maxplayers=Number($('maxPlayers').value)||12;
+  const scenario=$('scenario').value||'classic';
+  const data={roomcode,hostId:userId,status:'waiting',maxplayers,scenario,currentphase:'lobby'};
+  await db.createRow({databaseId:CFG.database,tableId:CFG.rooms,rowId:ID.unique(),data});
+  await joinRoomByCode(roomcode);
+ }catch(e){say('ساخت اتاق ناموفق بود: '+e.message)}
+ finally{b.disabled=false}
+}
+async function joinRoom(){
+ const code=$('roomCode').value.trim().toUpperCase();
+ if(!code)return say('کد اتاق را وارد کن.');
+ await joinRoomByCode(code);
+}
+async function joinRoomByCode(codeArg){
+ const code=String(codeArg||$('roomCode').value||'').trim().toUpperCase();
+ if(!code)return say('کد اتاق را وارد کن.');
+ try{
+  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[Query.equal('roomcode',code),Query.limit(1)]});
+  const room=r.rows?.[0];if(!room)return say('اتاقی با این کد پیدا نشد.');
+  await enterRoom(room);
+ }catch(e){say('ورود به اتاق ناموفق بود: '+e.message)}
+}
+async function enterRoom(room){
+ if(!userId){const u=await ensureAuth();if(!u)throw new Error('ابتدا وارد حساب شو.')}
+ const code=room.roomcode;
+ const existing=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Query.equal('roomcode',code),Query.equal('UserId',userId),Query.limit(1)]});
+ if(existing.rows?.length){myPlayerRow=existing.rows[0].$id;ready=!!existing.rows[0].isReady}
+ else{
+  const all=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Query.equal('roomcode',code),Query.limit(100)]});
+  if(all.rows.length>=Number(room.maxplayers||12))throw new Error('ظرفیت این اتاق تکمیل است.');
+  const row=await db.createRow({databaseId:CFG.database,tableId:CFG.players,rowId:ID.unique(),data:{roomcode:code,UserId:userId,PlayerName:getName(),isReady:false,isAlive:true}});
+  myPlayerRow=row.$id;ready=false;
+ }
+ currentRoom=code;currentHost=room.hostId||'';roleLoaded=false;
+ $('entry').classList.add('hidden');$('publicLobby').classList.add('hidden');$('game').classList.remove('hidden');
+ $('roomLabel').textContent=code;$('hostLabel').textContent='میزبان: '+(currentHost===userId?'شما':'میزبان اتاق');
+ $('capacityLabel').textContent='ظرفیت: '+room.maxplayers+' بازیکن';
+ $('scenarioLabel').textContent='سناریو: '+scenarioName(room.scenario);
+ $('chatBox').innerHTML='';seenMessages.clear();
+ await refreshPlayers();await loadChat();await syncPeers();
+ await stopSubs();
+ roomSub=client.subscribe('tablesdb.'+CFG.database+'.tables.'+CFG.players+'.rows',response=>{
+  if(response.events?.some(e=>e.includes('.rows.')))refreshPlayers();
+ });
+ messageSub=client.subscribe('tablesdb.'+CFG.database+'.tables.'+CFG.messages+'.rows',response=>{
+  const m=response.payload;if(m?.roomcode!==currentRoom)return;
+  if(m.messageType==='chat')appendChat(m);
+  else if(m.messageType==='rtc')handleSignal(m).catch(console.warn);
+ });
+ if(gameRefreshTimer)clearInterval(gameRefreshTimer);
+ gameRefreshTimer=setInterval(()=>{refreshGameState();},3000);
+ await refreshGameState();say('با موفقیت وارد اتاق شدی.');
+}
+async function stopSubs(){
+ if(roomSub){roomSub();roomSub=null}
+ if(messageSub){messageSub();messageSub=null}
+}
+async function loadPublicRooms(){
+ if(loadingRooms)return;loadingRooms=true;
+ const box=$('publicRooms'),button=$('refreshRoomsButton');
+ button.disabled=true;box.textContent='در حال دریافت اتاق‌ها...';
+ try{
+  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[Query.equal('status','waiting'),Query.limit(50)]});
+  box.innerHTML='';let visibleCount=0;
+  for(const room of r.rows||[]){
+   try{
+    const playersResult=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Query.equal('roomcode',room.roomcode),Query.limit(100)]});
+    const count=(playersResult.rows||[]).length,max=Number(room.maxplayers)||12;
+    const card=document.createElement('div');card.className='room-card';
+    const title=document.createElement('h4');title.textContent='♛ اتاق '+room.roomcode;
+    const info=document.createElement('div');info.className='room-info';info.textContent='بازیکنان: '+count+' از '+max+' · سناریو: '+scenarioName(room.scenario);
+    const status=document.createElement('div');status.className='room-status'+(count>=max?' full':'');
     status.textContent=count>=max?'ظرفیت تکمیل است':'آماده پذیرش بازیکن';
     card.append(title,info,status);
-    if(count<max){
-     const btn=document.createElement('button');
-     btn.className='wide';
-     btn.textContent='ورود به اتاق';
-     btn.onclick=()=>joinRoomByCode(room.roomcode,btn);
-     card.appendChild(btn);
-    }
-    box.appendChild(card);
-    visibleCount++;
+    if(count<max){const btn=document.createElement('button');btn.className='wide';btn.textContent='ورود به اتاق';btn.onclick=()=>joinRoomByCode(room.roomcode);card.appendChild(btn)}
+    box.appendChild(card);visibleCount++;
    }catch(e){console.warn('خواندن بازیکنان اتاق ناموفق بود',e)}
+  }
+  if(!visibleCount)box.innerHTML='<div class="empty-rooms">در حال حاضر اتاق عمومی فعالی وجود ندارد.<br>می‌توانی اولین اتاق را بسازی.</div>';
+ }catch(e){box.textContent='خطا در دریافت اتاق‌ها: '+e.message}
+ finally{loadingRooms=false;button.disabled=false}
+}
+const CFG={endpoint:'https://fra.cloud.appwrite.io/v1',project:'6b07ab18000a7a4b0bcc',database:'6b07af6f000798319ab0',rooms:'6b07af9d00191c9f315e',players:'6b07b22000258b36e472',messages:'6b07b4dd003d807c28e1',functionId:'6b07d13e00207f50c75c'};
+const client=new Appwrite.Client().setEndpoint(CFG.endpoint).setProject(CFG.project),account=new Appwrite.Account(client),db=new Appwrite.TablesDB(client),realtime=new Appwrite.Realtime(client),functions=new Appwrite.Functions(client);
+let userId=null,pendingPhoneUserId=null,currentRoom='',currentHost='',myPlayerRow='',currentMaxPlayers=12,currentScenario='classic',ready=false,playerSub=null,messageSub=null,lobbyTimer=null,gameRefreshTimer=null,loadingRooms=false,roleLoaded=false;
+let peers=new Map(),localStream=null,pttActive=false,seenMessages=new Set(),chatRefreshBusy=false,phaseAdvanceBusy=false;
+const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+const $=id=>document.getElementById(id);function say(t){$('message').textContent=t}function authMessage(t){$('authMessage').textContent=t||''}function getName(){return $('welcomeName').value.trim()}function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}function scenarioName(v){return({classic:'کلاسیک',commando:'تکاور',negotiation:'مذاکره'})[v]||'کلاسیک'}
+function showMode(m){let g=m==='guest';$('phoneMode').classList.toggle('hidden',g);$('guestMode').classList.toggle('hidden',!g);$('phoneTab').classList.toggle('active',!g);$('guestTab').classList.toggle('active',g);authMessage('')}
+function normalizePhone(v){const fa='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩';let p=String(v||'').trim().replace(/[۰-۹]/g,d=>String(fa.indexOf(d))).replace(/[٠-٩]/g,d=>String(ar.indexOf(d))).replace(/[\s()-]/g,'');if(p.startsWith('00'))p='+'+p.slice(2);return p}
+async function ensureAuth(){try{let a=await account.get();userId=a.$id;return a}catch(e){userId=null;return null}}
+async function callRoleFunction(payload){const token=await account.createJWT();const execution=await functions.createExecution({functionId:CFG.functionId,body:JSON.stringify(payload),async:false,xpath:'/',method:'POST',headers:{'x-appwrite-user-jwt':token.jwt}});let result={};try{result=JSON.parse(execution.responseBody||'{}')}catch(e){throw new Error('پاسخ تابع قابل خواندن نیست.')}if(execution.responseStatusCode<200||execution.responseStatusCode>=300||!result.ok)throw new Error(result.error||('خطای تابع: '+execution.responseStatusCode));return result}
+function revealApp(){ $('welcome').classList.add('hidden');$('app').classList.remove('hidden');say('اتصال برقرار شد. خوش آمدی.');loadPublicRooms();if(lobbyTimer)clearInterval(lobbyTimer);lobbyTimer=setInterval(loadPublicRooms,15000)}
+async function startPhoneLogin(){let b=$('sendCodeButton'),phone=normalizePhone($('phoneNumber').value);if(!getName())return authMessage('ابتدا نام بازیکن را وارد کن.');if(!/^\+[1-9]\d{7,14}$/.test(phone))return authMessage('شماره را همراه کد کشور وارد کن.');b.disabled=true;authMessage('در حال ارسال کد...');try{if(userId){try{await account.deleteSession('current')}catch(e){}userId=null}let t=await account.createPhoneToken({userId:Appwrite.ID.unique(),phone});pendingPhoneUserId=t.userId;$('otpArea').classList.add('show');authMessage('کد ارسال شد.')}catch(e){authMessage('خطا: '+e.message)}finally{b.disabled=false}}
+async function verifyPhoneCode(){let c=$('otpCode').value.trim();if(!pendingPhoneUserId)return authMessage('ابتدا کد درخواست کن.');if(!/^\d{4,8}$/.test(c))return authMessage('کد را درست وارد کن.');$('verifyCodeButton').disabled=true;try{await account.createSession({userId:pendingPhoneUserId,secret:c});let a=await account.get();userId=a.$id;pendingPhoneUserId=null;revealApp()}catch(e){authMessage('کد نامعتبر است: '+e.message)}finally{$('verifyCodeButton').disabled=false}}
+async function continueAsGuest(){if(!getName())return authMessage('نام بازیکن را وارد کن.');$('guestButton').disabled=true;try{if(!userId){await account.createAnonymousSession();let a=await account.get();userId=a.$id}revealApp()}catch(e){authMessage('ورود مهمان ناموفق: '+e.message)}finally{$('guestButton').disabled=false}}
+async function stopSubs(){for(const s of [playerSub,messageSub]){if(!s)continue;try{if(typeof s.unsubscribe==='function')await s.unsubscribe();else if(typeof s.close==='function')await s.close();else if(typeof s==='function')await s();}catch(e){console.warn('بستن اشتراک ناموفق بود:',e)}}playerSub=messageSub=null}
+async function createRoom(){try{if(!userId)return say('ابتدا وارد شو.');if(!getName())return say('نام بازیکن را وارد کن.');$('createButton').disabled=true;say('در حال ساخت اتاق...');let code=makeCode(),max=Number($('maxPlayers').value),scenario=$('scenario').value;await db.createRow({databaseId:CFG.database,tableId:CFG.rooms,rowId:Appwrite.ID.unique(),data:{roomcode:code,hostId:userId,status:'waiting',scenario,assistantModeratorId:'',winner:'',maxplayers:max,currentphase:'lobby'}});currentHost=userId;currentMaxPlayers=max;currentScenario=scenario;await enterRoom(code,getName());loadPublicRooms()}catch(e){say('خطا در ساخت اتاق: '+e.message)}finally{$('createButton').disabled=false}}
+async function joinRoomByCode(code,button=null){
+ try{
+  if(!userId)return say('ابتدا وارد بازی شو.');
+  const playerName=getName();
+  code=String(code||'').trim().toUpperCase();
+  if(!playerName)return say('ابتدا نام بازیکن را وارد کن.');
+  if(!code)return say('کد اتاق معتبر نیست.');
+  if(button)button.disabled=true;
+  say('در حال بررسی اتاق '+code+' ...');
+  const result=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(1)]});
+  const room=result.rows&&result.rows[0];
+  if(!room){say('اتاق پیدا نشد؛ فهرست را بروزرسانی کن.');return;}
+  if(room.status!=='waiting'||room.currentphase!=='lobby'){
+   say('این اتاق در حال بازی است و امکان ورود ندارد.');return;
+  }
+  currentHost=room.hostId;
+  currentMaxPlayers=Number(room.maxplayers)||12;
+  currentScenario=room.scenario||'classic';
+  say('اتاق پیدا شد؛ در حال ورود...');
+  await enterRoom(code,playerName);
+ }catch(error){
+  say('خطا در ورود از لابی عمومی: '+(error.message||error));
+  console.error('joinRoomByCode:',error);
+ }finally{if(button)button.disabled=false;}
+}
+async function joinRoom(){await joinRoomByCode($('roomCode').value,$('joinButton'));}
+async function enterRoom(code,name){try{await stopSubs();await closeVoice();currentRoom=code;seenMessages.clear();let ex=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.equal('UserId',userId),Appwrite.Query.limit(1)]}),mine=ex.rows[0];if(mine){myPlayerRow=mine.$id;ready=!!mine.isReady}else{let count=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(100)]});if(count.rows.length>=currentMaxPlayers){currentRoom='';return say('ظرفیت اتاق تکمیل است.')}let cr=await db.createRow({databaseId:CFG.database,tableId:CFG.players,rowId:Appwrite.ID.unique(),data:{roomcode:code,PlayerName:name,UserId:userId,isReady:false,isAlive:true,isSilenced:false,canVote:true,hasSpoken:false,isModerator:false}});myPlayerRow=cr.$id;ready=false}
+$('entry').classList.add('hidden');$('publicLobby').classList.add('hidden');$('game').classList.remove('hidden');$('roomLabel').textContent=code;$('capacityLabel').textContent='ظرفیت: '+currentMaxPlayers+' بازیکن';$('scenarioLabel').textContent='سناریو: '+scenarioName(currentScenario);$('hostLabel').textContent=currentHost===userId?'شما میزبان اتاق هستید.':'بازیکن اتاق';updateReadyButton();await refreshPlayers();await loadChat();
+playerSub=await realtime.subscribe(Appwrite.Channel.tablesdb(CFG.database).table(CFG.players).row(),e=>{if(e.payload?.roomcode===currentRoom)refreshPlayers()});
+messageSub=await realtime.subscribe(Appwrite.Channel.tablesdb(CFG.database).table(CFG.messages).row(),e=>{let m=e.payload;if(m?.roomcode!==currentRoom)return;if(m.messageType==='chat')appendChat(m);else if(m.messageType==='rtc')handleSignal(m).catch(err=>console.warn(err));else if(m.messageType==='voice-state')updateVoiceState(m)});
+await syncPeers();roleLoaded=false;$('hostGameControls').classList.toggle('hidden',currentHost!==userId);$('liveGamePanel').classList.add('hidden');$('myRolePanel').classList.add('hidden');$('moderatorRolesPanel').classList.add('hidden');await refreshGameState();if(gameRefreshTimer)clearInterval(gameRefreshTimer);gameRefreshTimer=setInterval(()=>refreshGameState().catch(console.warn),5000);say('وارد لابی شدی. می‌توانی چت کنی یا دکمه صوتی را نگه داری.')}catch(e){say('خطا در ورود به لابی: '+e.message)}}
+async function loadPublicRooms(){
+ if(!userId||loadingRooms)return;
+ loadingRooms=true;
+ const box=$('publicRooms'),refreshButton=$('refreshRoomsButton');
+ refreshButton.disabled=true;
+ box.textContent='در حال دریافت اتاق‌ها...';
+ try{
+  const result=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[
+   Appwrite.Query.equal('status','waiting'),
+   Appwrite.Query.equal('currentphase','lobby'),
+   Appwrite.Query.limit(50)
+  ]});
+  box.innerHTML='';
+  let visibleCount=0;
+  for(const room of (result.rows||[])){
+   if(!room.roomcode)continue;
+   let playersResult;
+   try{
+    playersResult=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[
+     Appwrite.Query.equal('roomcode',room.roomcode),Appwrite.Query.limit(100)
+    ]});
+   }catch(playerError){
+    console.warn('دریافت بازیکنان اتاق ناموفق بود:',room.roomcode,playerError);
+    continue;
+   }
+   const players=playersResult.rows||[];
+   // اتاق‌های بدون بازیکن و اتاق‌های انتظار قدیمی فقط از فهرست عمومی پنهان می‌شوند؛ حذف دیتابیس انجام نمی‌شود.
+   const createdAt=room.$createdAt?Date.parse(room.$createdAt):0;
+   const olderThan24Hours=createdAt>0&&(Date.now()-createdAt)>24*60*60*1000;
+   if(players.length===0||olderThan24Hours)continue;
+   const max=Number(room.maxplayers)||12;
+   const full=players.length>=max;
+   const card=document.createElement('div');card.className='room-card';
+   const heading=document.createElement('h4');heading.textContent='اتاق '+room.roomcode;
+   const info=document.createElement('div');info.className='room-info';info.textContent='بازیکنان: '+players.length+' / '+max+' · سناریو: '+scenarioName(room.scenario);
+   const status=document.createElement('div');status.className='room-status'+(full?' full':'');status.textContent=full?'ظرفیت تکمیل است':'در انتظار بازیکن';
+   card.append(heading,info,status);
+   if(!full){const btn=document.createElement('button');btn.className='wide';btn.textContent='ورود به اتاق';btn.onclick=()=>joinRoomByCode(room.roomcode,btn);card.appendChild(btn)}
+   box.appendChild(card);visibleCount++;
   }
   if(!visibleCount)box.innerHTML='<div class="empty-rooms">در حال حاضر اتاق عمومی فعالی وجود ندارد.<br>می‌توانی اولین اتاق را بسازی.</div>';
  }catch(e){box.textContent='خطا در دریافت اتاق‌ها: '+e.message}
  finally{loadingRooms=false;refreshButton.disabled=false}
 }
-function showPublicLobby(){$('entry').classList.add('hidden');$('publicLobby').classList.remove('hidden');loadPublicRooms()}
-function backToEntry(){$('publicLobby').classList.add('hidden');$('entry').classList.remove('hidden')}
-async function refreshPlayers(){
- if(!currentRoom)return;
+const CFG={endpoint:'https://fra.cloud.appwrite.io/v1',project:'6b07ab18000a7a4b0bcc',database:'6b07af6f000798319ab0',rooms:'6b07af9d00191c9f315e',players:'6b07b22000258b36e472',messages:'6b07b4dd003d807c28e1',functionId:'6b07d13e00207f50c75c'};
+const client=new Appwrite.Client().setEndpoint(CFG.endpoint).setProject(CFG.project),account=new Appwrite.Account(client),db=new Appwrite.TablesDB(client),realtime=new Appwrite.Realtime(client),functions=new Appwrite.Functions(client);
+let userId=null,pendingPhoneUserId=null,currentRoom='',currentHost='',myPlayerRow='',currentMaxPlayers=12,currentScenario='classic',ready=false,playerSub=null,messageSub=null,lobbyTimer=null,gameRefreshTimer=null,loadingRooms=false,roleLoaded=false;
+let peers=new Map(),localStream=null,pttActive=false,seenMessages=new Set(),chatRefreshBusy=false,phaseAdvanceBusy=false;
+const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
+const $=id=>document.getElementById(id);
+function say(t){$('message').textContent=t}
+function authMessage(t){$('authMessage').textContent=t||''}
+function getName(){return $('welcomeName').value.trim()}
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function scenarioName(v){return({classic:'کلاسیک',commando:'تکاور',negotiation:'مذاکره'})[v]||'کلاسیک'}
+function showMode(m){let g=m==='guest';$('phoneMode').classList.toggle('hidden',g);$('guestMode').classList.toggle('hidden',!g);$('phoneTab').classList.toggle('active',!g);$('guestTab').classList.toggle('active',g);authMessage('')}
+function normalizePhone(v){const fa='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩';let p=String(v||'').trim().replace(/[۰-۹]/g,d=>String(fa.indexOf(d))).replace(/[٠-٩]/g,d=>String(ar.indexOf(d))).replace(/[\s()-]/g,'');if(p.startsWith('00'))p='+'+p.slice(2);return p}
+async function ensureAuth(){try{let a=await account.get();userId=a.$id;return a}catch(e){userId=null;return null}}
+async function callRoleFunction(payload){const token=await account.createJWT();const execution=await functions.createExecution({functionId:CFG.functionId,body:JSON.stringify(payload),async:false,xpath:'/',method:'POST',headers:{'x-appwrite-user-jwt':token.jwt}});let result={};try{result=JSON.parse(execution.responseBody||'{}')}catch(e){throw new Error('پاسخ تابع قابل خواندن نیست.')}if(execution.responseStatusCode<200||execution.responseStatusCode>=300||!result.ok)throw new Error(result.error||('خطای تابع: '+execution.responseStatusCode));return result}
+function revealApp(){ $('welcome').classList.add('hidden');$('app').classList.remove('hidden');say('اتصال برقرار شد. خوش آمدی.');loadPublicRooms();if(lobbyTimer)clearInterval(lobbyTimer);lobbyTimer=setInterval(loadPublicRooms,15000)}
+async function startPhoneLogin(){let b=$('sendCodeButton'),phone=normalizePhone($('phoneNumber').value);if(!getName())return authMessage('ابتدا نام بازیکن را وارد کن.');if(!/^\+[1-9]\d{7,14}$/.test(phone))return authMessage('شماره را همراه کد کشور وارد کن.');b.disabled=true;authMessage('در حال ارسال کد...');try{if(userId){try{await account.deleteSession('current')}catch(e){}userId=null}let t=await account.createPhoneToken({userId:Appwrite.ID.unique(),phone});pendingPhoneUserId=t.userId;$('otpArea').classList.add('show');authMessage('کد ارسال شد.')}catch(e){authMessage('خطا: '+e.message)}finally{b.disabled=false}}
+async function verifyPhoneCode(){let c=$('otpCode').value.trim();if(!pendingPhoneUserId)return authMessage('ابتدا کد درخواست کن.');if(!/^\d{4,8}$/.test(c))return authMessage('کد را درست وارد کن.');$('verifyCodeButton').disabled=true;try{await account.createSession({userId:pendingPhoneUserId,secret:c});let a=await account.get();userId=a.$id;pendingPhoneUserId=null;revealApp()}catch(e){authMessage('کد نامعتبر است: '+e.message)}finally{$('verifyCodeButton').disabled=false}}
+async function continueAsGuest(){if(!getName())return authMessage('نام بازیکن را وارد کن.');$('guestButton').disabled=true;try{if(!userId){await account.createAnonymousSession();let a=await account.get();userId=a.$id}revealApp()}catch(e){authMessage('ورود مهمان ناموفق: '+e.message)}finally{$('guestButton').disabled=false}}
+async function stopSubs(){for(const s of [playerSub,messageSub]){if(!s)continue;try{if(typeof s.unsubscribe==='function')await s.unsubscribe();else if(typeof s.close==='function')await s.close();else if(typeof s==='function')await s();}catch(e){console.warn('بستن اشتراک ناموفق بود:',e)}}playerSub=messageSub=null}
+async function createRoom(){try{if(!userId)return say('ابتدا وارد شو.');if(!getName())return say('نام بازیکن را وارد کن.');$('createButton').disabled=true;say('در حال ساخت اتاق...');let code=makeCode(),max=Number($('maxPlayers').value),scenario=$('scenario').value;await db.createRow({databaseId:CFG.database,tableId:CFG.rooms,rowId:Appwrite.ID.unique(),data:{roomcode:code,hostId:userId,status:'waiting',scenario,assistantModeratorId:'',winner:'',maxplayers:max,currentphase:'lobby'}});currentHost=userId;currentMaxPlayers=max;currentScenario=scenario;await enterRoom(code,getName());loadPublicRooms()}catch(e){say('خطا در ساخت اتاق: '+e.message)}finally{$('createButton').disabled=false}}
+async function joinRoomByCode(code,button=null){
  try{
-  const result=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]});
-  const list=$('players');list.innerHTML='';
-  for(const p of result.rows||[]){
-   const li=document.createElement('li'),line=document.createElement('div');line.className='player-line';
-   const name=document.createElement('span');name.textContent=p.PlayerName||'بازیکن';
-   const state=document.createElement('span');state.className='small';state.textContent=p.isAlive===false?'حذف شده':p.isReady?'آماده':'در انتظار';
-   line.append(name,state);li.append(line);list.append(li);
-   if(p.UserId===userId){myPlayerRow=p.$id;ready=!!p.isReady}
+  if(!userId)return say('ابتدا وارد بازی شو.');
+  const playerName=getName();
+  code=String(code||'').trim().toUpperCase();
+  if(!playerName)return say('ابتدا نام بازیکن را وارد کن.');
+  if(!code)return say('کد اتاق معتبر نیست.');
+  if(button)button.disabled=true;
+  say('در حال بررسی اتاق '+code+' ...');
+  const result=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(1)]});
+  const room=result.rows&&result.rows[0];
+  if(!room){say('اتاق پیدا نشد؛ فهرست را بروزرسانی کن.');return;}
+  if(room.status!=='waiting'||room.currentphase!=='lobby'){
+   say('این اتاق در حال بازی است و امکان ورود ندارد.');return;
   }
-  updateReadyButton();
- }catch(e){console.warn('refreshPlayers:',e)}
+  currentHost=room.hostId;
+  currentMaxPlayers=Number(room.maxplayers)||12;
+  currentScenario=room.scenario||'classic';
+  say('اتاق پیدا شد؛ در حال ورود...');
+  await enterRoom(code,playerName);
+ }catch(error){
+  say('خطا در ورود از لابی عمومی: '+(error.message||error));
+  console.error('joinRoomByCode:',error);
+ }finally{if(button)button.disabled=false;}
 }
-function updateReadyButton(){const b=$('readyButton');if(b)b.textContent=ready?'لغو آمادگی':'آماده‌ام'}
-async function setReady(){try{if(!myPlayerRow)return;ready=!ready;await db.updateRow({databaseId:CFG.database,tableId:CFG.players,rowId:myPlayerRow,data:{isReady:ready}});updateReadyButton();await refreshPlayers()}catch(e){ready=!ready;updateReadyButton();say('خطا در ثبت آمادگی: '+e.message)}}
-async function startGame(){
+async function joinRoom(){await joinRoomByCode($('roomCode').value,$('joinButton'));}
+async function enterRoom(code,name){try{await stopSubs();await closeVoice();currentRoom=code;seenMessages.clear();let ex=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.equal('UserId',userId),Appwrite.Query.limit(1)]}),mine=ex.rows[0];if(mine){myPlayerRow=mine.$id;ready=!!mine.isReady}else{let count=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(100)]});if(count.rows.length>=currentMaxPlayers){currentRoom='';return say('ظرفیت اتاق تکمیل است.')}let cr=await db.createRow({databaseId:CFG.database,tableId:CFG.players,rowId:Appwrite.ID.unique(),data:{roomcode:code,PlayerName:name,UserId:userId,isReady:false,isAlive:true,isSilenced:false,canVote:true,hasSpoken:false,isModerator:false}});myPlayerRow=cr.$id;ready=false}
+$('entry').classList.add('hidden');$('publicLobby').classList.add('hidden');$('game').classList.remove('hidden');$('roomLabel').textContent=code;$('capacityLabel').textContent='ظرفیت: '+currentMaxPlayers+' بازیکن';$('scenarioLabel').textContent='سناریو: '+scenarioName(currentScenario);$('hostLabel').textContent=currentHost===userId?'شما میزبان اتاق هستید.':'بازیکن اتاق';updateReadyButton();await refreshPlayers();await loadChat();
+playerSub=await realtime.subscribe(Appwrite.Channel.tablesdb(CFG.database).table(CFG.players).row(),e=>{if(e.payload?.roomcode===currentRoom)refreshPlayers()});
+messageSub=await realtime.subscribe(Appwrite.Channel.tablesdb(CFG.database).table(CFG.messages).row(),e=>{let m=e.payload;if(m?.roomcode!==currentRoom)return;if(m.messageType==='chat')appendChat(m);else if(m.messageType==='rtc')handleSignal(m).catch(err=>console.warn(err));else if(m.messageType==='voice-state')updateVoiceState(m)});
+await syncPeers();roleLoaded=false;$('hostGameControls').classList.toggle('hidden',currentHost!==userId);$('liveGamePanel').classList.add('hidden');$('myRolePanel').classList.add('hidden');$('moderatorRolesPanel').classList.add('hidden');await refreshGameState();if(gameRefreshTimer)clearInterval(gameRefreshTimer);gameRefreshTimer=setInterval(()=>refreshGameState().catch(console.warn),5000);say('وارد لابی شدی. می‌توانی چت کنی یا دکمه صوتی را نگه داری.')}catch(e){say('خطا در ورود به لابی: '+e.message)}}
+async function loadPublicRooms(){
+ if(!userId||loadingRooms)return;
+ loadingRooms=true;
+ const box=$('publicRooms'),refreshButton=$('refreshRoomsButton');
+ refreshButton.disabled=true;
+ box.textContent='در حال دریافت اتاق‌ها...';
  try{
-  if(currentHost!==userId)return say('فقط میزبان می‌تواند بازی را شروع کند.');
-  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]});
-  if(r.rows.length<4)return say('برای شروع حداقل ۴ بازیکن لازم است.');
-  if(r.rows.some(p=>!p.isReady))return say('همه بازیکنان باید اعلام آمادگی کنند.');
-  const result=await callRoleFunction({action:'startGame',roomcode:currentRoom});
-  say(result.message||'بازی شروع شد.');
-  await refreshGameState();
- }catch(e){say('خطا در شروع بازی: '+e.message)}
-}
-async function refreshGameState(){
- if(!currentRoom)return;
- try{
-  const result=await callRoleFunction({action:'getState',roomcode:currentRoom});
-  const state=result.state||result;
-  if(!state||!state.currentphase)return;
-  $('liveGamePanel').classList.remove('hidden');
-  $('gamePhaseLabel').textContent='مرحله: '+state.currentphase;
-  $('gameStatusLabel').textContent=state.isPaused?'بازی متوقف است':'بازی در جریان است';
-  $('countdownLabel').textContent='زمان باقی‌مانده: '+(state.remainingSeconds??60)+' ثانیه';
-  if(state.role){
-   $('myRolePanel').classList.remove('hidden');
-   $('myRoleName').textContent=state.role;
+  const result=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[
+   Appwrite.Query.equal('status','waiting'),
+   Appwrite.Query.equal('currentphase','lobby'),
+   Appwrite.Query.limit(50)
+  ]});
+  box.innerHTML='';
+  let visibleCount=0;
+  for(const room of (result.rows||[])){
+   if(!room.roomcode)continue;
+   let playersResult;
+   try{
+    playersResult=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[
+     Appwrite.Query.equal('roomcode',room.roomcode),Appwrite.Query.limit(100)
+    ]});
+   }catch(playerError){
+    console.warn('دریافت بازیکنان اتاق ناموفق بود:',room.roomcode,playerError);
+    continue;
+   }
+   const players=playersResult.rows||[];
+   // اتاق‌های بدون بازیکن و اتاق‌های انتظار قدیمی فقط از فهرست عمومی پنهان می‌شوند؛ حذف دیتابیس انجام نمی‌شود.
+   const createdAt=room.$createdAt?Date.parse(room.$createdAt):0;
+   const olderThan24Hours=createdAt>0&&(Date.now()-createdAt)>24*60*60*1000;
+   if(players.length===0||olderThan24Hours)continue;
+   const max=Number(room.maxplayers)||12;
+   const full=players.length>=max;
+   const host=players.find(p=>p.UserId===room.hostId);
+   const card=document.createElement('div');
+   card.className='room-card';
+   const title=document.createElement('h4');
+   title.textContent='🎮 اتاق '+room.roomcode;
+   const info=document.createElement('div');
+   info.className='room-info';
+   info.textContent='👑 میزبان: '+(host?.PlayerName||'میزبان')+' | 👥 بازیکنان: '+players.length+'/'+max+' | 🎭 سناریو: '+scenarioName(room.scenario);
+   const joinButton=document.createElement('button');
+   joinButton.className='wide';
+   joinButton.textContent=full?'ظرفیت اتاق تکمیل است':'ورود به اتاق';
+   joinButton.disabled=full;
+   joinButton.addEventListener('click',async()=>{
+    if(full)return;
+    await joinRoomByCode(room.roomcode,joinButton);
+   });
+   card.append(title,info,joinButton);
+   box.appendChild(card);
+   visibleCount++;
   }
-  $('moderatorControls').classList.toggle('hidden',currentHost!==userId);
-  $('hostGameControls').classList.toggle('hidden',currentHost!==userId);
-  $('actionPanel').classList.toggle('hidden',!state.canAct);
-  if(state.targets)renderTargetOptions(state.targets);
- }catch(e){console.warn('refreshGameState:',e)}
-}
-function renderTargetOptions(targets){
- const select=$('targetSelect');select.innerHTML='<option value="">انتخاب بازیکن</option>';
- for(const p of targets||[]){const o=document.createElement('option');o.value=p.id||p.UserId||p.$id;o.textContent=p.name||p.PlayerName||'بازیکن';select.appendChild(o)}
-}
-async function submitGameAction(action){
- try{
-  const target=$('targetSelect').value;if(!target)return say('ابتدا یک بازیکن را انتخاب کن.');
-  const result=await callRoleFunction({action:action||'nightAction',roomcode:currentRoom,target});
-  say(result.message||'انتخاب ثبت شد.');await refreshGameState();
- }catch(e){say('خطا در ثبت انتخاب: '+e.message)}
-}
-async function advanceGamePhase(){
- try{await callRoleFunction({action:'advancePhase',roomcode:currentRoom});await refreshGameState();say('مرحله بازی تغییر کرد.')}
- catch(e){say('خطا در تغییر مرحله: '+e.message)}
-}
-async function togglePauseGame(){
- try{await callRoleFunction({action:'pauseGame',roomcode:currentRoom});await refreshGameState()}
- catch(e){say('خطا در توقف بازی: '+e.message)}
-}
-async function showModeratorRoles(){
- try{
-  const result=await callRoleFunction({action:'moderatorRoles',roomcode:currentRoom});
-  const list=$('moderatorRolesList');list.innerHTML='';
-  for(const p of result.players||[]){const li=document.createElement('li');li.textContent=(p.name||p.PlayerName||'بازیکن')+' — '+(p.role||'نامشخص');list.appendChild(li)}
-  $('moderatorRolesPanel').classList.remove('hidden');
- }catch(e){say('خطا در دریافت نقش‌ها: '+e.message)}
-}
-async function leaveRoom(){
- try{
-  await stopSubs();await closeVoice();
-  if(gameRefreshTimer)clearInterval(gameRefreshTimer);
-  gameRefreshTimer=null;
-  currentRoom='';myPlayerRow='';ready=false;
-  $('game').classList.add('hidden');$('entry').classList.remove('hidden');
-  await loadPublicRooms();say('از اتاق خارج شدی.');
- }catch(e){say('خطا در خروج از اتاق: '+e.message)}
-}
-async function createMessage(data){
- return db.createRow({databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),data});
-}
-async function sendChat(){
- const input=$('chatInput'),message=input.value.trim();
- if(!message||!currentRoom)return;
- input.disabled=true;
- try{
-  await createMessage({roomcode:currentRoom,UserId:userId,PlayerName:getName(),message,messageType:'chat',createdAt:new Date().toISOString()});
-  input.value='';
- }catch(e){say('خطا در ارسال پیام: '+e.message)}
- finally{input.disabled=false}
-}
-function appendChat(m){
- if(!m||!m.$id||seenMessages.has(m.$id))return;
- seenMessages.add(m.$id);
- const box=$('chatBox'),item=document.createElement('div');item.className='chat-message';
- const name=document.createElement('b');name.textContent=(m.PlayerName||'بازیکن')+': ';
- const body=document.createElement('span');body.textContent=m.message||'';
- const time=document.createElement('time');time.textContent=' '+new Date(m.createdAt||m.$createdAt||Date.now()).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});
- item.append(name,body,time);box.appendChild(item);box.scrollTop=box.scrollHeight;
-}
-async function loadChat(){
- if(!currentRoom)return;
- try{
-  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.equal('messageType','chat'),Appwrite.Query.orderAsc('$createdAt'),Appwrite.Query.limit(100)]});
-  $('chatBox').innerHTML='';seenMessages.clear();
-  for(const m of r.rows||[])appendChat(m);
- }catch(e){console.warn('loadChat:',e)}
-}
-async function signal(to,data){
- await createMessage({roomcode:currentRoom,UserId:userId,ToUserId:to,PlayerName:getName(),messageType:'rtc',signalData:JSON.stringify(data),createdAt:new Date().toISOString()});
-}
-async function makePeer(peerId,initiator){
- if(peers.has(peerId))return peers.get(peerId);
- const pc=new RTCPeerConnection(rtcConfig);peers.set(peerId,pc);
- if(localStream)localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
- pc.onicecandidate=e=>{if(e.candidate)signal(peerId,{type:'candidate',candidate:e.candidate}).catch(console.warn)};
- pc.ontrack=e=>{
-  let audio=document.getElementById('audio-'+peerId);
-  if(!audio){audio=document.createElement('audio');audio.id='audio-'+peerId;audio.autoplay=true;audio.playsInline=true;$('audioPeers').appendChild(audio)}
-  audio.srcObject=e.streams[0];
- };
- if(initiator){
-  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-  await signal(peerId,{type:'offer',sdp:offer.sdp});
- }
- return pc;
-}
-async function syncPeers(){
- try{
-  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]});
-  for(const p of r.rows||[])if(p.UserId!==userId)await makePeer(p.UserId,userId<p.UserId);
- }catch(e){console.warn('syncPeers:',e)}
-}
-async function handleSignal(m){
- if(m.ToUserId!==userId||!m.signalData)return;
- const data=JSON.parse(m.signalData);let pc=await makePeer(m.UserId,false);
- if(data.type==='offer'){
-  await pc.setRemoteDescription({type:'offer',sdp:data.sdp});
-  const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-  await signal(m.UserId,{type:'answer',sdp:answer.sdp});
- }else if(data.type==='answer'){
-  await pc.setRemoteDescription({type:'answer',sdp:data.sdp});
- }else if(data.type==='candidate'&&data.candidate){
-  try{await pc.addIceCandidate(data.candidate)}catch(e){console.warn(e)}
+  if(visibleCount===0){
+   box.textContent='فعلاً اتاق عمومی فعالی وجود ندارد. اتاق‌های خالی و قدیمی نمایش داده نمی‌شوند.';
+  }
+ }catch(error){
+  box.textContent='خطا در دریافت اتاق‌ها: '+(error.message||error);
+  console.error('loadPublicRooms:',error);
+ }finally{
+  loadingRooms=false;
+  refreshButton.disabled=false;
  }
 }
-async function updateVoiceState(m){
- if(m.UserId===userId)return;
- const p=peers.get(m.UserId);if(!p)return;
-}
-async function ensureMicrophone(){
- if(localStream)return localStream;
- localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
- for(const pc of peers.values())localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
- await createMessage({roomcode:currentRoom,UserId:userId,PlayerName:getName(),messageType:'voice-state',createdAt:new Date().toISOString()});
- return localStream;
-}
-async function pttDown(e){
- e.preventDefault();if(pttActive)return;
- try{
-  await ensureMicrophone();pttActive=true;
-  localStream.getAudioTracks().forEach(t=>t.enabled=true);
-  $('micButton').classList.add('active');$('voiceStatus').textContent='میکروفون فعال است؛ صحبت کن.';
- }catch(err){$('voiceStatus').textContent='دسترسی به میکروفون ممکن نیست: '+err.message}
-}
-function pttUp(e){
- if(e)e.preventDefault();pttActive=false;
- if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=false);
- const b=$('micButton');if(b)b.classList.remove('active');
- const s=$('voiceStatus');if(s)s.textContent='میکروفون خاموش است.';
-}
-async function closeVoice(){
- pttUp();
- if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
- for(const pc of peers.values())try{pc.close()}catch(e){}
- peers.clear();$('audioPeers').innerHTML='';
-}
-function resetPhoneLogin(){$('otpArea').classList.remove('show');$('otpCode').value='';pendingPhoneUserId=null;authMessage('')}
-async function startup(){
- try{
-  const a=await ensureAuth();
-  if(a){
-   const saved=localStorage.getItem('mafiaPlayerName');
-   if(saved)$('welcomeName').value=saved;
-   revealApp();
-  }
- }catch(e){console.warn('startup:',e)}
-}
-$('welcomeName').addEventListener('change',()=>localStorage.setItem('mafiaPlayerName',getName()));
-$('micButton').addEventListener('contextmenu',e=>e.preventDefault());
-startup();
-</script>
-</body>
-</html>
+async function startGame(){if(!currentRoom||currentHost!==userId)return say('فقط میزبان می‌تواند بازی را شروع کند.');const b=$('startGameButton');b.disabled=true;try{say('در حال بررسی آمادگی بازیکنان و تعیین نقش‌ها...');const result=await callRoleFunction({action:'startGame',roomcode:currentRoom});roleLoaded=false;await refreshGameState();say(result.message||'بازی شروع شد.')}catch(e){say('شروع بازی ناموفق بود: '+e.message)}finally{b.disabled=false}}
+async function refreshGameState(){if(!currentRoom)return;try{const r=await db.listRows({databaseId:CFG.database,tableId:CFG.rooms,queries:[Appwrite.Query.equal("roomcode",currentRoom),Appwrite.Query.limit(1)]});const room=r.rows?.[0];if(!room)return;currentHost=room.hostId||currentHost;const active=String(room.status||"").toLowerCase()==="active",starting=String(room.status||"").toLowerCase()==="starting",finished=String(room.status||"").toLowerCase()==="finished";$("hostGameControls").classList.toggle("hidden",currentHost!==userId);$("startGameButton").classList.toggle("hidden",active||starting||finished);$("showRolesButton").classList.toggle("hidden",!active&&!finished);$("readyButton").classList.toggle("hidden",active||starting||finished);$("liveGamePanel").classList.toggle("hidden",!active&&!finished);if(starting){say("در حال تعیین نقش‌ها...");return}if(!active){roleLoaded=false;$("myRolePanel").classList.add("hidden");$("actionPanel").classList.add("hidden");$("moderatorControls").classList.add("hidden");if(finished){$("gamePhaseLabel").textContent="مرحله: پایان";$("gameStatusLabel").textContent="برنده: "+(room.winner||"نامشخص");$("countdownLabel").textContent="بازی به پایان رسیده است."}return}const state=await callRoleFunction({action:"getState",roomcode:currentRoom});const phase=state.phase||room.currentphase||"night";if(state.isModerator&&!state.paused&&Number(state.remaining)<=0&&!phaseAdvanceBusy){phaseAdvanceBusy=true;try{await callRoleFunction({action:"advancePhase",roomcode:currentRoom});}catch(autoError){console.warn("auto phase advance",autoError)}finally{phaseAdvanceBusy=false}return}const phaseNames={night:"شب",discussion:"گفتگو",voting:"رأی‌گیری",finished:"پایان",lobby:"لابی"};$("gamePhaseLabel").textContent="مرحله: "+(phaseNames[phase]||phase);$("gameStatusLabel").textContent=state.paused?"بازی متوقف است":"بازی در جریان است";$("countdownLabel").textContent=state.paused?"زمان متوقف شده":"زمان باقی‌مانده: "+Math.max(0,Number(state.remaining)||0)+" ثانیه";$("moderatorControls").classList.toggle("hidden",!state.isModerator);$("pauseGameButton").textContent=state.paused?"ادامه بازی":"توقف بازی";renderTargetOptions(state.players||[]);const ownRole=state.myRole?.roleName||state.myRole?.role||state.roleName||state.role||"نامشخص";$("myRoleName").textContent=ownRole;$("myRolePanel").classList.remove("hidden");roleLoaded=true;const roleId=state.myRole?.role||state.role||"";const canNight=phase==="night"&&["mafia","godfather","doctor","detective","ranger","guard","sniper","special_detective","doctor_lecter","negotiator","natasha","johnny","bomber","poisoner","wizard","professional_killer","werewolf","guardian_angel","jailer","spy","bodyguard"].includes(roleId);const me=(state.players||[]).find(x=>x.userId===userId);const canVote=phase==="voting"&&me&&me.canVote!==false&&me.alive!==false;$("nightActionButton").classList.toggle("hidden",!canNight);$("voteButton").classList.toggle("hidden",!canVote);$("targetLabel").textContent=phase==="voting"?"برای رأی‌گیری بازیکن را انتخاب کن":"هدف اقدام شب را انتخاب کن";$("actionPanel").classList.toggle("hidden",!canNight&&!canVote);if(state.winner){$("gameStatusLabel").textContent="برنده: "+state.winner}}catch(e){console.warn("refreshGameState",e);say("بروزرسانی وضعیت بازی ناموفق بود: "+e.message)}}
+function renderTargetOptions(players){const select=$("targetSelect"),previous=select.value;select.innerHTML='<option value="">انتخاب بازیکن</option>';for(const p of players){if(p.alive===false||p.isAlive===false)continue;const option=document.createElement("option");option.value=p.userId;option.textContent=p.name||p.playerName||p.userId;select.appendChild(option)}if([...select.options].some(o=>o.value===previous))select.value=previous}
+async function submitGameAction(action){const targetId=$("targetSelect").value;if(!targetId)return say("ابتدا بازیکن هدف را انتخاب کن.");const button=$(action==="nightAction"?"nightActionButton":"voteButton");button.disabled=true;try{const result=await callRoleFunction({action,roomcode:currentRoom,targetId});say(result.message||"انتخاب شما ثبت شد.");await refreshGameState()}catch(e){say("ثبت انتخاب ناموفق بود: "+e.message)}finally{button.disabled=false}}
+async function advanceGamePhase(){const b=$("advancePhaseButton");b.disabled=true;try{const result=await callRoleFunction({action:"advancePhase",roomcode:currentRoom});say(result.message||"مرحله بازی تغییر کرد.");await refreshGameState()}catch(e){say("تغییر مرحله ناموفق بود: "+e.message)}finally{b.disabled=false}}
+async function togglePauseGame(){const b=$("pauseGameButton");b.disabled=true;try{const result=await callRoleFunction({action:"pauseGame",roomcode:currentRoom});say(result.message|| (result.paused?"بازی متوقف شد.":"بازی ادامه یافت."));await refreshGameState()}catch(e){say("تغییر وضعیت توقف ناموفق بود: "+e.message)}finally{b.disabled=false}}
+async function showModeratorRoles(){const b=$("showRolesButton");b.disabled=true;try{const data=await callRoleFunction({action:"moderatorRoles",roomcode:currentRoom});const ul=$("moderatorRolesList");ul.innerHTML="";for(const item of data.roles||[]){const li=document.createElement("li");li.textContent=(item.playerName||item.userId||"بازیکن")+" — "+(item.roleName||item.role||"نامشخص");ul.appendChild(li)}$("moderatorRolesPanel").classList.remove("hidden")}catch(e){say("نمایش نقش‌ها ناموفق بود: "+e.message)}finally{b.disabled=false}}
+function updateReadyButton(){$('readyButton').textContent=ready?'لغو آمادگی':'آماده‌ام'}
+async function refreshPlayers(){if(!currentRoom)return;try{let r=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]}),ul=$('players');ul.innerHTML='';for(let p of r.rows){let li=document.createElement('li'),line=document.createElement('div');line.className='player-line';let n=document.createElement('span');n.textContent=p.PlayerName+(p.UserId===currentHost?' 👑':'')+(p.isReady?' ✓':'');let s=document.createElement('span');s.className='mic-state';s.id='voice-'+p.UserId;s.textContent='';line.append(n,s);li.append(line);ul.append(li)}if(!r.rows.length)ul.textContent='هنوز بازیکنی نیست.';await syncPeers()}catch(e){say('خطا در دریافت بازیکنان: '+e.message)}}
+async function setReady(){try{if(!myPlayerRow)return;let v=!ready;await db.updateRow({databaseId:CFG.database,tableId:CFG.players,rowId:myPlayerRow,data:{isReady:v}});ready=v;updateReadyButton();await refreshPlayers()}catch(e){say('خطا: '+e.message)}}
+async function leaveRoom(){await stopSubs();await closeVoice();if(gameRefreshTimer)clearInterval(gameRefreshTimer);gameRefreshTimer=null;roleLoaded=false;currentRoom='';currentHost='';myPlayerRow='';ready=false;$('game').classList.add('hidden');$('entry').classList.remove('hidden');$('publicLobby').classList.remove('hidden');$('players').innerHTML='';$('chatBox').innerHTML='';say('از اتاق خارج شدی.');loadPublicRooms()}
+// Chat messages use the existing messages table columns supplied by the user.
+async function createMessage(data){return db.createRow({databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),data:{roomcode:currentRoom,userId,PlayerName:getName(),content:String(data.content||''),phase:'lobby',messageType:data.messageType,targetUserId:data.targetUserId||'',isRead:false}})}
+async function sendChat(){let text=$('chatInput').value.trim();if(!text||!currentRoom)return;$('sendChatButton').disabled=true;try{await createMessage({messageType:'chat',content:text});$('chatInput').value='';await loadChat()}catch(e){say('ارسال پیام ناموفق بود: '+e.message)}finally{$('sendChatButton').disabled=false}}
+$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
+function appendChat(m){let id=m.$id||[m.userId,m.content,m.$createdAt].join('|');if(seenMessages.has(id))return;seenMessages.add(id);let box=$('chatBox'),item=document.createElement('div');item.className='chat-message';let b=document.createElement('b');b.textContent=(m.PlayerName||'بازیکن')+' : ';let span=document.createElement('span');span.textContent=m.content||'';item.append(b,span);box.append(item);box.scrollTop=box.scrollHeight}
+async function loadChat(){if(!currentRoom||chatRefreshBusy)return;chatRefreshBusy=true;try{let r=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.equal('phase','lobby'),Appwrite.Query.equal('messageType','chat'),Appwrite.Query.limit(100)]});$('chatBox').innerHTML='';seenMessages.clear();for(let m of r.rows)appendChat(m)}catch(e){$('chatBox').textContent='دریافت پیام‌ها ناموفق بود: '+e.message}finally{chatRefreshBusy=false}}
+// WebRTC mesh: STUN is provided; a TURN service is recommended for reliable cross-network calls.
+async function signal(to,type,obj){if(!currentRoom||!to)return;await createMessage({messageType:'rtc',targetUserId:to,content:JSON.stringify({from:userId,type,data:obj})})}
+function makePeer(peerId){let old=peers.get(peerId);if(old)return old;let pc=new RTCPeerConnection(rtcConfig),trans=pc.addTransceiver('audio',{direction:'sendrecv'});let state={pc,trans,ice:[],makingOffer:false};peers.set(peerId,state);if(localStream){trans.sender.replaceTrack(localStream.getAudioTracks()[0]).catch(console.warn)}pc.onicecandidate=e=>{if(e.candidate)signal(peerId,'ice',e.candidate.toJSON()).catch(console.warn)};pc.ontrack=e=>{let audio=$('audio-'+peerId);if(!audio){audio=document.createElement('audio');audio.id='audio-'+peerId;audio.autoplay=true;audio.playsInline=true;$('audioPeers').append(audio)}audio.srcObject=e.streams[0]||new MediaStream([e.track]);audio.play().catch(()=>{})};pc.onconnectionstatechange=()=>{let el=$('voice-'+peerId);if(el)el.textContent=pc.connectionState==='connected'?'● صوت متصل':''};pc.onnegotiationneeded=()=>{};return state}
+async function syncPeers(){if(!currentRoom)return;try{let r=await db.listRows({databaseId:CFG.database,tableId:CFG.players,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]});for(let p of r.rows){if(!p.UserId||p.UserId===userId)continue;let st=makePeer(p.UserId);if(userId.localeCompare(p.UserId)<0&&!st.offered){st.offered=true;try{let offer=await st.pc.createOffer();await st.pc.setLocalDescription(offer);await signal(p.UserId,'offer',st.pc.localDescription.toJSON())}catch(e){console.warn('offer',e)}}}}catch(e){console.warn(e)}}
+async function handleSignal(m){if(m.targetUserId!==userId)return;let payload;try{payload=JSON.parse(m.content)}catch(e){return}if(!payload?.from||payload.from===userId)return;let st=makePeer(payload.from),pc=st.pc;try{if(payload.type==='offer'){await pc.setRemoteDescription(new RTCSessionDescription(payload.data));let answer=await pc.createAnswer();await pc.setLocalDescription(answer);await signal(payload.from,'answer',pc.localDescription.toJSON());for(let c of st.ice.splice(0))await pc.addIceCandidate(c)}else if(payload.type==='answer'){if(pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(new RTCSessionDescription(payload.data));for(let c of st.ice.splice(0))await pc.addIceCandidate(c)}}else if(payload.type==='ice'){let c=new RTCIceCandidate(payload.data);if(pc.remoteDescription)await pc.addIceCandidate(c);else st.ice.push(c)}}catch(e){console.warn('signal error',e)}}
+function updateVoiceState(m){if(m.targetUserId!==''&&m.targetUserId!==userId)return;let el=$('voice-'+m.userId);if(el)el.textContent=m.content==='on'?'🎙 در حال صحبت':'● آماده صوتی'}
+async function ensureMicrophone(){if(localStream)return;localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});for(let st of peers.values()){let track=localStream.getAudioTracks()[0];await st.trans.sender.replaceTrack(track);track.enabled=false}}
+async function pttDown(e){e.preventDefault();if(pttActive||!currentRoom)return;try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('مرورگر یا محیط فعلی از میکروفون پشتیبانی نمی‌کند؛ بازی را با HTTPS باز کن.');await ensureMicrophone();pttActive=true;localStream.getAudioTracks().forEach(t=>t.enabled=true);$('micButton').classList.add('active');$('micButton').textContent='در حال صحبت… (برای قطع رها کن)';$('voiceStatus').textContent='میکروفون روشن است؛ دکمه را رها کن تا قطع شود.';await createMessage({messageType:'voice-state',content:'on'});for(let [id,st] of peers){if(!st.offered&&userId.localeCompare(id)<0){st.offered=true;let offer=await st.pc.createOffer();await st.pc.setLocalDescription(offer);await signal(id,'offer',st.pc.localDescription.toJSON())}}}catch(e){pttActive=false;$('voiceStatus').textContent='دسترسی میکروفون ناموفق: '+e.message}}
+async function pttUp(e){if(e)e.preventDefault();if(!pttActive)return;pttActive=false;if(localStream)localStream.getAudioTracks().forEach(t=>t.enabled=false);$('micButton').classList.remove('active');$('micButton').textContent='برای صحبت نگه دار';$('voiceStatus').textContent='میکروفون خاموش است.';try{await createMessage({messageType:'voice-state',content:'off'})}catch(e){}}
+async function closeVoice(){pttActive=false;if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}for(let st of peers.values())try{st.pc.close()}catch(e){}peers.clear();$('audioPeers').innerHTML='';$('micButton').classList.remove('active');$('micButton').textContent='برای صحبت نگه دار'}
+(async()=>{let a=await ensureAuth();if(a)revealApp()})();
+</script></body></html>
