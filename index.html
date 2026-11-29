@@ -1144,29 +1144,6 @@ async function submitGameAction(action){
     button.disabled=false;
   }
 }
- const targetId=$("targetSelect").value;
- if(!targetId)return say("ابتدا بازیکن هدف را انتخاب کن.");
-
- const button=$(action==="nightAction"?"nightActionButton":"voteButton");
- button.disabled=true;
-
- try{
-  const result=await callRoleFunction({
-   action,
-   roomcode:currentRoom,
-   targetId
-  });
-
-  say(result.message||"انتخاب شما ثبت شد.");
-  await refreshGameState();
-
- }catch(e){
-  say("ثبت انتخاب ناموفق بود: "+e.message);
- }finally{
-  button.disabled=false;
- }
-}
-
 async function advanceGamePhase(){
  const b=$("advancePhaseButton");
  b.disabled=true;
