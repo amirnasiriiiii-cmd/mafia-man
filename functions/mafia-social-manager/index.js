@@ -433,7 +433,77 @@ async function listChallenges(userId, roomcode) {
       equalQuery('roomcode', roomcode)
     ]
   );
+// ------------------------------------------
+// LEAVE ROOM
+// ------------------------------------------
 
+async function leaveRoom(userId, roomcode) {
+  const room = await getRoom(roomcode);
+
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
+  const players = await getPlayers(roomcode);
+
+  const me = players.find(
+    player => player.UserId === userId
+  );
+
+  if (!me) {
+    throw new Error('شما عضو این اتاق نیستید.');
+  }
+
+  const remainingPlayers = players.filter(
+    player => player.UserId !== userId
+  );
+
+  // انتقال میزبانی در صورت خروج میزبان
+  if (room.hostId === userId) {
+    if (remainingPlayers.length > 0) {
+      await updateRow(
+        CONFIG.roomsTable,
+        room.$id,
+        {
+          hostId: remainingPlayers[0].UserId,
+          assistantModeratorId:
+            room.assistantModeratorId === userId
+              ? ''
+              : room.assistantModeratorId
+        }
+      );
+    } else {
+      await updateRow(
+        CONFIG.roomsTable,
+        room.$id,
+        {
+          hostId: '',
+          assistantModeratorId: '',
+          status: 'closed'
+        }
+      );
+    }
+  } else if (room.assistantModeratorId === userId) {
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      {
+        assistantModeratorId: ''
+      }
+    );
+  }
+
+  // حذف فقط رکورد بازیکن درخواست‌دهنده
+  await deleteRow(
+    CONFIG.playersTable,
+    me.$id
+  );
+
+  return {
+    success: true,
+    message: 'با موفقیت از اتاق خارج شدی.'
+  };
+}
   const visible = challenges.filter(
     challenge =>
       challenge.senderId === userId ||
