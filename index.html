@@ -395,35 +395,7 @@ async function enterRoom(code){
 
   if(!rooms.rows.length)throw new Error('اتاق پیدا نشد.');
 
-  const room=rooms.rows[0];
-  refreshGameState(
-if (room.status === 'closed') {
-  if (refreshInterval) {
-    clearInterval(refreshInterval);
-  }
-
-  refreshInterval = null;
-
-  if (localStream) {
-    localStream.getTracks().forEach(track => track.stop());
-    localStream = null;
-  }
-
-  currentRoom = '';
-  currentHost = '';
-  myPlayerRow = '';
-  myRole = '';
-  ready = false;
-  isModerator = false;
-
-  $('game').classList.add('hidden');
-  $('entry').classList.remove('hidden');
-
-  say('میزبان خارج شد و اتاق بسته شد. به لابی برگشتی.');
-
-  await loadPublicRooms();
-  return;
-}
+const room=rooms.rows[0];
 
   const existing=await db.listRows({
    databaseId:CFG.database,
