@@ -397,7 +397,56 @@ async function listSpeakRequests(userId, roomcode) {
 // SUBMIT VOTE
 // ------------------------------------------
 
+async function submitVote(userId, roomcode, targetId) {
+  const room = await getRoom(roomcode);
 
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.currentphase || '').toLowerCase() !== 'voting') {
+    throw new Error('اکنون زمان رأی‌گیری اولیه نیست.');
+  }
+  if (room.status !== 'active') throw new Error('بازی فعال نیست.');
+  if (room.isPaused === true) throw new Error('بازی متوقف شده است.');
+  if (!targetId) throw new Error('بازیکن هدف را انتخاب کن.');
+
+  const { players, me } = await checkMembership(roomcode, userId);
+
+  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده نمی‌تواند رأی بدهد.');
+  if (me.canVote === false) throw new Error('شما اجازه رأی دادن ندارید.');
+
+  const target = players.find(p => p.UserId === targetId);
+
+  if (!target || !isAlive(target)) {
+    throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
+  }
+  if (targetId === userId) {
+    throw new Error('نمی‌توانی به خودت رأی بدهی.');
+  }
+
+  const existingVotes = await listRows(CONFIG.votesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('voterId', userId),
+    equalQuery('phase', 'voting')
+  ]);
+
+  const voteData = {
+    roomcode,
+    voterId: userId,
+    targetId,
+    phase: 'voting',
+    voteType: 'nomination'
+  };
+
+  if (existingVotes.length > 0) {
+    await updateRow(CONFIG.votesTable, existingVotes[0].$id, voteData);
+  } else {
+    await createRow(CONFIG.votesTable, voteData);
+  }
+
+  return {
+    success: true,
+    message: 'رأی شما ثبت شد.'
+  };
+}
 async function listVotes(userId, roomcode) {
   const room = await getRoom(roomcode);
 
