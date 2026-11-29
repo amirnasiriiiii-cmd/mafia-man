@@ -621,6 +621,10 @@ async function refreshGameState(){
   $('gamePanel').classList.toggle('hidden',room.status!=='active');
 
   isModerator=currentHost===userId||room.assistantModeratorId===userId;
+  $('startButton').classList.toggle(
+  'hidden',
+  !isModerator || currentPhase !== 'lobby'
+);
   $('moderatorArea').classList.toggle('hidden',!isModerator);
 
   if(room.status==='active'){
