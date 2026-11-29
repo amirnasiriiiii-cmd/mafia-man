@@ -729,7 +729,7 @@ async function nightAction(){
  try{
   const targetId=$('nightTarget')?.value.trim();
   if(!targetId)throw new Error('شناسه بازیکن هدف را وارد کن.');
-  const result=await callRole('nightAction',{targetId});
+  const result=await callRole('nightAction',{targetUserId:targetId});
   if(result.success===false)throw new Error(result.message);
   say(result.message||'اقدام شب ثبت شد.');
  }catch(e){say(e.message);}
