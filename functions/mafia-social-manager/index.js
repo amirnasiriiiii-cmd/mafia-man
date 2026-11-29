@@ -457,7 +457,12 @@ async function listChallenges(userId, roomcode) {
 // MAIN FUNCTION
 // ------------------------------------------
 
-module.exports = async ({ req, res, log, error }) => {
+module.exports = async (context) => {
+  const headers = context.req.headers || {};
+  const apiKey = headers['x-appwrite-key'] || '';
+
+  return requestContext.run({ apiKey }, async () => {
+    const { req, res, log, error } = context;
   try {
     const body =
       req.bodyJson ||
@@ -558,4 +563,5 @@ module.exports = async ({ req, res, log, error }) => {
       message: err.message || 'خطای داخلی سرور'
     }, 400);
   }
+  });
 };
