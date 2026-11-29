@@ -517,7 +517,6 @@ async function submitFinalVote(userId, roomcode) {
 }
 
 await createRow(CONFIG.votesTable, voteData);
-  }
 
   return {
     success: true,
