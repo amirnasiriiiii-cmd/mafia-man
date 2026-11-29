@@ -866,7 +866,42 @@ export default async ({ req, res, log, error }) => {
           message: 'بازی فعال نیست.'
         }, 400);
       }
+// جلوگیری از تغییر مرحله پیش از پایان زمان مجاز
+const phaseStartTime = Date.parse(
+  room.phaseStartedAt || ''
+);
 
+const phaseDurationSeconds = Number(
+  room.phaseDuration || getDuration(room, room.currentphase)
+);
+
+if (
+  !Number.isFinite(phaseStartTime) ||
+  !Number.isFinite(phaseDurationSeconds) ||
+  phaseDurationSeconds <= 0
+) {
+  return json(res, {
+    success: false,
+    message: 'زمان مرحله معتبر نیست.'
+  }, 400);
+}
+
+const elapsedSeconds = Math.floor(
+  (Date.now() - phaseStartTime) / 1000
+);
+
+const remainingSeconds = Math.max(
+  0,
+  phaseDurationSeconds - elapsedSeconds
+);
+
+if (remainingSeconds > 0) {
+  return json(res, {
+    success: false,
+    message: `هنوز ${remainingSeconds} ثانیه تا پایان مرحله باقی مانده است.`,
+    remainingSeconds
+  }, 400);
+}
       if (room.isPaused) {
         return json(res, {
           success: false,
