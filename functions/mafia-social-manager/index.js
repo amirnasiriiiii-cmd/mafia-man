@@ -397,77 +397,51 @@ async function listSpeakRequests(userId, roomcode) {
 // SUBMIT VOTE
 // ------------------------------------------
 
-async function submitVote(userId, roomcode, targetId) {
-  if (!targetId) {
-    throw new Error('بازیکن هدف را انتخاب کن.');
-  }
 
+async function listVotes(userId, roomcode) {
   const room = await getRoom(roomcode);
 
   if (!room) {
     throw new Error('اتاق پیدا نشد.');
   }
 
+  await checkMembership(roomcode, userId);
+
   if (!isVotingPhase(room)) {
-    throw new Error('اکنون زمان رأی‌گیری نیست.');
+    return {
+      success: true,
+      visible: false,
+      votes: [],
+      message: 'نتایج فقط در مراحل رأی‌گیری نمایش داده می‌شوند.'
+    };
   }
 
-  if (room.isPaused === true) {
-    throw new Error('بازی متوقف شده است.');
-  }
+  const votePhase =
+    String(room.currentphase || '').toLowerCase() === 'finalvoting'
+      ? 'finalVoting'
+      : 'voting';
 
-  const { players, me } =
-    await checkMembership(roomcode, userId);
-
-  if (!isAlive(me)) {
-    throw new Error('بازیکن حذف‌شده نمی‌تواند رأی بدهد.');
-  }
-
-  if (me.canVote === false) {
-    throw new Error('شما اجازه رأی دادن ندارید.');
-  }
-
-  if (targetId === userId) {
-    throw new Error('نمی‌توانی به خودت رأی بدهی.');
-  }
-
-  const target = players.find(
-    p => p.UserId === targetId
-  );
-
-  if (!target || !isAlive(target)) {
-    throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
-  }
-
-  // Only one vote per player in each voting phase.
-  const existingVotes = await listRows(CONFIG.votesTable, [
-    equalQuery('roomcode', roomcode),
-    equalQuery('voterId', userId),
-    equalQuery('phase', 'voting')
+  const [votes, players] = await Promise.all([
+    listRows(CONFIG.votesTable, [
+      equalQuery('roomcode', roomcode),
+      equalQuery('phase', votePhase)
+    ]),
+    getPlayers(roomcode)
   ]);
-
-  const voteData = {
-    roomcode,
-    voterId: userId,
-    targetId,
-    phase: 'voting',
-    voteType: 'elimination'
-  };
-
-  if (existingVotes.length > 0) {
-    await updateRow(
-      CONFIG.votesTable,
-      existingVotes[0].$id,
-      voteData
-    );
-  } else {
-    await createRow(CONFIG.votesTable, voteData);
-  }
 
   return {
     success: true,
-    message: 'رأی شما ثبت شد.'
+    visible: true,
+    phase: votePhase,
+    votes: votes.map(vote => ({
+      voterId: vote.voterId,
+      voterName: getPlayerName(players, vote.voterId),
+      targetId: vote.targetId,
+      targetName: getPlayerName(players, vote.targetId)
+    }))
   };
+}
+
 
 async function submitFinalVote(userId, roomcode) {
   const room = await getRoom(roomcode);
