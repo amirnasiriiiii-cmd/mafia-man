@@ -918,7 +918,13 @@ module.exports = async (context) => {
           clean(body.targetId, 100)
         );
         break;
-
+      case 'submitFinalVote':
+        result = await submitFinalVote(
+          userId,
+          roomcode
+        );
+        break;
+        
       case 'listVotes':
         result = await listVotes(
           userId,
