@@ -1203,7 +1203,21 @@ async function loadPhaseVotes(){
   button.onclick=submitVote;
 
   area.append(title,select,button);
+ }else if(currentPhase==='defense'){
+  const candidate=roomPlayers.find(p=>
+   p.UserId===currentDefenseTargetId
+  );
 
+  const title=document.createElement('h3');
+  title.textContent='زمان دفاعیه';
+  area.append(title);
+
+  const info=document.createElement('p');
+  info.className='phase';
+  info.textContent=
+   (candidate?.PlayerName||'بازیکن انتخاب‌شده')+
+   '؛ اکنون ۶۰ ثانیه فرصت دفاع دارد.';
+  area.append(info);
  }else if(currentPhase==='night'){
   const title=document.createElement('p');
   title.className='small';
