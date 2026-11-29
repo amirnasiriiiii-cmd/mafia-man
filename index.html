@@ -1338,6 +1338,20 @@ async function submitVote(){
   if(!targetId){
    throw new Error('یک بازیکن را انتخاب کن.');
   }
+async function submitFinalVote(){
+ try{
+  const result=await callSocial('submitFinalVote');
+
+  if(result.success===false){
+   throw new Error(result.message);
+  }
+
+  say(result.message||'رأی خروج شما ثبت شد.');
+  await loadPhaseVotes();
+
+ }catch(e){
+  say(e.message);
+ }
 
   const result=await callSocial('submitVote',{targetId});
 
