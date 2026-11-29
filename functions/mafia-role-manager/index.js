@@ -383,7 +383,8 @@ const defenseTargetId = defenseMarker
           isPaused: room.isPaused,
           phaseDuration: room.phaseDuration,
           phaseStartedAt: room.phaseStartedAt,
-          winner: room.winner
+          winner: room.winner,
+defenseTargetId
         },
         players: players.map(p => ({
           UserId: p.UserId,
