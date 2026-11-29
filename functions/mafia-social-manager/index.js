@@ -894,12 +894,27 @@ module.exports = async (context) => {
           clean(body.targetId, 100)
         );
         break;
-      case 'submitFinalVote':
-        result = await submitFinalVote(
-          userId,
-          roomcode
-        );
-        break;
+      
+  // هر بازیکن فقط یک بار می‌تواند رأی خروج نهایی بدهد.
+  const existingVotes = await listRows(CONFIG.votesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('voterId', userId),
+    equalQuery('phase', 'finalVoting')
+  ]);
+
+  if (existingVotes.length > 0) {
+    throw new Error('شما قبلاً رأی خروج نهایی خود را ثبت کرده‌اید و امکان تغییر آن وجود ندارد.');
+  }
+
+  await createRow(CONFIG.votesTable, {
+    roomcode,
+    voterId: userId,
+    targetId: marker.targetId,
+    phase: 'finalVoting',
+    voteType: 'final_elimination'
+  });
+
+
         
       case 'listVotes':
         result = await listVotes(
