@@ -664,28 +664,128 @@ async function startGame(){
 
 async function refreshGameState(){
  if(!currentRoom)return;
+
  try{
   const rooms=await db.listRows({
    databaseId:CFG.database,
    tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(1)]
+   queries:[
+    Appwrite.Query.equal('roomcode',currentRoom),
+    Appwrite.Query.limit(1)
+   ]
   });
+
   if(!rooms.rows.length)return;
 
- 
-const room=rooms.rows[0];
+  const room=rooms.rows[0];
 
-if (room.status === 'closed') {
-  if (refreshInterval) {
+  // اگر میزبان اتاق را بسته باشد
+  if(room.status==='closed'){
+   if(refreshInterval){
     clearInterval(refreshInterval);
+    refreshInterval=null;
+   }
+
+   if(localStream){
+    localStream.getTracks().forEach(track=>track.stop());
+    localStream=null;
+   }
+
+   currentRoom='';
+   currentHost='';
+   myPlayerRow='';
+   myRole='';
+   ready=false;
+   isModerator=false;
+   roomPlayers=[];
+   currentSpeakerId='';
+
+   $('game').classList.add('hidden');
+   $('entry').classList.remove('hidden');
+   $('gamePanel').classList.add('hidden');
+
+   $('micButton').classList.remove('active');
+   $('voiceStatus').textContent='میکروفون خاموش است.';
+
+   say('میزبان خارج شد و اتاق بسته شد.');
+
+   await loadPublicRooms();
+   return;
   }
 
-  refreshInterval = null;
+  // دریافت وضعیت عادی بازی
+  currentHost=room.hostId||'';
+  currentPhase=room.currentphase||'lobby';
+  isPaused=!!room.isPaused;
+  currentSpeakerId=room.currentSpeakerId||'';
 
-  if (localStream) {
-    localStream.getTracks().forEach(track => track.stop());
-    localStream = null;
+  const myPlayer=roomPlayers.find(
+   p=>p.UserId===userId
+  );
+
+  isModerator=
+   currentHost===userId||
+   room.assistantModeratorId===userId||
+   myPlayer?.isModerator===true;
+
+  $('roomStatus').textContent='وضعیت: '+room.status;
+  $('phaseName').textContent=phaseLabel(currentPhase);
+
+  $('gamePanel').classList.toggle(
+   'hidden',
+   room.status!=='active'
+  );
+
+  $('startButton').classList.toggle(
+   'hidden',
+   !isModerator||currentPhase!=='lobby'
+  );
+
+  $('moderatorArea').classList.toggle(
+   'hidden',
+   !isModerator
+  );
+
+  // محاسبه زمان مرحله
+  if(room.status==='active'){
+   const start=new Date(
+    room.phaseStartedAt||Date.now()
+   ).getTime();
+
+   const duration=Number(
+    currentPhase==='night'?room.nightDuration:
+    currentPhase==='discussion'?room.discussionDuration:
+    currentPhase==='voting'?room.votingDuration:60
+   );
+
+   secondsLeft=Math.max(
+    0,
+    duration-Math.floor((Date.now()-start)/1000)
+   );
+
+   $('timer').textContent=
+    isPaused?'متوقف':secondsLeft;
+
+   if(
+    isModerator&&
+    secondsLeft===0&&
+    !isPaused
+   ){
+    await advancePhase();
+   }
   }
+
+  if(!myRole&&room.status==='active'){
+   await loadMyRole();
+  }
+
+  renderActions();
+
+ }catch(e){
+  console.error('refreshGameState:',e);
+ }
+}
+
 
   currentRoom = '';
   currentHost = '';
