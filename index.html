@@ -1044,6 +1044,35 @@ function renderTargetOptions(players){
 }
 
 async function submitGameAction(action){
+  const targetId=$("targetSelect").value;
+  if(!targetId)return say("ابتدا بازیکن هدف را انتخاب کن.");
+
+  const isVote=action==="submitVote";
+  const button=$(isVote?"voteButton":"nightActionButton");
+  button.disabled=true;
+
+  try{
+    const result=isVote
+      ? await callSocialFunction({
+          action:"submitVote",
+          roomcode:currentRoom,
+          targetId
+        })
+      : await callRoleFunction({
+          action:"nightAction",
+          roomcode:currentRoom,
+          targetId
+        });
+
+    say(result.message||"انتخاب شما ثبت شد.");
+    await refreshGameState();
+
+  }catch(e){
+    say("ثبت انتخاب ناموفق بود: "+e.message);
+  }finally{
+    button.disabled=false;
+  }
+}
  const targetId=$("targetSelect").value;
  if(!targetId)return say("ابتدا بازیکن هدف را انتخاب کن.");
 
