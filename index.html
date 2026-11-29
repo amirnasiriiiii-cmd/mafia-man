@@ -456,7 +456,7 @@ async function enterRoom(code){
 
 async function loadPublicRooms(){
  try{
-  const result=await db.listRows({roomPlayers=result.rows;
+  const result=await db.listRows({
    databaseId:CFG.database,
    tableId:CFG.rooms,
    queries:[
@@ -496,7 +496,7 @@ function escapeHtml(value){
 async function refreshPlayers(){
  if(!currentRoom)return;
  try{
-  const result=await db.listRows({roomPlayers=result.rows;
+  const result=await db.listRows({
    databaseId:CFG.database,
    tableId:CFG.players,
    queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]
