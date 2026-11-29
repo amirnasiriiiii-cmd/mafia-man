@@ -517,8 +517,19 @@ async function refreshPlayers(){
    tableId:CFG.players,
    queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]
   });
+
 roomPlayers=result.rows;
-  $('players').innerHTML='';
+
+const stillInRoom = result.rows.some(
+  player => player.UserId === userId
+);
+
+if (!stillInRoom) {
+  return;
+}
+
+$('players').innerHTML='';
+
   $('challengeTarget').innerHTML='';
 
   for(const p of result.rows){
