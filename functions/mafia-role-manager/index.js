@@ -229,29 +229,27 @@ export default async ({ req, res, log, error }) => {
   );
 }
 
-    function getDuration(room, phase) {
-      if (phase === 'night') {
-        return Number(
-          room.nightDuration || CONFIG.defaultNightDuration
-        );
-      }
+ 
+function getDuration(room, phase) {
+  if (phase === 'night') {
+    return Number(room.nightDuration || CONFIG.defaultNightDuration);
+  }
 
-      if (phase === 'discussion') {
-        return Number(
-          room.discussionDuration ||
-          CONFIG.defaultDiscussionDuration
-        );
-      }
+  if (phase === 'discussion') {
+    return Number(room.discussionDuration || CONFIG.defaultDiscussionDuration);
+  }
 
-      if (phase === 'voting') {
-        return Number(
-          room.votingDuration ||
-          CONFIG.defaultVotingDuration
-        );
-      }
+  if (phase === 'voting' || phase === 'finalVoting') {
+    return Number(room.votingDuration || CONFIG.defaultVotingDuration);
+  }
 
-      return 60;
-    }
+  if (phase === 'defense') {
+    return 60;
+  }
+
+  return 60;
+}
+
 
     async function setPhase(room, phase) {
       return updateRow(CONFIG.roomsTable, room.$id, {
