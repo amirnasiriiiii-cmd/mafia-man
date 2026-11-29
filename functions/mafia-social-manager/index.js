@@ -2,7 +2,6 @@
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const requestContext = new AsyncLocalStorage();
-'use strict';
 
 /*
  * MAFIA MAN — SOCIAL MANAGER
