@@ -396,7 +396,7 @@ async function enterRoom(code){
   if(!rooms.rows.length)throw new Error('اتاق پیدا نشد.');
 
   const room=rooms.rows[0];
-  
+  refreshGameState(
 if (room.status === 'closed') {
   if (refreshInterval) {
     clearInterval(refreshInterval);
