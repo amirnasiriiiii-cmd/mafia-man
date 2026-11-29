@@ -375,7 +375,12 @@ async function listSpeakRequests(userId, roomcode) {
   return {
     success: true,
     currentSpeakerId: room.currentSpeakerId || '',
-    requests: requests.map(item => ({
+    requests: requests
+  .filter(item =>
+    item.senderId === userId ||
+    item.targetId === userId
+  )
+  .map(item => ({
       id: item.$id,
       senderId: item.senderId,
       senderName: getPlayerName(players, item.senderId),
