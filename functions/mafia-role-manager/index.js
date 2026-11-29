@@ -654,7 +654,97 @@ export default async ({ req, res, log, error }) => {
     // PAUSE / RESUME GAME
     // -----------------------------------------
 
-    if (action === 'pauseGame') {
+    
+if (action === 'pauseGame') {
+  if (!isModerator(room, players)) {
+    return json(res, {
+      success: false,
+      message: 'فقط میزبان یا مدیر بازی می‌تواند بازی را متوقف کند.'
+    }, 403);
+  }
+
+  if (room.status !== 'active') {
+    return json(res, {
+      success: false,
+      message: 'بازی فعال نیست.'
+    }, 400);
+  }
+
+  const paused = room.isPaused === true;
+
+  // ادامه بازی با زمان باقی‌مانده
+  if (paused) {
+    const remainingSeconds = Number(room.phaseDuration);
+
+    if (
+      !Number.isFinite(remainingSeconds) ||
+      remainingSeconds <= 0
+    ) {
+      return json(res, {
+        success: false,
+        message: 'زمان باقی‌مانده مرحله معتبر نیست.'
+      }, 400);
+    }
+
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      {
+        phaseStartedAt: new Date().toISOString(),
+        phaseDuration: remainingSeconds,
+        isPaused: false
+      }
+    );
+
+    return json(res, {
+      success: true,
+      isPaused: false,
+      remainingSeconds,
+      message: 'بازی با زمان باقی‌مانده ادامه پیدا کرد.'
+    });
+  }
+
+  // محاسبه زمان باقی‌مانده هنگام توقف
+  const startTime = Date.parse(room.phaseStartedAt || '');
+  const duration = Number(room.phaseDuration);
+
+  if (
+    !Number.isFinite(startTime) ||
+    !Number.isFinite(duration) ||
+    duration <= 0
+  ) {
+    return json(res, {
+      success: false,
+      message: 'زمان مرحله معتبر نیست.'
+    }, 400);
+  }
+
+  const elapsedSeconds = Math.floor(
+    (Date.now() - startTime) / 1000
+  );
+
+  const remainingSeconds = Math.max(
+    0,
+    duration - elapsedSeconds
+  );
+
+  await updateRow(
+    CONFIG.roomsTable,
+    room.$id,
+    {
+      phaseDuration: remainingSeconds,
+      isPaused: true
+    }
+  );
+
+  return json(res, {
+    success: true,
+    isPaused: true,
+    remainingSeconds,
+    message: 'بازی متوقف شد.'
+  });
+}
+
       if (!isModerator(room, players)) {
         return json(res, {
           success: false,
