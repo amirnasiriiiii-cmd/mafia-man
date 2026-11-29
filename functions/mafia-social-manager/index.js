@@ -909,7 +909,7 @@ module.exports = async (context) => {
           userId,
           roomcode
         );
-        break;
+        
   break;
       case 'submitVote':
         result = await submitVote(
