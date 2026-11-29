@@ -46,10 +46,10 @@ function getUserId(req) {
 }
 
 function getApiKey() {
-  const key = process.env.APPWRITE_API_KEY;
+  const key = requestContext.getStore()?.apiKey;
 
   if (!key) {
-    throw new Error('APPWRITE_API_KEY تنظیم نشده است.');
+    throw new Error('کلید موقت Appwrite در دسترس نیست.');
   }
 
   return key;
