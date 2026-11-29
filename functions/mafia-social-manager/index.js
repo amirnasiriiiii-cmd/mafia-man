@@ -419,20 +419,41 @@ async function respondChallenge(
   };
 }
 
+
 // ------------------------------------------
 // LIST CHALLENGES
 // ------------------------------------------
 
 async function listChallenges(userId, roomcode) {
-  const { players } =
-    await checkMembership(roomcode, userId);
+  const { players } = await checkMembership(roomcode, userId);
 
   const challenges = await listRows(
     CONFIG.challengesTable,
-    [
-      equalQuery('roomcode', roomcode)
-    ]
+    [equalQuery('roomcode', roomcode)]
   );
+
+  const visible = challenges.filter(
+    challenge =>
+      challenge.senderId === userId ||
+      challenge.targetId === userId
+  );
+
+  return {
+    success: true,
+    challenges: visible.map(challenge => ({
+      id: challenge.$id,
+      senderId: challenge.senderId,
+      targetId: challenge.targetId,
+      senderName: getPlayerName(players, challenge.senderId),
+      targetName: getPlayerName(players, challenge.targetId),
+      title: challenge.title,
+      description: challenge.description,
+      status: challenge.status,
+      createdAt: challenge.$createdAt
+    }))
+  };
+}
+
 // ------------------------------------------
 // LEAVE ROOM
 // ------------------------------------------
@@ -458,7 +479,6 @@ async function leaveRoom(userId, roomcode) {
     player => player.UserId !== userId
   );
 
-  // انتقال میزبانی در صورت خروج میزبان
   if (room.hostId === userId) {
     if (remainingPlayers.length > 0) {
       await updateRow(
@@ -487,13 +507,10 @@ async function leaveRoom(userId, roomcode) {
     await updateRow(
       CONFIG.roomsTable,
       room.$id,
-      {
-        assistantModeratorId: ''
-      }
+      { assistantModeratorId: '' }
     );
   }
 
-  // حذف فقط رکورد بازیکن درخواست‌دهنده
   await deleteRow(
     CONFIG.playersTable,
     me.$id
@@ -502,33 +519,6 @@ async function leaveRoom(userId, roomcode) {
   return {
     success: true,
     message: 'با موفقیت از اتاق خارج شدی.'
-  };
-}
-  const visible = challenges.filter(
-    challenge =>
-      challenge.senderId === userId ||
-      challenge.targetId === userId
-  );
-
-  return {
-    success: true,
-    challenges: visible.map(challenge => ({
-      id: challenge.$id,
-      senderId: challenge.senderId,
-      targetId: challenge.targetId,
-      senderName: getPlayerName(
-        players,
-        challenge.senderId
-      ),
-      targetName: getPlayerName(
-        players,
-        challenge.targetId
-      ),
-      title: challenge.title,
-      description: challenge.description,
-      status: challenge.status,
-      createdAt: challenge.$createdAt
-    }))
   };
 }
 
