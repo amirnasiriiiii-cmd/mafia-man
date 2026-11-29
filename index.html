@@ -638,12 +638,7 @@ async function callFunction(functionId, data) {
   }
 }
 
- const result=await response.json();
- if(!response.ok)throw new Error(result.message||'خطای اجرای تابع');
- let output=result.responseBody||'{}';
- try{return typeof output==='string'?JSON.parse(output):output;}
- catch(e){return output;}
-}
+
 
 async function callRole(action,data={}){
  return callFunction(CFG.roleFunction,{
