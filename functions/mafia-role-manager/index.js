@@ -992,12 +992,53 @@ if (remainingSeconds > 0) {
     remainingSeconds
   }, 400);
 }
-      if (room.isPaused) {
-        return json(res, {
-          success: false,
-          message: 'ابتدا بازی را ادامه دهید.'
-        }, 400);
-      }
+      
+if (room.isPaused === true) {
+  return json(res, {
+    success: false,
+    message: 'ابتدا بازی را ادامه دهید.'
+  }, 400);
+}
+
+// بررسی زمان مرحله
+const phaseStartTime = Date.parse(
+  room.phaseStartedAt || ''
+);
+
+const phaseDurationSeconds = Number(
+  room.phaseDuration
+);
+
+if (
+  !Number.isFinite(phaseStartTime) ||
+  !Number.isFinite(phaseDurationSeconds) ||
+  phaseDurationSeconds <= 0
+) {
+  return json(res, {
+    success: false,
+    message: 'زمان مرحله معتبر نیست.'
+  }, 400);
+}
+
+const elapsedSeconds = Math.floor(
+  (Date.now() - phaseStartTime) / 1000
+);
+
+const remainingSeconds = Math.max(
+  0,
+  phaseDurationSeconds - elapsedSeconds
+);
+
+if (remainingSeconds > 0) {
+  return json(res, {
+    success: false,
+    message: `هنوز ${remainingSeconds} ثانیه تا پایان مرحله باقی مانده است.`,
+    remainingSeconds
+  }, 400);
+}
+
+let nextPhase = '';
+
 
       let nextPhase = '';
 
