@@ -513,13 +513,10 @@ async function submitFinalVote(userId, roomcode) {
   };
 
   if (existingVotes.length > 0) {
-    await updateRow(
-      CONFIG.votesTable,
-      existingVotes[0].$id,
-      voteData
-    );
-  } else {
-    await createRow(CONFIG.votesTable, voteData);
+  throw new Error('شما قبلاً رأی داده‌اید و امکان تغییر رأی ندارید.');
+}
+
+await createRow(CONFIG.votesTable, voteData);
   }
 
   return {
