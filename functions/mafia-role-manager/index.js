@@ -65,7 +65,13 @@ export default async ({ req, res, log, error }) => {
       }, 500);
     }
 
-    const body = req.bodyJson || {};
+    const body =
+  req.bodyJson ||
+  (
+    typeof req.body === 'string'
+      ? JSON.parse(req.body || '{}')
+      : req.body || {}
+  );
 
     const action = String(body.action || '');
     const roomcode = String(body.roomcode || '').trim();
@@ -213,11 +219,15 @@ export default async ({ req, res, log, error }) => {
       return room.hostId === userId;
     }
 
-    function isModerator(room, players) {
-      const player = players.find(p => p.UserId === userId);
+   function isModerator(room, players) {
+  const player = players.find(p => p.UserId === userId);
 
-      return isHost(room) || Boolean(player?.isModerator);
-    }
+  return (
+    isHost(room) ||
+    room.assistantModeratorId === userId ||
+    Boolean(player?.isModerator)
+  );
+}
 
     function getDuration(room, phase) {
       if (phase === 'night') {
