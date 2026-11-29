@@ -459,6 +459,7 @@ async function listChallenges(userId, roomcode) {
 // ------------------------------------------
 
 
+
 async function leaveRoom(userId, roomcode) {
   const room = await getRoom(roomcode);
 
@@ -476,7 +477,7 @@ async function leaveRoom(userId, roomcode) {
     throw new Error('شما عضو این اتاق نیستید.');
   }
 
-  // خروج میزبان: بستن اتاق بدون انتقال میزبانی
+  // خروج میزبان: بستن اتاق و حذف تمام بازیکنان
   if (room.hostId === userId) {
     await updateRow(
       CONFIG.roomsTable,
@@ -487,7 +488,23 @@ async function leaveRoom(userId, roomcode) {
         status: 'closed'
       }
     );
-  } else if (room.assistantModeratorId === userId) {
+
+    for (const player of players) {
+      await deleteRow(
+        CONFIG.playersTable,
+        player.$id
+      );
+    }
+
+    return {
+      success: true,
+      roomClosed: true,
+      message: 'میزبان خارج شد و اتاق بسته شد.'
+    };
+  }
+
+  // خروج کمک‌میزبان
+  if (room.assistantModeratorId === userId) {
     await updateRow(
       CONFIG.roomsTable,
       room.$id,
@@ -497,7 +514,7 @@ async function leaveRoom(userId, roomcode) {
     );
   }
 
-  // حذف رکورد بازیکن خارج‌شده
+  // حذف بازیکن خارج‌شده
   await deleteRow(
     CONFIG.playersTable,
     me.$id
@@ -505,12 +522,11 @@ async function leaveRoom(userId, roomcode) {
 
   return {
     success: true,
-    roomClosed: room.hostId === userId,
-    message: room.hostId === userId
-      ? 'میزبان خارج شد و اتاق بسته شد.'
-      : 'با موفقیت از اتاق خارج شدی.'
+    roomClosed: false,
+    message: 'با موفقیت از اتاق خارج شدی.'
   };
 }
+
 
 
   
