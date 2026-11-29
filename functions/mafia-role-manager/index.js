@@ -6,6 +6,8 @@
  * Appwrite Function — Node.js 22
  */
 
+import { randomUUID } from 'node:crypto';
+
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
@@ -21,15 +23,18 @@ const CONFIG = {
   defaultVotingDuration: 60
 };
 
-const API = CONFIG.endpoint + '/tablesdb/' +
-  CONFIG.databaseId + '/tables/';
+const API =
+  CONFIG.endpoint +
+  '/tablesdb/' +
+  CONFIG.databaseId +
+  '/tables/';
 
 function json(res, data, status = 200) {
   return res.json(data, status);
 }
 
 function makeId() {
-  return crypto.randomUUID().replace(/-/g, '');
+  return randomUUID().replace(/-/g, '');
 }
 
 function shuffle(items) {
@@ -47,7 +52,6 @@ export default async ({ req, res, log, error }) => {
   try {
     const headers = req.headers || {};
 
-    // Appwrite supplies these headers for authenticated executions.
     const userId = headers['x-appwrite-user-id'];
     const apiKey = headers['x-appwrite-key'];
 
@@ -66,14 +70,14 @@ export default async ({ req, res, log, error }) => {
     }
 
     const body =
-  req.bodyJson ||
-  (
-    typeof req.body === 'string'
-      ? JSON.parse(req.body || '{}')
-      : req.body || {}
-  );
+      req.bodyJson ||
+      (
+        typeof req.body === 'string'
+          ? JSON.parse(req.body || '{}')
+          : req.body || {}
+      );
 
-    const action = String(body.action || '');
+    const action = String(body.action || '').trim();
     const roomcode = String(body.roomcode || '').trim();
 
     if (!action || !roomcode) {
@@ -101,18 +105,24 @@ export default async ({ req, res, log, error }) => {
         }
       );
 
-      const text = await response.text();
+      const responseText = await response.text();
+
       let data = {};
 
       try {
-        data = text ? JSON.parse(text) : {};
+        data = responseText
+          ? JSON.parse(responseText)
+          : {};
       } catch {
-        data = { message: text };
+        data = {
+          message: responseText
+        };
       }
 
       if (!response.ok) {
         throw new Error(
-          data.message || data.type ||
+          data.message ||
+          data.type ||
           `Appwrite error: ${response.status}`
         );
       }
@@ -124,7 +134,10 @@ export default async ({ req, res, log, error }) => {
       const params = new URLSearchParams();
 
       for (const filter of filters) {
-        params.append('queries[]', JSON.stringify(filter));
+        params.append(
+          'queries[]',
+          JSON.stringify(filter)
+        );
       }
 
       params.set('limit', '100');
@@ -152,119 +165,154 @@ export default async ({ req, res, log, error }) => {
     }
 
     async function updateRow(tableId, rowId, data) {
-      return api(tableId, '/' + encodeURIComponent(rowId), {
-        method: 'PATCH',
-        body: JSON.stringify({ data })
-      });
+      return api(
+        tableId,
+        '/' + encodeURIComponent(rowId),
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ data })
+        }
+      );
     }
 
     async function deleteRow(tableId, rowId) {
-      return api(tableId, '/' + encodeURIComponent(rowId), {
-        method: 'DELETE'
-      });
+      return api(
+        tableId,
+        '/' + encodeURIComponent(rowId),
+        {
+          method: 'DELETE'
+        }
+      );
     }
 
     async function getRoom() {
-      const rows = await listRows(CONFIG.roomsTable, [
-        {
+      const rows = await listRows(
+        CONFIG.roomsTable,
+        [{
           method: 'equal',
           attribute: 'roomcode',
           values: [roomcode]
-        }
-      ]);
+        }]
+      );
 
       return rows[0] || null;
     }
 
     async function getPlayers() {
-      return listRows(CONFIG.playersTable, [
-        {
+      return listRows(
+        CONFIG.playersTable,
+        [{
           method: 'equal',
           attribute: 'roomcode',
           values: [roomcode]
-        }
-      ]);
+        }]
+      );
     }
 
     async function getRoles() {
-      return listRows(CONFIG.rolesTable, [
-        {
+      return listRows(
+        CONFIG.rolesTable,
+        [{
           method: 'equal',
           attribute: 'roomcode',
           values: [roomcode]
-        }
-      ]);
+        }]
+      );
     }
 
     async function getVotes(phase) {
-      return listRows(CONFIG.votesTable, [
-        {
-          method: 'equal',
-          attribute: 'roomcode',
-          values: [roomcode]
-        },
-        {
-          method: 'equal',
-          attribute: 'phase',
-          values: [phase]
-        }
-      ]);
+      return listRows(
+        CONFIG.votesTable,
+        [
+          {
+            method: 'equal',
+            attribute: 'roomcode',
+            values: [roomcode]
+          },
+          {
+            method: 'equal',
+            attribute: 'phase',
+            values: [phase]
+          }
+        ]
+      );
     }
 
-    async function getMyPlayer(players) {
-      return players.find(p => p.UserId === userId) || null;
+    function getMyPlayer(players) {
+      return players.find(
+        p => p.UserId === userId
+      ) || null;
     }
 
     function isHost(room) {
       return room.hostId === userId;
     }
 
-   function isModerator(room, players) {
-  const player = players.find(p => p.UserId === userId);
+    function isModerator(room, players) {
+      const player = players.find(
+        p => p.UserId === userId
+      );
 
-  return (
-    isHost(room) ||
-    room.assistantModeratorId === userId ||
-    Boolean(player?.isModerator)
-  );
-}
+      return (
+        isHost(room) ||
+        room.assistantModeratorId === userId ||
+        player?.isModerator === true
+      );
+    }
 
- 
-function getDuration(room, phase) {
-  if (phase === 'night') {
-    return Number(room.nightDuration || CONFIG.defaultNightDuration);
-  }
+    function getDuration(room, phase) {
+      if (phase === 'night') {
+        return Number(
+          room.nightDuration ||
+          CONFIG.defaultNightDuration
+        );
+      }
 
-  if (phase === 'discussion') {
-    return Number(room.discussionDuration || CONFIG.defaultDiscussionDuration);
-  }
+      if (phase === 'discussion') {
+        return Number(
+          room.discussionDuration ||
+          CONFIG.defaultDiscussionDuration
+        );
+      }
 
-  if (phase === 'voting' || phase === 'finalVoting') {
-    return Number(room.votingDuration || CONFIG.defaultVotingDuration);
-  }
+      if (
+        phase === 'voting' ||
+        phase === 'finalVoting'
+      ) {
+        return Number(
+          room.votingDuration ||
+          CONFIG.defaultVotingDuration
+        );
+      }
 
-  if (phase === 'defense') {
-    return 60;
-  }
+      if (phase === 'defense') {
+        return 60;
+      }
 
-  return 60;
-}
-
+      return 60;
+    }
 
     async function setPhase(room, phase) {
-      return updateRow(CONFIG.roomsTable, room.$id, {
-        currentphase: phase,
-        phaseDuration: getDuration(room, phase),
-        phaseStartedAt: new Date().toISOString(),
-        isPaused: false
-      });
+      return updateRow(
+        CONFIG.roomsTable,
+        room.$id,
+        {
+          currentphase: phase,
+          phaseDuration: getDuration(room, phase),
+          phaseStartedAt: new Date().toISOString(),
+          isPaused: false
+        }
+      );
     }
 
     async function removeVotes(phase) {
       const votes = await getVotes(phase);
 
       for (const vote of votes) {
-        await deleteRow(CONFIG.votesTable, vote.$id);
+        await deleteRow(
+          CONFIG.votesTable,
+          vote.$id
+        );
       }
     }
 
@@ -296,7 +344,9 @@ function getDuration(room, phase) {
     }
 
     async function checkWinner(players, roles) {
-      const alive = players.filter(p => p.isAlive !== false);
+      const alive = players.filter(
+        p => p.isAlive !== false
+      );
 
       const mafiaIds = new Set(
         roles
@@ -308,7 +358,8 @@ function getDuration(room, phase) {
         p => mafiaIds.has(p.UserId)
       ).length;
 
-      const aliveCitizens = alive.length - aliveMafia;
+      const aliveCitizens =
+        alive.length - aliveMafia;
 
       let winner = '';
 
@@ -319,14 +370,20 @@ function getDuration(room, phase) {
       }
 
       if (winner) {
-        const room = await getRoom();
+        const currentRoom = await getRoom();
 
-        await updateRow(CONFIG.roomsTable, room.$id, {
-          status: 'finished',
-          winner,
-          currentphase: 'finished',
-          isPaused: false
-        });
+        if (currentRoom) {
+          await updateRow(
+            CONFIG.roomsTable,
+            currentRoom.$id,
+            {
+              status: 'finished',
+              winner,
+              currentphase: 'finished',
+              isPaused: false
+            }
+          );
+        }
       }
 
       return winner;
@@ -342,7 +399,7 @@ function getDuration(room, phase) {
     }
 
     const players = await getPlayers();
-    const myPlayer = await getMyPlayer(players);
+    const myPlayer = getMyPlayer(players);
 
     if (!myPlayer) {
       return json(res, {
@@ -361,21 +418,26 @@ function getDuration(room, phase) {
       const myRole = roles.find(
         r => r.userId === userId
       );
-const defenseRows =
-  ['defense', 'finalVoting'].includes(room.currentphase)
-    ? await getVotes('defense')
-    : [];
 
-const defenseMarker = defenseRows.find(
-  v => v.voterId === 'SYSTEM_DEFENSE' &&
-       v.voteType === 'defense_target'
-);
+      const defenseRows =
+        ['defense', 'finalVoting'].includes(
+          room.currentphase
+        )
+          ? await getVotes('defense')
+          : [];
 
-const defenseTargetId = defenseMarker
-  ? defenseMarker.targetId
-  : null;
+      const defenseMarker = defenseRows.find(
+        v =>
+          v.voterId === 'SYSTEM_DEFENSE' &&
+          v.voteType === 'defense_target'
+      );
+
+      const defenseTargetId =
+        defenseMarker?.targetId || null;
+
       return json(res, {
         success: true,
+
         room: {
           roomcode: room.roomcode,
           status: room.status,
@@ -383,9 +445,10 @@ const defenseTargetId = defenseMarker
           isPaused: room.isPaused,
           phaseDuration: room.phaseDuration,
           phaseStartedAt: room.phaseStartedAt,
-                  winner: room.winner,
+          winner: room.winner,
           defenseTargetId
         },
+
         players: players.map(p => ({
           UserId: p.UserId,
           PlayerName: p.PlayerName,
@@ -395,7 +458,10 @@ const defenseTargetId = defenseMarker
           canVote: p.canVote,
           isModerator: p.isModerator
         })),
-        myRole: myRole ? myRole.role : null
+
+        myRole: myRole
+          ? myRole.role
+          : null
       });
     }
 
@@ -404,12 +470,12 @@ const defenseTargetId = defenseMarker
     // -----------------------------------------
 
     if (action === 'startGame') {
-     if (!isModerator(room, players)) {
-  return json(res, {
-    success: false,
-    message: 'فقط میزبان یا مدیر بازی می‌تواند بازی را شروع کند.'
-  }, 403);
-}
+      if (!isModerator(room, players)) {
+        return json(res, {
+          success: false,
+          message: 'فقط میزبان یا مدیر بازی می‌تواند بازی را شروع کند.'
+        }, 403);
+      }
 
       if (!['waiting', 'lobby'].includes(room.status)) {
         return json(res, {
@@ -432,9 +498,8 @@ const defenseTargetId = defenseMarker
         }, 400);
       }
 
-      const roles = [];
-
       const shuffledPlayers = shuffle(players);
+      const roles = [];
 
       const mafiaCount = Math.max(
         1,
@@ -479,41 +544,55 @@ const defenseTargetId = defenseMarker
         });
       }
 
-      // Remove previous roles from this room.
       const oldRoles = await getRoles();
 
       for (const oldRole of oldRoles) {
-        await deleteRow(CONFIG.rolesTable, oldRole.$id);
+        await deleteRow(
+          CONFIG.rolesTable,
+          oldRole.$id
+        );
       }
 
-      // Assign new roles.
       for (const role of roles) {
-        await createRow(CONFIG.rolesTable, role);
+        await createRow(
+          CONFIG.rolesTable,
+          role
+        );
       }
 
-      // Reset players.
       for (const player of players) {
-        await updateRow(CONFIG.playersTable, player.$id, {
-          isAlive: true,
-          isSilenced: false,
-          canVote: true,
-          hasSpoken: false
-        });
+        await updateRow(
+          CONFIG.playersTable,
+          player.$id,
+          {
+            isAlive: true,
+            isSilenced: false,
+            canVote: true,
+            hasSpoken: false
+          }
+        );
       }
 
       await removeVotes('night');
       await removeVotes('voting');
+      await removeVotes('defense');
+      await removeVotes('finalVoting');
 
-      await updateRow(CONFIG.roomsTable, room.$id, {
-        status: 'active',
-        currentphase: 'night',
-        isPaused: false,
-        winner: '',
-        phaseDuration: Number(
-          room.nightDuration || CONFIG.defaultNightDuration
-        ),
-        phaseStartedAt: new Date().toISOString()
-      });
+      await updateRow(
+        CONFIG.roomsTable,
+        room.$id,
+        {
+          status: 'active',
+          currentphase: 'night',
+          isPaused: false,
+          winner: '',
+          phaseDuration: Number(
+            room.nightDuration ||
+            CONFIG.defaultNightDuration
+          ),
+          phaseStartedAt: new Date().toISOString()
+        }
+      );
 
       return json(res, {
         success: true,
@@ -583,16 +662,29 @@ const defenseTargetId = defenseMarker
         }, 403);
       }
 
+      if (room.status !== 'active') {
+        return json(res, {
+          success: false,
+          message: 'بازی فعال نیست.'
+        }, 400);
+      }
+
       const paused = room.isPaused === true;
 
-      await updateRow(CONFIG.roomsTable, room.$id, {
-        isPaused: !paused
-      });
+      await updateRow(
+        CONFIG.roomsTable,
+        room.$id,
+        {
+          isPaused: !paused
+        }
+      );
 
       return json(res, {
         success: true,
         isPaused: !paused,
-        message: paused ? 'بازی ادامه پیدا کرد.' : 'بازی متوقف شد.'
+        message: paused
+          ? 'بازی ادامه پیدا کرد.'
+          : 'بازی متوقف شد.'
       });
     }
 
@@ -601,7 +693,10 @@ const defenseTargetId = defenseMarker
     // -----------------------------------------
 
     if (action === 'nightAction') {
-      if (room.status !== 'active' || room.currentphase !== 'night') {
+      if (
+        room.status !== 'active' ||
+        room.currentphase !== 'night'
+      ) {
         return json(res, {
           success: false,
           message: 'اکنون زمان عملیات شب نیست.'
@@ -622,20 +717,34 @@ const defenseTargetId = defenseMarker
         }, 403);
       }
 
+      if (myPlayer.canVote === false) {
+        return json(res, {
+          success: false,
+          message: 'شما اجازه انجام عملیات ندارید.'
+        }, 403);
+      }
+
       const roles = await getRoles();
 
       const myRole = roles.find(
         r => r.userId === userId
       );
 
-      if (!myRole || !['mafia', 'doctor', 'detective'].includes(myRole.role)) {
+      if (
+        !myRole ||
+        !['mafia', 'doctor', 'detective'].includes(
+          myRole.role
+        )
+      ) {
         return json(res, {
           success: false,
           message: 'نقش شما اجازه این عملیات را ندارد.'
         }, 403);
       }
 
-      const targetId = String(body.targetUserId || '').trim();
+      const targetId = String(
+        body.targetUserId || ''
+      ).trim();
 
       if (!targetId || targetId === userId) {
         return json(res, {
@@ -669,306 +778,346 @@ const defenseTargetId = defenseMarker
         }, 400);
       }
 
-      if (myRole.role === 'mafia') {
-        const existingVotes = await getVotes('night');
+      const existingVotes = await getVotes('night');
 
-        for (const vote of existingVotes.filter(
-          v => v.voterId === userId
-        )) {
-          await deleteRow(CONFIG.votesTable, vote.$id);
+      if (myRole.role === 'detective') {
+        const alreadyChecked = existingVotes.some(
+          v =>
+            v.voterId === userId &&
+            v.voteType === 'detective_check'
+        );
+
+        if (alreadyChecked) {
+          return json(res, {
+            success: false,
+            message: 'شما در این شب یک بار بررسی انجام داده‌اید.'
+          }, 400);
         }
 
-        await createRow(CONFIG.votesTable, {
+        await createRow(
+          CONFIG.votesTable,
+          {
+            roomcode,
+            voterId: userId,
+            targetId,
+            phase: 'night',
+            voteType: 'detective_check'
+          }
+        );
+
+        return json(res, {
+          success: true,
+          targetUserId: targetId,
+          isMafia: targetRole?.role === 'mafia',
+          message: 'نتیجه بررسی کارآگاه'
+        });
+      }
+
+      const voteType =
+        myRole.role === 'mafia'
+          ? 'night_kill'
+          : 'doctor_save';
+
+      for (const vote of existingVotes.filter(
+        v =>
+          v.voterId === userId &&
+          v.voteType === voteType
+      )) {
+        await deleteRow(
+          CONFIG.votesTable,
+          vote.$id
+        );
+      }
+
+      await createRow(
+        CONFIG.votesTable,
+        {
           roomcode,
           voterId: userId,
           targetId,
           phase: 'night',
-          voteType: 'night_kill'
-        });
-
-        return json(res, {
-          success: true,
-          message: 'انتخاب شب ثبت شد.'
-        });
-      }
-
-      if (myRole.role === 'doctor') {
-        const existingVotes = await getVotes('night');
-
-        for (const vote of existingVotes.filter(
-          v => v.voterId === userId
-        )) {
-          await deleteRow(CONFIG.votesTable, vote.$id);
+          voteType
         }
+      );
 
-        await createRow(CONFIG.votesTable, {
-          roomcode,
-          voterId: userId,
-          targetId,
-          phase: 'night',
-          voteType: 'doctor_save'
-        });
-
-        return json(res, {
-          success: true,
-          message: 'انتخاب پزشک ثبت شد.'
-        });
-      }
-
-     
-if (myRole.role === 'detective') {
-  const existingVotes = await getVotes('night');
-
-  const alreadyChecked = existingVotes.some(
-    v =>
-      v.voterId === userId &&
-      v.voteType === 'detective_check'
-  );
-
-  if (alreadyChecked) {
-    return json(res, {
-      success: false,
-      message: 'شما در این شب یک بار بررسی انجام داده‌اید.'
-    }, 400);
-  }
-
-  await createRow(CONFIG.votesTable, {
-    roomcode,
-    voterId: userId,
-    targetId,
-    phase: 'night',
-    voteType: 'detective_check'
-  });
-
-  return json(res, {
-    success: true,
-    targetUserId: targetId,
-    isMafia: targetRole?.role === 'mafia',
-    message: 'نتیجه بررسی کارآگاه'
-  });
-}
-
+      return json(res, {
+        success: true,
+        message: myRole.role === 'mafia'
+          ? 'انتخاب شب ثبت شد.'
+          : 'انتخاب پزشک ثبت شد.'
+      });
     }
 
     // -----------------------------------------
     // ADVANCE PHASE
     // -----------------------------------------
 
+    if (action === 'advancePhase') {
+      if (!isModerator(room, players)) {
+        return json(res, {
+          success: false,
+          message: 'فقط میزبان یا مدیر بازی می‌تواند مرحله را تغییر دهد.'
+        }, 403);
+      }
 
-if (action === 'advancePhase') {
-  if (!isModerator(room, players)) {
-    return json(res, {
-      success: false,
-      message: 'فقط میزبان یا مدیر بازی می‌تواند مرحله را تغییر دهد.'
-    }, 403);
-  }
+      if (room.status !== 'active') {
+        return json(res, {
+          success: false,
+          message: 'بازی فعال نیست.'
+        }, 400);
+      }
 
-  if (room.status !== 'active') {
-    return json(res, {
-      success: false,
-      message: 'بازی فعال نیست.'
-    }, 400);
-  }
+      if (room.isPaused) {
+        return json(res, {
+          success: false,
+          message: 'ابتدا بازی را ادامه دهید.'
+        }, 400);
+      }
 
-  if (room.isPaused) {
-    return json(res, {
-      success: false,
-      message: 'ابتدا بازی را ادامه دهید.'
-    }, 400);
-  }
+      let nextPhase = '';
 
-  let nextPhase = '';
+      // پایان شب
+      if (room.currentphase === 'night') {
+        const nightVotes = await getVotes('night');
 
-  // پایان شب
-  if (room.currentphase === 'night') {
-    const nightVotes = await getVotes('night');
-
-    const killVotes = nightVotes.filter(
-      v => v.voteType === 'night_kill'
-    );
-
-    const saveVotes = nightVotes.filter(
-      v => v.voteType === 'doctor_save'
-    );
-
-    const killTarget = countVotes(killVotes);
-    const saveTarget = countVotes(saveVotes);
-
-    if (killTarget && killTarget !== saveTarget) {
-      const victim = players.find(
-        p => p.UserId === killTarget
-      );
-
-      if (victim && victim.isAlive !== false) {
-        await updateRow(
-          CONFIG.playersTable,
-          victim.$id,
-          { isAlive: false }
+        const killVotes = nightVotes.filter(
+          v => v.voteType === 'night_kill'
         );
-      }
-    }
 
-    await removeVotes('night');
+        const saveVotes = nightVotes.filter(
+          v => v.voteType === 'doctor_save'
+        );
 
-    const updatedPlayers = await getPlayers();
-    const roles = await getRoles();
-    const winner = await checkWinner(updatedPlayers, roles);
+        const killTarget = countVotes(killVotes);
+        const saveTarget = countVotes(saveVotes);
 
-    if (winner) {
-      return json(res, {
-        success: true,
-        phase: 'finished',
-        winner
-      });
-    }
+        if (
+          killTarget &&
+          killTarget !== saveTarget
+        ) {
+          const victim = players.find(
+            p => p.UserId === killTarget
+          );
 
-    nextPhase = 'discussion';
+          if (victim && victim.isAlive !== false) {
+            await updateRow(
+              CONFIG.playersTable,
+              victim.$id,
+              { isAlive: false }
+            );
+          }
+        }
 
-  // پایان گفتگو
-  } else if (room.currentphase === 'discussion') {
-    nextPhase = 'voting';
+        await removeVotes('night');
 
-  // پایان رأی‌گیری اول
-  } else if (room.currentphase === 'voting') {
-    const votes = await getVotes('voting');
-    const candidateId = countVotes(votes);
+        const updatedPlayers = await getPlayers();
+        const roles = await getRoles();
 
-    await removeVotes('voting');
+        const winner = await checkWinner(
+          updatedPlayers,
+          roles
+        );
 
-    // تساوی یا نبود رأی: مستقیم شب
-    if (!candidateId) {
-      await removeVotes('defense');
-      await removeVotes('finalVoting');
-      nextPhase = 'night';
+        if (winner) {
+          return json(res, {
+            success: true,
+            phase: 'finished',
+            winner
+          });
+        }
 
-    } else {
-      const candidate = players.find(
-        p => p.UserId === candidateId
-      );
+        nextPhase = 'discussion';
 
-      if (!candidate || candidate.isAlive === false) {
-        nextPhase = 'night';
-      } else {
-        await removeVotes('defense');
+      // پایان گفتگو
+      } else if (room.currentphase === 'discussion') {
+        nextPhase = 'voting';
+
+      // پایان رأی‌گیری اولیه
+      } else if (room.currentphase === 'voting') {
+        const votes = await getVotes('voting');
+
+        const aliveIds = new Set(
+          players
+            .filter(p => p.isAlive !== false)
+            .map(p => p.UserId)
+        );
+
+        const validVotes = votes.filter(
+          v =>
+            aliveIds.has(v.voterId) &&
+            aliveIds.has(v.targetId)
+        );
+
+        const candidateId = countVotes(validVotes);
+
+        await removeVotes('voting');
+
+        if (!candidateId) {
+          await removeVotes('defense');
+          await removeVotes('finalVoting');
+
+          nextPhase = 'night';
+        } else {
+          const candidate = players.find(
+            p => p.UserId === candidateId
+          );
+
+          if (
+            !candidate ||
+            candidate.isAlive === false
+          ) {
+            nextPhase = 'night';
+          } else {
+            await removeVotes('defense');
+            await removeVotes('finalVoting');
+
+            await createRow(
+              CONFIG.votesTable,
+              {
+                roomcode,
+                voterId: 'SYSTEM_DEFENSE',
+                targetId: candidateId,
+                phase: 'defense',
+                voteType: 'defense_target'
+              }
+            );
+
+            nextPhase = 'defense';
+          }
+        }
+
+      // پایان دفاعیه
+      } else if (room.currentphase === 'defense') {
+        const defenseRows = await getVotes('defense');
+
+        const marker = defenseRows.find(
+          v =>
+            v.voterId === 'SYSTEM_DEFENSE' &&
+            v.voteType === 'defense_target'
+        );
+
+        if (!marker) {
+          return json(res, {
+            success: false,
+            message: 'نامزد دفاعیه پیدا نشد.'
+          }, 400);
+        }
+
+        nextPhase = 'finalVoting';
+
+      // پایان رأی‌گیری خروج نهایی
+      } else if (room.currentphase === 'finalVoting') {
+        const defenseRows = await getVotes('defense');
+
+        const marker = defenseRows.find(
+          v =>
+            v.voterId === 'SYSTEM_DEFENSE' &&
+            v.voteType === 'defense_target'
+        );
+
+        if (!marker) {
+          return json(res, {
+            success: false,
+            message: 'نامزد دفاعیه پیدا نشد.'
+          }, 400);
+        }
+
+        const candidate = players.find(
+          p => p.UserId === marker.targetId
+        );
+
+        const finalVotes = await getVotes('finalVoting');
+
+        const alivePlayers = players.filter(
+          p => p.isAlive !== false
+        );
+
+        const validVoterIds = new Set(
+          alivePlayers.map(p => p.UserId)
+        );
+
+        const exitVoterIds = new Set(
+          finalVotes
+            .filter(v =>
+              v.targetId === marker.targetId &&
+              validVoterIds.has(v.voterId)
+            )
+            .map(v => v.voterId)
+        );
+
+        const requiredVotes = Math.ceil(
+          alivePlayers.length / 2
+        );
+
+        if (
+          candidate &&
+          candidate.isAlive !== false &&
+          exitVoterIds.size >= requiredVotes
+        ) {
+          await updateRow(
+            CONFIG.playersTable,
+            candidate.$id,
+            { isAlive: false }
+          );
+        }
+
         await removeVotes('finalVoting');
+        await removeVotes('defense');
 
-        await createRow(CONFIG.votesTable, {
-          roomcode,
-          voterId: 'SYSTEM_DEFENSE',
-          targetId: candidateId,
-          phase: 'defense',
-          voteType: 'defense_target'
-        });
+        const updatedPlayers = await getPlayers();
+        const roles = await getRoles();
 
-        nextPhase = 'defense';
+        const winner = await checkWinner(
+          updatedPlayers,
+          roles
+        );
+
+        if (winner) {
+          return json(res, {
+            success: true,
+            phase: 'finished',
+            winner
+          });
+        }
+
+        nextPhase = 'night';
+
+      } else {
+        return json(res, {
+          success: false,
+          message: 'مرحله فعلی معتبر نیست.'
+        }, 400);
       }
-    }
 
-  // پایان دفاعیه
-  } else if (room.currentphase === 'defense') {
-    const defenseRows = await getVotes('defense');
+      await setPhase(room, nextPhase);
 
-    const marker = defenseRows.find(
-      v => v.voterId === 'SYSTEM_DEFENSE' &&
-           v.voteType === 'defense_target'
-    );
-
-    if (!marker) {
-      return json(res, {
-        success: false,
-        message: 'نامزد دفاعیه پیدا نشد.'
-      }, 400);
-    }
-
-    nextPhase = 'finalVoting';
-
-  // پایان رأی خروج نهایی
-  } else if (room.currentphase === 'finalVoting') {
-    const defenseRows = await getVotes('defense');
-
-    const marker = defenseRows.find(
-      v => v.voterId === 'SYSTEM_DEFENSE' &&
-           v.voteType === 'defense_target'
-    );
-
-    if (!marker) {
-      return json(res, {
-        success: false,
-        message: 'نامزد دفاعیه پیدا نشد.'
-      }, 400);
-    }
-
-    const candidate = players.find(
-      p => p.UserId === marker.targetId
-    );
-
-    const finalVotes = await getVotes('finalVoting');
-
-    const alivePlayers = players.filter(
-      p => p.isAlive !== false
-    );
-
-    const validVoterIds = new Set(
-      alivePlayers.map(p => p.UserId)
-    );
-
-    const exitVoterIds = new Set(
-      finalVotes
-        .filter(v =>
-          v.targetId === marker.targetId &&
-          validVoterIds.has(v.voterId)
-        )
-        .map(v => v.voterId)
-    );
-
-    const requiredVotes = Math.ceil(
-      alivePlayers.length / 2
-    );
-
-    if (
-      candidate &&
-      candidate.isAlive !== false &&
-      exitVoterIds.size >= requiredVotes
-    ) {
-      await updateRow(
-        CONFIG.playersTable,
-        candidate.$id,
-        { isAlive: false }
-      );
-    }
-
-    await removeVotes('finalVoting');
-    await removeVotes('defense');
-
-    const updatedPlayers = await getPlayers();
-    const roles = await getRoles();
-    const winner = await checkWinner(updatedPlayers, roles);
-
-    if (winner) {
       return json(res, {
         success: true,
-        phase: 'finished',
-        winner
+        phase: nextPhase,
+        duration: getDuration(room, nextPhase),
+        message: 'مرحله بازی تغییر کرد.'
       });
     }
 
-    nextPhase = 'night';
+    // -----------------------------------------
+    // UNKNOWN ACTION
+    // -----------------------------------------
 
-  } else {
     return json(res, {
       success: false,
-      message: 'مرحله فعلی معتبر نیست.'
+      message: 'عملیات درخواست‌شده معتبر نیست.'
     }, 400);
+
+  } catch (e) {
+    if (typeof error === 'function') {
+      error(e);
+    } else if (typeof log === 'function') {
+      log(e?.message || String(e));
+    }
+
+    return json(res, {
+      success: false,
+      message: e?.message || 'خطای داخلی سرور رخ داد.'
+    }, 500);
   }
-
-  await setPhase(room, nextPhase);
-
-  return json(res, {
-    success: true,
-    phase: nextPhase,
-    duration: getDuration(room, nextPhase),
-    message: 'مرحله بازی تغییر کرد.'
-  });
-}
-
- 
+};
