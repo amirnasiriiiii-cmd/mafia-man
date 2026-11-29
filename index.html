@@ -76,7 +76,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 
  <div id="guestMode" class="hidden">
   <p class="small">بدون ساخت حساب وارد بازی شو.</p>
-  <button class="wide" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
+  <button class="wide" onclick="document.getElementById('authMessage').textContent='دکمه ورود فعال شد؛ در حال اتصال...'; guestLogin()">ورود به‌عنوان مهمان</button>
  </div>
 
  <p id="authMessage" class="small"></p>
