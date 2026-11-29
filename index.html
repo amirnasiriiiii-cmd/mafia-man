@@ -223,6 +223,7 @@ let currentHost='';
 let myPlayerRow='';let roomPlayers=[];
 let ready=false;
 let currentPhase='lobby';
+let currentSpeakerId = '';
 let myRole='';
 let isModerator=false;
 let isPaused=false;
@@ -765,7 +766,310 @@ async function loadMyRole(){
   console.warn(e);
  }
 }
+function renderActions(){
+ const area=$('actionArea');
+ area.innerHTML='';
 
+ const alivePlayers=roomPlayers.filter(p=>
+  p.isAlive!==false
+ );
+
+ const availablePlayers=alivePlayers.filter(p=>
+  p.UserId!==userId
+ );
+
+ function createPlayerSelect(id, players, placeholder){
+  const select=document.createElement('select');
+  select.id=id;
+
+  const first=document.createElement('option');
+  first.value='';
+  first.textContent=placeholder;
+  select.append(first);
+
+  for(const player of players){
+   const option=document.createElement('option');
+   option.value=player.UserId;
+   option.textContent=player.PlayerName||'بازیکن';
+   select.append(option);
+  }
+
+  return select;
+ }
+
+ function addButton(text, callback, secondary=false){
+  const button=document.createElement('button');
+  button.className='wide'+(secondary?' secondary':'');
+  button.textContent=text;
+  button.onclick=callback;
+  area.append(button);
+  return button;
+ }
+
+ if(currentPhase==='discussion'){
+  const speaker=roomPlayers.find(p=>
+   p.UserId===currentSpeakerId
+  );
+
+  const speakerInfo=document.createElement('div');
+  speakerInfo.className='phase';
+  speakerInfo.textContent='گوینده فعلی: '+
+   (speaker?.PlayerName||'هنوز تعیین نشده است');
+  area.append(speakerInfo);
+
+  area.append(
+   document.createElement('hr')
+  );
+
+  const title=document.createElement('p');
+  title.className='small';
+  title.textContent='درخواست اجازه صحبت از بازیکن دیگری';
+  area.append(title);
+
+  area.append(
+   createPlayerSelect(
+    'speakTarget',
+    availablePlayers,
+    'بازیکنی را انتخاب کن'
+   )
+  );
+
+  addButton('ارسال درخواست صحبت',requestSpeakFromUI);
+
+  const requestsTitle=document.createElement('h3');
+  requestsTitle.textContent='درخواست‌های صحبت';
+  area.append(requestsTitle);
+
+  const requestsList=document.createElement('div');
+  requestsList.id='speakRequestsList';
+  requestsList.className='small';
+  requestsList.textContent='در حال دریافت درخواست‌ها...';
+  area.append(requestsList);
+
+  if(isModerator){
+   const moderatorTitle=document.createElement('h3');
+   moderatorTitle.textContent='تعیین مستقیم گوینده توسط مدیر';
+   area.append(moderatorTitle);
+
+   area.append(
+    createPlayerSelect(
+     'speakerTarget',
+     alivePlayers,
+     'گوینده را انتخاب کن'
+    )
+   );
+
+   addButton(
+    'تعیین گوینده',
+    setSpeakerFromUI,
+    true
+   );
+  }
+
+  loadSpeakRequests();
+
+ }else if(currentPhase==='voting'){
+  const title=document.createElement('p');
+  title.className='small';
+  title.textContent='مرحله رأی‌گیری: بازیکن موردنظر برای خروج را انتخاب کن.';
+  area.append(title);
+
+  area.append(
+   createPlayerSelect(
+    'actionTarget',
+    availablePlayers,
+    'بازیکن موردنظر را انتخاب کن'
+   )
+  );
+
+  addButton('ثبت رأی خروج',submitVote);
+
+  const votesTitle=document.createElement('h3');
+  votesTitle.textContent='آرای ثبت‌شده';
+  area.append(votesTitle);
+
+  const votesList=document.createElement('div');
+  votesList.id='phaseVotesList';
+  votesList.className='small';
+  votesList.textContent='در حال دریافت آرا...';
+  area.append(votesList);
+
+  loadPhaseVotes();
+
+ }else if(currentPhase==='night'){
+  const title=document.createElement('p');
+  title.className='small';
+  title.textContent='هدف عملیات شب را انتخاب کن.';
+  area.append(title);
+
+  area.append(
+   createPlayerSelect(
+    'actionTarget',
+    availablePlayers,
+    'بازیکن موردنظر را انتخاب کن'
+   )
+  );
+
+  addButton('ارسال اقدام شب',nightAction);
+
+ }else{
+  area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
+ }
+}
+
+// ارسال درخواست صحبت
+async function requestSpeakFromUI(){
+ try{
+  const targetId=$('speakTarget')?.value;
+
+  if(!targetId){
+   throw new Error('ابتدا بازیکن موردنظر را انتخاب کن.');
+  }
+
+  const result=await callSocial('requestSpeak',{targetId});
+
+  if(result.success===false){
+   throw new Error(result.message);
+  }
+
+  say(result.message||'درخواست صحبت ارسال شد.');
+  await loadSpeakRequests();
+
+ }catch(e){
+  say(e.message);
+ }
+}
+
+// دریافت و نمایش درخواست‌های صحبت
+async function loadSpeakRequests(){
+ try{
+  const result=await callSocial('listSpeakRequests');
+  const list=$('speakRequestsList');
+
+  if(!list)return;
+
+  list.innerHTML='';
+
+  const requests=result.requests||[];
+
+  if(!requests.length){
+   list.textContent='درخواستی وجود ندارد.';
+   return;
+  }
+
+  for(const request of requests){
+   const item=document.createElement('div');
+   item.className='player-card';
+
+   const description=document.createElement('div');
+   description.textContent=
+    request.senderName+' درخواست صحبت از '+
+    request.targetName+' دارد. وضعیت: '+
+    request.status;
+   item.append(description);
+
+   if(
+    request.targetId===userId &&
+    request.status==='pending'
+   ){
+    const accept=document.createElement('button');
+    accept.className='wide';
+    accept.textContent='قبول درخواست';
+    accept.onclick=()=>respondSpeakFromUI(request.id,'accepted');
+
+    const reject=document.createElement('button');
+    reject.className='wide secondary';
+    reject.textContent='رد درخواست';
+    reject.onclick=()=>respondSpeakFromUI(request.id,'rejected');
+
+    item.append(accept,reject);
+   }
+
+   list.append(item);
+  }
+
+ }catch(e){
+  console.warn('Speak requests:',e);
+ }
+}
+
+// پاسخ به درخواست صحبت
+async function respondSpeakFromUI(requestId,decision){
+ try{
+  const result=await callSocial('respondSpeak',{
+   requestId,
+   decision
+  });
+
+  if(result.success===false){
+   throw new Error(result.message);
+  }
+
+  if(result.currentSpeakerId){
+   currentSpeakerId=result.currentSpeakerId;
+  }
+
+  say(result.message||'پاسخ ثبت شد.');
+  renderActions();
+
+ }catch(e){
+  say(e.message);
+ }
+}
+
+// تعیین مستقیم گوینده
+async function setSpeakerFromUI(){
+ try{
+  const targetId=$('speakerTarget')?.value;
+
+  if(!targetId){
+   throw new Error('بازیکن گوینده را انتخاب کن.');
+  }
+
+  const result=await callSocial('setSpeaker',{targetId});
+
+  if(result.success===false){
+   throw new Error(result.message);
+  }
+
+  currentSpeakerId=result.currentSpeakerId||targetId;
+
+  say(result.message||'گوینده تغییر کرد.');
+  renderActions();
+
+ }catch(e){
+  say(e.message);
+ }
+}
+
+// نمایش رأی‌ها داخل مرحله رأی‌گیری
+async function loadPhaseVotes(){
+ try{
+  const result=await callSocial('listVotes');
+  const list=$('phaseVotesList');
+
+  if(!list)return;
+
+  list.innerHTML='';
+
+  const votes=result.votes||[];
+
+  if(!votes.length){
+   list.textContent='هنوز رأیی ثبت نشده است.';
+   return;
+  }
+
+  for(const vote of votes){
+   const item=document.createElement('div');
+   item.className='player-card';
+   item.textContent=vote.voterName+' ← '+vote.targetName;
+   list.append(item);
+  }
+
+ }catch(e){
+  console.warn('Votes:',e);
+ }
+}
 function renderActions(){
  const area=$('actionArea');
  area.innerHTML='';
