@@ -905,19 +905,52 @@ async function copyRoomCode(){
  }catch(e){say('کپی انجام نشد: '+currentRoom);}
 }
 
+
 async function leaveRoom(showMessage=true){
- if(refreshInterval)clearInterval(refreshInterval);
- refreshInterval=null;
- currentRoom='';
- currentHost='';
- myPlayerRow='';
- myRole='';
- ready=false;
- $('game').classList.add('hidden');
- $('entry').classList.remove('hidden');
- if(showMessage)say('از اتاق خارج شدی.');
- await loadPublicRooms();
+  if (!currentRoom) return true;
+
+  try {
+    const result = await callSocial('leaveRoom');
+
+    if (!result || result.success !== true) {
+      throw new Error(
+        result?.message || 'خروج از اتاق انجام نشد.'
+      );
+    }
+
+    if (refreshInterval) {
+      clearInterval(refreshInterval);
+    }
+    refreshInterval = null;
+
+    if (localStream) {
+      localStream.getTracks().forEach(track => track.stop());
+      localStream = null;
+    }
+
+    currentRoom = '';
+    currentHost = '';
+    myPlayerRow = '';
+    myRole = '';
+    ready = false;
+    isModerator = false;
+
+    $('game').classList.add('hidden');
+    $('entry').classList.remove('hidden');
+
+    if (showMessage) {
+      say(result.message || 'از اتاق خارج شدی.');
+    }
+
+    await loadPublicRooms();
+    return true;
+
+  } catch (e) {
+    say('خروج از اتاق ناموفق بود: ' + e.message);
+    return false;
+  }
 }
+
 
 async function toggleMic(){
  try{
