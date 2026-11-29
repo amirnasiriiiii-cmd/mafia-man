@@ -530,7 +530,6 @@ if (!stillInRoom) {
 
 $('players').innerHTML='';
 
-  $('challengeTarget').innerHTML='';
 
   for(const p of result.rows){
    const li=document.createElement('li');
@@ -540,12 +539,7 @@ $('players').innerHTML='';
     (p.isAlive===false?' — حذف شده':'');
    $('players').append(li);
 
-   if(p.UserId!==userId){
-    const option=document.createElement('option');
-    option.value=p.UserId;
-    option.textContent=p.PlayerName||'بازیکن';
-    $('challengeTarget').append(option);
-   }
+   
 
    if(p.UserId===userId){
     ready=!!p.isReady;
