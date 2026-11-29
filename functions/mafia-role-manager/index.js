@@ -742,7 +742,7 @@ if (myRole.role === 'detective') {
     // -----------------------------------------
 
     
-if (action === 'advancePhase')  
+if (action === 'advancePhase') {
 
 if (action === 'advancePhase') {
   if (!isModerator(room, players)) {
