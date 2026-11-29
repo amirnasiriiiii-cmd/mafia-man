@@ -1218,6 +1218,51 @@ async function loadPhaseVotes(){
    (candidate?.PlayerName||'بازیکن انتخاب‌شده')+
    '؛ اکنون ۶۰ ثانیه فرصت دفاع دارد.';
   area.append(info);
+  }else if(currentPhase==='defense'){
+  const candidate=roomPlayers.find(p=>
+   p.UserId===currentDefenseTargetId
+  );
+
+  const title=document.createElement('h3');
+  title.textContent='زمان دفاعیه';
+  area.append(title);
+
+  const info=document.createElement('p');
+  info.className='phase';
+  info.textContent=
+   (candidate?.PlayerName||'بازیکن انتخاب‌شده')+
+   '؛ اکنون ۶۰ ثانیه فرصت دفاع دارد.';
+  area.append(info);
+
+ }else if(currentPhase==='finalVoting'){
+  const candidate=roomPlayers.find(p=>
+   p.UserId===currentDefenseTargetId
+  );
+
+  const title=document.createElement('h3');
+  title.textContent='رأی خروج نهایی';
+  area.append(title);
+
+  const info=document.createElement('p');
+  info.className='phase';
+  info.textContent='رأی خروج برای: '+
+   (candidate?.PlayerName||'بازیکن انتخاب‌شده');
+  area.append(info);
+
+  addButton('ثبت رأی خروج نهایی',submitFinalVote);
+
+  const votesTitle=document.createElement('h3');
+  votesTitle.textContent='آرای ثبت‌شده';
+  area.append(votesTitle);
+
+  const votesList=document.createElement('div');
+  votesList.id='phaseVotesList';
+  votesList.className='small';
+  votesList.textContent='در حال دریافت آرا...';
+  area.append(votesList);
+
+  loadPhaseVotes();
+
  }else if(currentPhase==='night'){
   const title=document.createElement('p');
   title.className='small';
