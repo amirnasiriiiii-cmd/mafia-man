@@ -501,7 +501,7 @@ async function refreshPlayers(){
    tableId:CFG.players,
    queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]
   });
-
+roomPlayers=result.rows;
   $('players').innerHTML='';
   $('challengeTarget').innerHTML='';
 
@@ -773,12 +773,23 @@ async function nightAction(){
 
 async function submitVote(){
  try{
-  const targetId=$('voteId')?.value.trim();
-  if(!targetId)throw new Error('شناسه بازیکن هدف را وارد کن.');
+  const targetId=$('actionTarget')?.value;
+
+  if(!targetId){
+   throw new Error('یک بازیکن را انتخاب کن.');
+  }
+
   const result=await callSocial('submitVote',{targetId});
-  if(result.success===false)throw new Error(result.message);
+
+  if(result.success===false){
+   throw new Error(result.message);
+  }
+
   say(result.message||'رأی ثبت شد.');
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function loadVotes(){
@@ -845,7 +856,7 @@ async function sendChat(){
 async function loadChat(){
  if(!currentRoom)return;
  try{
-  const result=await db.listRows({roomPlayers=result.rows;
+  const result=await db.listRows({
    databaseId:CFG.database,
    tableId:CFG.messages,
    queries:[
