@@ -841,11 +841,12 @@ function phaseLabel(phase){
   lobby:'لابی',
   night:'شب',
   discussion:'گفتگو',
-  voting:'رأی‌گیری',
+  voting:'رأی‌گیری اولیه',
+  defense:'دفاعیه ۶۰ ثانیه‌ای',
+  finalVoting:'رأی خروج نهایی',
   finished:'پایان بازی'
  })[phase]||phase;
 }
-
 async function loadMyRole(){
  try{
   const result=await callRole('myRole');
