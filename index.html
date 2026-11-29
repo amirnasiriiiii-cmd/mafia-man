@@ -252,7 +252,11 @@ hr{border-color:#594629}
    <button class="wide" id="nightActionButton" onclick="submitGameAction('nightAction')">ثبت اقدام شب</button>
    <button class="wide" id="voteButton" onclick="submitGameAction('submitVote')">ثبت رأی</button>
   </div>
-
+<div id="votesPanel" class="hidden">
+  <h3>آرای بازیکنان</h3>
+  <ul id="votesList" class="role-list"></ul>
+  <p id="votesEmpty" class="small hidden">هنوز رأیی ثبت نشده است.</p>
+</div>
   <div id="moderatorControls" class="hidden">
    <button class="wide" id="advancePhaseButton" onclick="advanceGamePhase()">رفتن به مرحله بعد</button>
    <button class="wide secondary" id="pauseGameButton" onclick="togglePauseGame()">توقف بازی</button>
