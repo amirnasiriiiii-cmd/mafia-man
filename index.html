@@ -558,7 +558,7 @@ async function callFunction(functionId,data){
    headers:{
     'Content-Type':'application/json',
     'X-Appwrite-Project':CFG.project,
-    'X-Appwrite-JWT':jwt.jwt
+    'X-Appwrite-User-JWT':jwt.jwt
    },
    body:JSON.stringify({
     body:JSON.stringify(data),
