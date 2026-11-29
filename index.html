@@ -864,11 +864,13 @@ function renderActions(){
  const area=$('actionArea');
  area.innerHTML='';
 
- const select=document.createElement('select');
+ const alivePlayers=roomPlayers.filter(p=>
+ p.isAlive!==false
+);
 
- const availablePlayers=alivePlayers.filter(p=>
-  p.UserId!==userId
- );
+const availablePlayers=alivePlayers.filter(p=>
+ p.UserId!==userId
+);
 
  function createPlayerSelect(id, players, placeholder){
   const select=document.createElement('select');
