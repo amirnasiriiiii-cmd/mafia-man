@@ -741,139 +741,207 @@ if (myRole.role === 'detective') {
     // ADVANCE PHASE
     // -----------------------------------------
 
-    if (action === 'advancePhase') {
-      if (!isModerator(room, players)) {
-        return json(res, {
-          success: false,
-          message: 'فقط میزبان یا مدیر بازی می‌تواند مرحله را تغییر دهد.'
-        }, 403);
-      }
+    
+if (action === 'advancePhase') {
+  if (!isModerator(room, players)) {
+    return json(res, {
+      success: false,
+      message: 'فقط میزبان یا مدیر بازی می‌تواند مرحله را تغییر دهد.'
+    }, 403);
+  }
 
-      if (room.status !== 'active') {
-        return json(res, {
-          success: false,
-          message: 'بازی فعال نیست.'
-        }, 400);
-      }
+  if (room.status !== 'active') {
+    return json(res, {
+      success: false,
+      message: 'بازی فعال نیست.'
+    }, 400);
+  }
 
-      if (room.isPaused) {
-        return json(res, {
-          success: false,
-          message: 'ابتدا بازی را ادامه دهید.'
-        }, 400);
-      }
+  if (room.isPaused) {
+    return json(res, {
+      success: false,
+      message: 'ابتدا بازی را ادامه دهید.'
+    }, 400);
+  }
 
-      let nextPhase = '';
+  let nextPhase = '';
 
-      if (room.currentphase === 'night') {
-        const nightVotes = await getVotes('night');
+  // پایان شب
+  if (room.currentphase === 'night') {
+    const nightVotes = await getVotes('night');
 
-        const killVotes = nightVotes.filter(
-          v => v.voteType === 'night_kill'
+    const killVotes = nightVotes.filter(
+      v => v.voteType === 'night_kill'
+    );
+
+    const saveVotes = nightVotes.filter(
+      v => v.voteType === 'doctor_save'
+    );
+
+    const killTarget = countVotes(killVotes);
+    const saveTarget = countVotes(saveVotes);
+
+    if (killTarget && killTarget !== saveTarget) {
+      const victim = players.find(
+        p => p.UserId === killTarget
+      );
+
+      if (victim && victim.isAlive !== false) {
+        await updateRow(
+          CONFIG.playersTable,
+          victim.$id,
+          { isAlive: false }
         );
-
-        const saveVotes = nightVotes.filter(
-          v => v.voteType === 'doctor_save'
-        );
-
-        const killTarget = countVotes(killVotes);
-        const saveTarget = countVotes(saveVotes);
-
-        if (killTarget && killTarget !== saveTarget) {
-          const victim = players.find(
-            p => p.UserId === killTarget
-          );
-
-          if (victim && victim.isAlive !== false) {
-            await updateRow(
-              CONFIG.playersTable,
-              victim.$id,
-              { isAlive: false }
-            );
-          }
-        }
-
-        await removeVotes('night');
-
-        const updatedPlayers = await getPlayers();
-        const roles = await getRoles();
-
-        const winner = await checkWinner(updatedPlayers, roles);
-
-        if (winner) {
-          return json(res, {
-            success: true,
-            phase: 'finished',
-            winner
-          });
-        }
-
-        nextPhase = 'discussion';
-      } else if (room.currentphase === 'discussion') {
-        nextPhase = 'voting';
-      } else if (room.currentphase === 'voting') {
-        const votes = await getVotes('voting');
-        const eliminatedId = countVotes(votes);
-
-        if (eliminatedId) {
-          const eliminated = players.find(
-            p => p.UserId === eliminatedId
-          );
-
-          if (eliminated && eliminated.isAlive !== false) {
-            await updateRow(
-              CONFIG.playersTable,
-              eliminated.$id,
-              { isAlive: false }
-            );
-          }
-        }
-
-        await removeVotes('voting');
-
-        const updatedPlayers = await getPlayers();
-        const roles = await getRoles();
-
-        const winner = await checkWinner(updatedPlayers, roles);
-
-        if (winner) {
-          return json(res, {
-            success: true,
-            phase: 'finished',
-            winner
-          });
-        }
-
-        nextPhase = 'night';
-      } else {
-        return json(res, {
-          success: false,
-          message: 'مرحله فعلی معتبر نیست.'
-        }, 400);
       }
+    }
 
-      await setPhase(room, nextPhase);
+    await removeVotes('night');
 
+    const updatedPlayers = await getPlayers();
+    const roles = await getRoles();
+    const winner = await checkWinner(updatedPlayers, roles);
+
+    if (winner) {
       return json(res, {
         success: true,
-        phase: nextPhase,
-        duration: getDuration(room, nextPhase),
-        message: 'مرحله بازی تغییر کرد.'
+        phase: 'finished',
+        winner
       });
     }
 
+    nextPhase = 'discussion';
+
+  // پایان گفتگو
+  } else if (room.currentphase === 'discussion') {
+    nextPhase = 'voting';
+
+  // پایان رأی‌گیری اول
+  } else if (room.currentphase === 'voting') {
+    const votes = await getVotes('voting');
+    const candidateId = countVotes(votes);
+
+    await removeVotes('voting');
+
+    // تساوی یا نبود رأی: مستقیم شب
+    if (!candidateId) {
+      await removeVotes('defense');
+      await removeVotes('finalVoting');
+      nextPhase = 'night';
+
+    } else {
+      const candidate = players.find(
+        p => p.UserId === candidateId
+      );
+
+      if (!candidate || candidate.isAlive === false) {
+        nextPhase = 'night';
+      } else {
+        await removeVotes('defense');
+
+        // ذخیره نامزد دفاعیه در جدول رأی‌ها
+        await createRow(CONFIG.votesTable, {
+          roomcode,
+          voterId: 'SYSTEM_DEFENSE',
+          targetId: candidateId,
+          phase: 'defense',
+          voteType: 'defense_target'
+        });
+
+        nextPhase = 'defense';
+      }
+    }
+
+  // پایان دفاعیه: شروع رأی نهایی
+  } else if (room.currentphase === 'defense') {
+    const defenseRows = await getVotes('defense');
+
+    const marker = defenseRows.find(
+      v => v.voterId === 'SYSTEM_DEFENSE' &&
+           v.voteType === 'defense_target'
+    );
+
+    if (!marker) {
+      return json(res, {
+        success: false,
+        message: 'نامزد دفاعیه پیدا نشد.'
+      }, 400);
+    }
+
+    nextPhase = 'finalVoting';
+
+  // پایان رأی نهایی
+  } else if (room.currentphase === 'finalVoting') {
+    const defenseRows = await getVotes('defense');
+
+    const marker = defenseRows.find(
+      v => v.voterId === 'SYSTEM_DEFENSE' &&
+           v.voteType === 'defense_target'
+    );
+
+    if (!marker) {
+      return json(res, {
+        success: false,
+        message: 'نامزد دفاعیه پیدا نشد.'
+      }, 400);
+    }
+
+    const candidate = players.find(
+      p => p.UserId === marker.targetId
+    );
+
+    const finalVotes = await getVotes('finalVoting');
+
+    const eliminateCount = finalVotes.filter(
+      v => v.targetId === 'eliminate'
+    ).length;
+
+    const stayCount = finalVotes.filter(
+      v => v.targetId === 'stay'
+    ).length;
+
+    // فقط اگر رأی خروج بیشتر باشد، بازیکن حذف می‌شود
+    if (
+      candidate &&
+      candidate.isAlive !== false &&
+      eliminateCount > stayCount
+    ) {
+      await updateRow(
+        CONFIG.playersTable,
+        candidate.$id,
+        { isAlive: false }
+      );
+    }
+
+    await removeVotes('finalVoting');
+    await removeVotes('defense');
+
+    const updatedPlayers = await getPlayers();
+    const roles = await getRoles();
+    const winner = await checkWinner(updatedPlayers, roles);
+
+    if (winner) {
+      return json(res, {
+        success: true,
+        phase: 'finished',
+        winner
+      });
+    }
+
+    nextPhase = 'night';
+
+  } else {
     return json(res, {
       success: false,
-      message: 'عملیات ناشناخته است: ' + action
+      message: 'مرحله فعلی معتبر نیست.'
     }, 400);
-
-  } catch (err) {
-    if (error) error(err.message);
-    else if (log) log(err.message);
-
-    return res.json({
-      success: false,
-      message: err.message || 'خطای داخلی تابع'
-    }, 500);
   }
-};
+
+  await setPhase(room, nextPhase);
+
+  return json(res, {
+    success: true,
+    phase: nextPhase,
+    duration: getDuration(room, nextPhase),
+    message: 'مرحله بازی تغییر کرد.'
+  });
+}
