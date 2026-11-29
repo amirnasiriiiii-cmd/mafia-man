@@ -628,9 +628,44 @@ async function refreshGameState(){
   });
   if(!rooms.rows.length)return;
 
-  const room=rooms.rows[0];
-  currentPhase=room.currentphase||'lobby';
-  isPaused=!!room.isPaused;
+ 
+const room=rooms.rows[0];
+
+if (room.status === 'closed') {
+  if (refreshInterval) {
+    clearInterval(refreshInterval);
+  }
+
+  refreshInterval = null;
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+    localStream = null;
+  }
+
+  currentRoom = '';
+  currentHost = '';
+  myPlayerRow = '';
+  myRole = '';
+  ready = false;
+  isModerator = false;
+  roomPlayers = [];
+
+  $('game').classList.add('hidden');
+  $('entry').classList.remove('hidden');
+
+  $('micButton').classList.remove('active');
+  $('voiceStatus').textContent = 'میکروفون خاموش است.';
+
+  say('میزبان خارج شد و اتاق بسته شد. به لابی برگشتی.');
+
+  await loadPublicRooms();
+  return;
+}
+
+currentPhase=room.currentphase||'lobby';
+isPaused=!!room.isPaused;
+
 
   $('roomStatus').textContent='وضعیت: '+room.status;
   $('phaseName').textContent=phaseLabel(currentPhase);
