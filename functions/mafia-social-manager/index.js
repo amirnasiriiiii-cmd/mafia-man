@@ -513,62 +513,7 @@ async function leaveRoom(userId, roomcode) {
 }
 
 
-  const players = await getPlayers(roomcode);
-
-  const me = players.find(
-    player => player.UserId === userId
-  );
-
-  if (!me) {
-    throw new Error('شما عضو این اتاق نیستید.');
-  }
-
-  const remainingPlayers = players.filter(
-    player => player.UserId !== userId
-  );
-
-  if (room.hostId === userId) {
-    if (remainingPlayers.length > 0) {
-      await updateRow(
-        CONFIG.roomsTable,
-        room.$id,
-        {
-          hostId: remainingPlayers[0].UserId,
-          assistantModeratorId:
-            room.assistantModeratorId === userId
-              ? ''
-              : room.assistantModeratorId
-        }
-      );
-    } else {
-      await updateRow(
-        CONFIG.roomsTable,
-        room.$id,
-        {
-          hostId: '',
-          assistantModeratorId: '',
-          status: 'closed'
-        }
-      );
-    }
-  } else if (room.assistantModeratorId === userId) {
-    await updateRow(
-      CONFIG.roomsTable,
-      room.$id,
-      { assistantModeratorId: '' }
-    );
-  }
-
-  await deleteRow(
-    CONFIG.playersTable,
-    me.$id
-  );
-
-  return {
-    success: true,
-    message: 'با موفقیت از اتاق خارج شدی.'
-  };
-}
+  
 
 // ------------------------------------------
 // MAIN FUNCTION
