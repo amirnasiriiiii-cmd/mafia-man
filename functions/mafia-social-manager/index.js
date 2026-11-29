@@ -128,7 +128,15 @@ async function updateRow(tableId, rowId, data) {
     }
   );
 }
-
+async function deleteRow(tableId, rowId) {
+  return api(
+    `/tablesdb/${CONFIG.databaseId}` +
+    `/tables/${tableId}/rows/${encodeURIComponent(rowId)}`,
+    {
+      method: 'DELETE'
+    }
+  );
+}
 async function getRoom(roomcode) {
   const rooms = await listRows(CONFIG.roomsTable, [
     equalQuery('roomcode', roomcode)
