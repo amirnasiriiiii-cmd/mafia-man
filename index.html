@@ -576,25 +576,68 @@ async function setReady(){
  }
 }
 
-async function callFunction(functionId,data){
- const jwt=await account.createJWT();
- const response=await fetch(
-  CFG.endpoint+'/functions/'+functionId+'/executions',
-  {
-   method:'POST',
-   headers:{
-    'Content-Type':'application/json',
-    'X-Appwrite-Project':CFG.project,
-    'X-Appwrite-User-JWT':jwt.jwt
-   },
-   body:JSON.stringify({
-    body:JSON.stringify(data),
-    async:false,
-    path:'/',
-    method:'POST'
-   })
+
+async function callFunction(functionId, data) {
+  try {
+    const jwt = await account.createJWT();
+
+    const response = await fetch(
+      CFG.endpoint + '/functions/' + functionId + '/executions',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Appwrite-Project': CFG.project,
+          'X-Appwrite-User-JWT': jwt.jwt
+        },
+        body: JSON.stringify({
+          body: JSON.stringify(data),
+          async: false,
+          path: '/',
+          method: 'POST'
+        })
+      }
+    );
+
+    const rawText = await response.text();
+
+    let result;
+
+    try {
+      result = JSON.parse(rawText);
+    } catch (parseError) {
+      throw new Error(
+        'پاسخ Appwrite معتبر نیست. HTTP ' +
+        response.status + ': ' + rawText
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        result.message || 'خطای HTTP ' + response.status
+      );
+    }
+
+    let output = result.responseBody || '{}';
+
+    if (typeof output === 'string') {
+      try {
+        output = JSON.parse(output);
+      } catch (parseError) {
+        throw new Error(
+          'پاسخ تابع معتبر نیست: ' + output
+        );
+      }
+    }
+
+    return output;
+
+  } catch (error) {
+    console.error('Appwrite Function Error:', error);
+    throw error;
   }
- );
+}
+
  const result=await response.json();
  if(!response.ok)throw new Error(result.message||'خطای اجرای تابع');
  let output=result.responseBody||'{}';
