@@ -1046,7 +1046,43 @@ function renderTargetOptions(players){
   select.value=previous;
  }
 }
+async function refreshVotes(phase){
+  const panel=$("votesPanel");
+  const list=$("votesList");
+  const empty=$("votesEmpty");
 
+  if(phase!=="voting"){
+    panel.classList.add("hidden");
+    return;
+  }
+
+  try{
+    const data=await callSocialFunction({
+      action:"listVotes",
+      roomcode:currentRoom
+    });
+
+    if(!data.visible){
+      panel.classList.add("hidden");
+      return;
+    }
+
+    panel.classList.remove("hidden");
+    list.innerHTML="";
+
+    const votes=data.votes||[];
+    empty.classList.toggle("hidden",votes.length>0);
+
+    for(const vote of votes){
+      const li=document.createElement("li");
+      li.textContent=(vote.voterName||"بازیکن")+" رأی داد به "+(vote.targetName||"بازیکن");
+      list.appendChild(li);
+    }
+
+  }catch(e){
+    console.warn("refreshVotes",e);
+  }
+}
 async function submitGameAction(action){
   const targetId=$("targetSelect").value;
   if(!targetId)return say("ابتدا بازیکن هدف را انتخاب کن.");
