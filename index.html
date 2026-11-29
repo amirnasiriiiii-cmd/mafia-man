@@ -982,7 +982,7 @@ async function refreshGameState(){
   $("pauseGameButton").textContent=state.paused?"ادامه بازی":"توقف بازی";
 
   renderTargetOptions(state.players||[]);
-
+await refreshVotes(phase);
   const ownRole=
    state.myRole?.roleName||
    state.myRole?.role||
