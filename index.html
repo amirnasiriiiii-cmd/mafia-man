@@ -440,7 +440,41 @@ async function callRoleFunction(payload){
 
  return result;
 }
+async function callSocialFunction(payload){
+  const token = await account.createJWT();
 
+  const execution = await functions.createExecution({
+    functionId: CFG.socialFunctionId,
+    body: JSON.stringify(payload),
+    async: false,
+    xpath: '/',
+    method: 'POST',
+    headers: {
+      'x-appwrite-user-jwt': token.jwt
+    }
+  });
+
+  let result = {};
+
+  try {
+    result = JSON.parse(execution.responseBody || '{}');
+  } catch (e) {
+    throw new Error('پاسخ تابع اجتماعی قابل خواندن نیست.');
+  }
+
+  if (
+    execution.responseStatusCode < 200 ||
+    execution.responseStatusCode >= 300 ||
+    result.success === false ||
+    result.ok === false
+  ) {
+    throw new Error(
+      result.message || result.error || 'خطا در ارتباط با تابع اجتماعی'
+    );
+  }
+
+  return result;
+}
 function revealApp(){
  $('welcome').classList.add('hidden');
  $('app').classList.remove('hidden');
