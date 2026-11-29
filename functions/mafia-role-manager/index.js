@@ -743,11 +743,77 @@ if (myRole.role === 'detective') {
 
     
 if (action === 'advancePhase') {
-  if (!isModerator(room, players)) {
-    return json(res, {
-      success: false,
-      message: 'فقط میزبان یا مدیر بازی می‌تواند مرحله را تغییر دهد.'
-    }, 403);
+    // پایان رأی نهایی
+  } else if (room.currentphase === 'finalVoting') {
+    const defenseRows = await getVotes('defense');
+
+    const marker = defenseRows.find(
+      v => v.voterId === 'SYSTEM_DEFENSE' &&
+           v.voteType === 'defense_target'
+    );
+
+    if (!marker) {
+      return json(res, {
+        success: false,
+        message: 'نامزد دفاعیه پیدا نشد.'
+      }, 400);
+    }
+
+    const candidate = players.find(
+      p => p.UserId === marker.targetId
+    );
+
+    const finalVotes = await getVotes('finalVoting');
+
+    const alivePlayers = players.filter(
+      p => p.isAlive !== false
+    );
+
+    const validVoterIds = new Set(
+      alivePlayers.map(p => p.UserId)
+    );
+
+    const exitVoterIds = new Set(
+      finalVotes
+        .filter(v =>
+          v.targetId === marker.targetId &&
+          validVoterIds.has(v.voterId)
+        )
+        .map(v => v.voterId)
+    );
+
+    const requiredVotes = Math.ceil(
+      alivePlayers.length / 2
+    );
+
+    if (
+      candidate &&
+      candidate.isAlive !== false &&
+      exitVoterIds.size >= requiredVotes
+    ) {
+      await updateRow(
+        CONFIG.playersTable,
+        candidate.$id,
+        { isAlive: false }
+      );
+    }
+
+    await removeVotes('finalVoting');
+    await removeVotes('defense');
+
+    const updatedPlayers = await getPlayers();
+    const roles = await getRoles();
+    const winner = await checkWinner(updatedPlayers, roles);
+
+    if (winner) {
+      return json(res, {
+        success: true,
+        phase: 'finished',
+        winner
+      });
+    }
+
+    nextPhase = 'night';
   }
 
   if (room.status !== 'active') {
