@@ -322,16 +322,27 @@ async function enterApp(){
  await loadPublicRooms();
 }
 
+
 async function logout(){
- try{
-  await leaveRoom(false);
-  await account.deleteSession({sessionId:'current'});
- }catch(e){}
- userId='';
- $('app').classList.add('hidden');
- $('welcome').classList.remove('hidden');
- authSay('از حساب خارج شدی.');
+  try {
+    const left = await leaveRoom(false);
+
+    if (!left) return;
+
+    await account.deleteSession({
+      sessionId: 'current'
+    });
+
+    userId = '';
+    $('app').classList.add('hidden');
+    $('welcome').classList.remove('hidden');
+    authSay('از حساب خارج شدی.');
+
+  } catch (e) {
+    authSay('خروج از حساب ناموفق بود: ' + e.message);
+  }
 }
+
 
 async function createRoom(){
  try{
