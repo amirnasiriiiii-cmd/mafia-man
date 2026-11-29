@@ -1,0 +1,13 @@
+
+{
+  "name": "mafia-role-manager",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "node-appwrite": "^20.0.0"
+  }
+}
