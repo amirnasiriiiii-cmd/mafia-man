@@ -1,6 +1,9 @@
+
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
+const { randomUUID } = require('node:crypto');
+
 const requestContext = new AsyncLocalStorage();
 
 /*
@@ -20,8 +23,12 @@ const CONFIG = {
   challengesTable: '6b0b65be0036f46d3263'
 };
 
+// ------------------------------------------
+// UTILITIES
+// ------------------------------------------
+
 function makeId() {
-  return crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+  return randomUUID().replace(/-/g, '').slice(0, 20);
 }
 
 function clean(value, max = 500) {
@@ -128,6 +135,7 @@ async function updateRow(tableId, rowId, data) {
     }
   );
 }
+
 async function deleteRow(tableId, rowId) {
   return api(
     `/tablesdb/${CONFIG.databaseId}` +
@@ -137,6 +145,7 @@ async function deleteRow(tableId, rowId) {
     }
   );
 }
+
 async function getRoom(roomcode) {
   const rooms = await listRows(CONFIG.roomsTable, [
     equalQuery('roomcode', roomcode)
@@ -166,16 +175,18 @@ async function checkMembership(roomcode, userId) {
 }
 
 function isAlive(player) {
-  return player &&
+  return (
+    player &&
     player.isAlive !== false &&
-    player.alive !== false;
+    player.alive !== false
+  );
 }
+
 function isVotingPhase(room) {
   return ['voting', 'finalvoting'].includes(
     String(room.currentphase || '').toLowerCase()
   );
 }
-
 
 function getPlayerName(players, userId) {
   const player = players.find(
@@ -184,12 +195,16 @@ function getPlayerName(players, userId) {
 
   return player?.PlayerName || 'بازیکن';
 }
+
 // ------------------------------------------
 // SPEAKING REQUESTS
 // ------------------------------------------
 
 function isDiscussionPhase(room) {
-  return String(room.currentphase || '').toLowerCase() === 'discussion';
+  return (
+    String(room.currentphase || '').toLowerCase() ===
+    'discussion'
+  );
 }
 
 function isRoomModerator(room, player) {
@@ -200,7 +215,6 @@ function isRoomModerator(room, player) {
   );
 }
 
-// درخواست اجازه صحبت از یک بازیکن
 async function requestSpeak(userId, roomcode, targetId) {
   if (!targetId || targetId === userId) {
     throw new Error('بازیکن موردنظر را درست انتخاب کن.');
@@ -208,21 +222,28 @@ async function requestSpeak(userId, roomcode, targetId) {
 
   const room = await getRoom(roomcode);
 
-  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
   if (!isDiscussionPhase(room)) {
     throw new Error('درخواست صحبت فقط در مرحله بحث امکان‌پذیر است.');
   }
+
   if (room.isPaused === true) {
     throw new Error('بازی متوقف شده است.');
   }
 
   const { players, me } = await checkMembership(roomcode, userId);
 
-  const target = players.find(p => p.UserId === targetId);
+  const target = players.find(
+    p => p.UserId === targetId
+  );
 
   if (!isAlive(me)) {
     throw new Error('بازیکن حذف‌شده نمی‌تواند درخواست صحبت بدهد.');
   }
+
   if (!target || !isAlive(target)) {
     throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
   }
@@ -254,8 +275,12 @@ async function requestSpeak(userId, roomcode, targetId) {
   };
 }
 
-// قبول یا رد درخواست صحبت
-async function respondSpeak(userId, roomcode, requestId, decision) {
+async function respondSpeak(
+  userId,
+  roomcode,
+  requestId,
+  decision
+) {
   if (!requestId) {
     throw new Error('شناسه درخواست ارسال نشده است.');
   }
@@ -266,10 +291,14 @@ async function respondSpeak(userId, roomcode, requestId, decision) {
 
   const room = await getRoom(roomcode);
 
-  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
   if (!isDiscussionPhase(room)) {
     throw new Error('این درخواست فقط در مرحله بحث قابل پاسخ است.');
   }
+
   if (room.isPaused === true) {
     throw new Error('بازی متوقف شده است.');
   }
@@ -281,17 +310,27 @@ async function respondSpeak(userId, roomcode, requestId, decision) {
     equalQuery('title', 'SPEAK_REQUEST')
   ]);
 
-  const request = requests.find(item => item.$id === requestId);
+  const request = requests.find(
+    item => item.$id === requestId
+  );
 
-  if (!request) throw new Error('درخواست صحبت پیدا نشد.');
-  if (request.targetId !== userId) {
-    throw new Error('فقط بازیکنی که درخواست برای او ارسال شده می‌تواند پاسخ دهد.');
+  if (!request) {
+    throw new Error('درخواست صحبت پیدا نشد.');
   }
+
+  if (request.targetId !== userId) {
+    throw new Error(
+      'فقط بازیکنی که درخواست برای او ارسال شده می‌تواند پاسخ دهد.'
+    );
+  }
+
   if (request.status !== 'pending') {
     throw new Error('این درخواست قبلاً پاسخ داده شده است.');
   }
 
-  const requester = players.find(p => p.UserId === request.senderId);
+  const requester = players.find(
+    p => p.UserId === request.senderId
+  );
 
   if (!requester || !isAlive(requester)) {
     throw new Error('درخواست‌دهنده دیگر بازیکن فعالی نیست.');
@@ -314,7 +353,7 @@ async function respondSpeak(userId, roomcode, requestId, decision) {
   return {
     success: true,
     message: decision === 'accepted'
-      ? 'درخواست پذیرفته شد؛ نوبت صحبت بلافاصله به درخواست‌دهنده رسید.'
+      ? 'درخواست پذیرفته شد؛ نوبت صحبت به درخواست‌دهنده رسید.'
       : 'درخواست صحبت رد شد.',
     currentSpeakerId: decision === 'accepted'
       ? request.senderId
@@ -322,16 +361,21 @@ async function respondSpeak(userId, roomcode, requestId, decision) {
   };
 }
 
-// تعیین مستقیم گوینده توسط میزبان یا مدیر
 async function setSpeaker(userId, roomcode, targetId) {
-  if (!targetId) throw new Error('بازیکن گوینده را انتخاب کن.');
+  if (!targetId) {
+    throw new Error('بازیکن گوینده را انتخاب کن.');
+  }
 
   const room = await getRoom(roomcode);
 
-  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
   if (!isDiscussionPhase(room)) {
     throw new Error('تعیین گوینده فقط در مرحله بحث امکان‌پذیر است.');
   }
+
   if (room.isPaused === true) {
     throw new Error('بازی متوقف شده است.');
   }
@@ -342,7 +386,9 @@ async function setSpeaker(userId, roomcode, targetId) {
     throw new Error('فقط میزبان یا مدیر اتاق می‌تواند گوینده را تعیین کند.');
   }
 
-  const target = players.find(p => p.UserId === targetId);
+  const target = players.find(
+    p => p.UserId === targetId
+  );
 
   if (!target || !isAlive(target)) {
     throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
@@ -361,11 +407,12 @@ async function setSpeaker(userId, roomcode, targetId) {
   };
 }
 
-// دریافت درخواست‌های صحبت اتاق
 async function listSpeakRequests(userId, roomcode) {
   const room = await getRoom(roomcode);
 
-  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
 
   const { players } = await checkMembership(roomcode, userId);
 
@@ -378,46 +425,70 @@ async function listSpeakRequests(userId, roomcode) {
     success: true,
     currentSpeakerId: room.currentSpeakerId || '',
     requests: requests
-  .filter(item =>
-    item.senderId === userId ||
-    item.targetId === userId
-  )
-  .map(item => ({
-      id: item.$id,
-      senderId: item.senderId,
-      senderName: getPlayerName(players, item.senderId),
-      targetId: item.targetId,
-      targetName: getPlayerName(players, item.targetId),
-      status: item.status,
-      createdAt: item.$createdAt
-    }))
+      .filter(item =>
+        item.senderId === userId ||
+        item.targetId === userId
+      )
+      .map(item => ({
+        id: item.$id,
+        senderId: item.senderId,
+        senderName: getPlayerName(players, item.senderId),
+        targetId: item.targetId,
+        targetName: getPlayerName(players, item.targetId),
+        status: item.status,
+        createdAt: item.$createdAt
+      }))
   };
 }
+
 // ------------------------------------------
-// SUBMIT VOTE
+// INITIAL VOTING
 // ------------------------------------------
 
 async function submitVote(userId, roomcode, targetId) {
   const room = await getRoom(roomcode);
 
-  if (!room) throw new Error('اتاق پیدا نشد.');
-  if (String(room.currentphase || '').toLowerCase() !== 'voting') {
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
+  if (
+    String(room.currentphase || '').toLowerCase() !==
+    'voting'
+  ) {
     throw new Error('اکنون زمان رأی‌گیری اولیه نیست.');
   }
-  if (room.status !== 'active') throw new Error('بازی فعال نیست.');
-  if (room.isPaused === true) throw new Error('بازی متوقف شده است.');
-  if (!targetId) throw new Error('بازیکن هدف را انتخاب کن.');
+
+  if (room.status !== 'active') {
+    throw new Error('بازی فعال نیست.');
+  }
+
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف شده است.');
+  }
+
+  if (!targetId) {
+    throw new Error('بازیکن هدف را انتخاب کن.');
+  }
 
   const { players, me } = await checkMembership(roomcode, userId);
 
-  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده نمی‌تواند رأی بدهد.');
-  if (me.canVote === false) throw new Error('شما اجازه رأی دادن ندارید.');
+  if (!isAlive(me)) {
+    throw new Error('بازیکن حذف‌شده نمی‌تواند رأی بدهد.');
+  }
 
-  const target = players.find(p => p.UserId === targetId);
+  if (me.canVote === false) {
+    throw new Error('شما اجازه رأی دادن ندارید.');
+  }
+
+  const target = players.find(
+    p => p.UserId === targetId
+  );
 
   if (!target || !isAlive(target)) {
     throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
   }
+
   if (targetId === userId) {
     throw new Error('نمی‌توانی به خودت رأی بدهی.');
   }
@@ -437,7 +508,11 @@ async function submitVote(userId, roomcode, targetId) {
   };
 
   if (existingVotes.length > 0) {
-    await updateRow(CONFIG.votesTable, existingVotes[0].$id, voteData);
+    await updateRow(
+      CONFIG.votesTable,
+      existingVotes[0].$id,
+      voteData
+    );
   } else {
     await createRow(CONFIG.votesTable, voteData);
   }
@@ -447,50 +522,10 @@ async function submitVote(userId, roomcode, targetId) {
     message: 'رأی شما ثبت شد.'
   };
 }
-async function listVotes(userId, roomcode) {
-  const room = await getRoom(roomcode);
 
-  if (!room) {
-    throw new Error('اتاق پیدا نشد.');
-  }
-
-  await checkMembership(roomcode, userId);
-
-  if (!isVotingPhase(room)) {
-    return {
-      success: true,
-      visible: false,
-      votes: [],
-      message: 'نتایج فقط در مراحل رأی‌گیری نمایش داده می‌شوند.'
-    };
-  }
-
-  const votePhase =
-    String(room.currentphase || '').toLowerCase() === 'finalvoting'
-      ? 'finalVoting'
-      : 'voting';
-
-  const [votes, players] = await Promise.all([
-    listRows(CONFIG.votesTable, [
-      equalQuery('roomcode', roomcode),
-      equalQuery('phase', votePhase)
-    ]),
-    getPlayers(roomcode)
-  ]);
-
-  return {
-    success: true,
-    visible: true,
-    phase: votePhase,
-    votes: votes.map(vote => ({
-      voterId: vote.voterId,
-      voterName: getPlayerName(players, vote.voterId),
-      targetId: vote.targetId,
-      targetName: getPlayerName(players, vote.targetId)
-    }))
-  };
-}
-
+// ------------------------------------------
+// FINAL VOTING
+// ------------------------------------------
 
 async function submitFinalVote(userId, roomcode) {
   const room = await getRoom(roomcode);
@@ -499,7 +534,10 @@ async function submitFinalVote(userId, roomcode) {
     throw new Error('اتاق پیدا نشد.');
   }
 
-  if (String(room.currentphase || '').toLowerCase() !== 'finalvoting') {
+  if (
+    String(room.currentphase || '').toLowerCase() !==
+    'finalvoting'
+  ) {
     throw new Error('اکنون زمان رأی خروج نهایی نیست.');
   }
 
@@ -511,8 +549,7 @@ async function submitFinalVote(userId, roomcode) {
     throw new Error('بازی متوقف شده است.');
   }
 
-  const { players, me } =
-    await checkMembership(roomcode, userId);
+  const { players, me } = await checkMembership(roomcode, userId);
 
   if (!isAlive(me)) {
     throw new Error('بازیکن حذف‌شده نمی‌تواند رأی بدهد.');
@@ -529,9 +566,9 @@ async function submitFinalVote(userId, roomcode) {
   ]);
 
   const marker = defenseRows.find(
-    v =>
-      v.voterId === 'SYSTEM_DEFENSE' &&
-      v.voteType === 'defense_target'
+    vote =>
+      vote.voterId === 'SYSTEM_DEFENSE' &&
+      vote.voteType === 'defense_target'
   );
 
   if (!marker) {
@@ -539,40 +576,39 @@ async function submitFinalVote(userId, roomcode) {
   }
 
   const candidate = players.find(
-    p => p.UserId === marker.targetId
+    player => player.UserId === marker.targetId
   );
 
   if (!candidate || !isAlive(candidate)) {
     throw new Error('نامزد خروج معتبر نیست.');
   }
 
-  // هر بازیکن فقط یک رأی دارد؛ رأی مجدد جایگزین قبلی می‌شود.
+  // جلوگیری از ثبت رأی تکراری
   const existingVotes = await listRows(CONFIG.votesTable, [
     equalQuery('roomcode', roomcode),
     equalQuery('voterId', userId),
     equalQuery('phase', 'finalVoting')
   ]);
 
-  const voteData = {
+  if (existingVotes.length > 0) {
+    throw new Error(
+      'شما قبلاً رأی داده‌اید و امکان تغییر رأی ندارید.'
+    );
+  }
+
+  await createRow(CONFIG.votesTable, {
     roomcode,
     voterId: userId,
     targetId: marker.targetId,
     phase: 'finalVoting',
     voteType: 'final_elimination'
-  };
-
-  if (existingVotes.length > 0) {
-  throw new Error('شما قبلاً رأی داده‌اید و امکان تغییر رأی ندارید.');
-}
-
-await createRow(CONFIG.votesTable, voteData);
+  });
 
   return {
     success: true,
     message: 'رأی خروج شما ثبت شد.'
   };
 }
-
 
 // ------------------------------------------
 // LIST VOTES
@@ -592,14 +628,22 @@ async function listVotes(userId, roomcode) {
       success: true,
       visible: false,
       votes: [],
-      message: 'نتایج فقط در مرحله رأی‌گیری نمایش داده می‌شوند.'
+      message: 'نتایج فقط در مراحل رأی‌گیری نمایش داده می‌شوند.'
     };
   }
+
+  const currentPhase =
+    String(room.currentphase || '').toLowerCase();
+
+  const votePhase =
+    currentPhase === 'finalvoting'
+      ? 'finalVoting'
+      : 'voting';
 
   const [votes, players] = await Promise.all([
     listRows(CONFIG.votesTable, [
       equalQuery('roomcode', roomcode),
-      equalQuery('phase', 'voting')
+      equalQuery('phase', votePhase)
     ]),
     getPlayers(roomcode)
   ]);
@@ -607,6 +651,7 @@ async function listVotes(userId, roomcode) {
   return {
     success: true,
     visible: true,
+    phase: votePhase,
     votes: votes.map(vote => ({
       voterId: vote.voterId,
       voterName: getPlayerName(players, vote.voterId),
@@ -635,8 +680,7 @@ async function createChallenge(
     throw new Error('نمی‌توانی خودت را به چالش دعوت کنی.');
   }
 
-  const { players } =
-    await checkMembership(roomcode, userId);
+  const { players } = await checkMembership(roomcode, userId);
 
   const target = players.find(
     p => p.UserId === targetId
@@ -698,9 +742,7 @@ async function respondChallenge(
 
   const challenges = await listRows(
     CONFIG.challengesTable,
-    [
-      equalQuery('roomcode', roomcode)
-    ]
+    [equalQuery('roomcode', roomcode)]
   );
 
   const challenge = challenges.find(
@@ -732,7 +774,6 @@ async function respondChallenge(
       : 'چالش رد شد.'
   };
 }
-
 
 // ------------------------------------------
 // LIST CHALLENGES
@@ -772,8 +813,6 @@ async function listChallenges(userId, roomcode) {
 // LEAVE ROOM
 // ------------------------------------------
 
-
-
 async function leaveRoom(userId, roomcode) {
   const room = await getRoom(roomcode);
 
@@ -799,6 +838,7 @@ async function leaveRoom(userId, roomcode) {
       {
         hostId: '',
         assistantModeratorId: '',
+        currentSpeakerId: '',
         status: 'closed'
       }
     );
@@ -828,7 +868,17 @@ async function leaveRoom(userId, roomcode) {
     );
   }
 
-  // حذف بازیکن خارج‌شده
+  // اگر بازیکن خارج‌شده گوینده فعلی باشد، گوینده پاک شود
+  if (room.currentSpeakerId === userId) {
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      {
+        currentSpeakerId: ''
+      }
+    );
+  }
+
   await deleteRow(
     CONFIG.playersTable,
     me.$id
@@ -841,10 +891,6 @@ async function leaveRoom(userId, roomcode) {
   };
 }
 
-
-
-  
-
 // ------------------------------------------
 // MAIN FUNCTION
 // ------------------------------------------
@@ -853,167 +899,157 @@ module.exports = async (context) => {
   const headers = context.req.headers || {};
   const apiKey = headers['x-appwrite-key'] || '';
 
-  return requestContext.run({ apiKey }, async () => {
-    const { req, res, log, error } = context;
-  try {
-    const body =
-      req.bodyJson ||
-      (
-        typeof req.body === 'string'
-          ? JSON.parse(req.body || '{}')
-          : req.body || {}
-      );
+  return requestContext.run(
+    { apiKey },
+    async () => {
+      const { req, res, log, error } = context;
 
-    const action = clean(body.action, 50);
-    const roomcode = clean(body.roomcode, 20);
+      try {
+        const body =
+          req.bodyJson ||
+          (
+            typeof req.body === 'string'
+              ? JSON.parse(req.body || '{}')
+              : req.body || {}
+          );
 
-    if (!action) {
-      return res.json({
-        success: false,
-        message: 'نوع عملیات مشخص نشده است.'
-      }, 400);
-    }
+        const action = clean(body.action, 50);
+        const roomcode = clean(body.roomcode, 20);
 
-    const userId = getUserId(req);
+        if (!action) {
+          return res.json({
+            success: false,
+            message: 'نوع عملیات مشخص نشده است.'
+          }, 400);
+        }
 
-    if (!userId) {
-      return res.json({
-        success: false,
-        message: 'احراز هویت انجام نشد. دوباره وارد بازی شو.'
-      }, 401);
-    }
+        const userId = getUserId(req);
 
-    if (!roomcode) {
-      return res.json({
-        success: false,
-        message: 'کد اتاق ارسال نشده است.'
-      }, 400);
-    }
+        if (!userId) {
+          return res.json({
+            success: false,
+            message: 'احراز هویت انجام نشد. دوباره وارد بازی شو.'
+          }, 401);
+        }
 
-    let result;
+        if (!roomcode) {
+          return res.json({
+            success: false,
+            message: 'کد اتاق ارسال نشده است.'
+          }, 400);
+        }
 
-    switch (action) {
-  case 'leaveRoom':
-    result = await leaveRoom(
-      userId,
-      roomcode
-    );
-    break;
+        let result;
 
-  case 'requestSpeak':
-        result = await requestSpeak(
-          userId,
-          roomcode,
-          clean(body.targetId, 100)
-        );
-        break;
+        switch (action) {
+          case 'leaveRoom':
+            result = await leaveRoom(
+              userId,
+              roomcode
+            );
+            break;
 
-      case 'respondSpeak':
-        result = await respondSpeak(
-          userId,
-          roomcode,
-          clean(body.requestId, 100),
-          clean(body.decision, 20)
-        );
-        break;
+          case 'requestSpeak':
+            result = await requestSpeak(
+              userId,
+              roomcode,
+              clean(body.targetId, 100)
+            );
+            break;
 
-      case 'setSpeaker':
-        result = await setSpeaker(
-          userId,
-          roomcode,
-          clean(body.targetId, 100)
-        );
-        break;
+          case 'respondSpeak':
+            result = await respondSpeak(
+              userId,
+              roomcode,
+              clean(body.requestId, 100),
+              clean(body.decision, 20)
+            );
+            break;
 
-      case 'listSpeakRequests':
-        result = await listSpeakRequests(
-          userId,
-          roomcode
-        );
-        
-  break;
-      case 'submitVote':
-        result = await submitVote(
-          userId,
-          roomcode,
-          clean(body.targetId, 100)
-        );
-        break;
-      
-  // هر بازیکن فقط یک بار می‌تواند رأی خروج نهایی بدهد.
-  const existingVotes = await listRows(CONFIG.votesTable, [
-    equalQuery('roomcode', roomcode),
-    equalQuery('voterId', userId),
-    equalQuery('phase', 'finalVoting')
-  ]);
+          case 'setSpeaker':
+            result = await setSpeaker(
+              userId,
+              roomcode,
+              clean(body.targetId, 100)
+            );
+            break;
 
-  if (existingVotes.length > 0) {
-    throw new Error('شما قبلاً رأی خروج نهایی خود را ثبت کرده‌اید و امکان تغییر آن وجود ندارد.');
-  }
+          case 'listSpeakRequests':
+            result = await listSpeakRequests(
+              userId,
+              roomcode
+            );
+            break;
 
-  await createRow(CONFIG.votesTable, {
-    roomcode,
-    voterId: userId,
-    targetId: marker.targetId,
-    phase: 'finalVoting',
-    voteType: 'final_elimination'
-  });
+          case 'submitVote':
+            result = await submitVote(
+              userId,
+              roomcode,
+              clean(body.targetId, 100)
+            );
+            break;
 
+          case 'submitFinalVote':
+            result = await submitFinalVote(
+              userId,
+              roomcode
+            );
+            break;
 
-        
-      case 'listVotes':
-        result = await listVotes(
-          userId,
-          roomcode
-        );
-        break;
+          case 'listVotes':
+            result = await listVotes(
+              userId,
+              roomcode
+            );
+            break;
 
-      case 'createChallenge':
-        result = await createChallenge(
-          userId,
-          roomcode,
-          clean(body.targetId, 100),
-          body.title,
-          body.description
-        );
-        break;
+          case 'createChallenge':
+            result = await createChallenge(
+              userId,
+              roomcode,
+              clean(body.targetId, 100),
+              body.title,
+              body.description
+            );
+            break;
 
-      case 'respondChallenge':
-        result = await respondChallenge(
-          userId,
-          roomcode,
-          clean(body.challengeId, 100),
-          clean(body.decision, 20)
-        );
-        break;
+          case 'respondChallenge':
+            result = await respondChallenge(
+              userId,
+              roomcode,
+              clean(body.challengeId, 100),
+              clean(body.decision, 20)
+            );
+            break;
 
-      case 'listChallenges':
-        result = await listChallenges(
-          userId,
-          roomcode
-        );
-        break;
+          case 'listChallenges':
+            result = await listChallenges(
+              userId,
+              roomcode
+            );
+            break;
 
-      default:
+          default:
+            return res.json({
+              success: false,
+              message: 'عملیات ناشناخته است.'
+            }, 400);
+        }
+
+        return res.json(result, 200);
+
+      } catch (err) {
+        if (error) {
+          error(err.message || String(err));
+        } else if (log) {
+          log(err.message || String(err));
+        }
+
         return res.json({
           success: false,
-          message: 'عملیات ناشناخته است.'
+          message: err.message || 'خطای داخلی سرور'
         }, 400);
+      }
     }
-
-    return res.json(result, 200);
-
-  } catch (err) {
-    if (error) {
-      error(err.message || String(err));
-    } else if (log) {
-      log(err.message || String(err));
-    }
-
-    return res.json({
-      success: false,
-      message: err.message || 'خطای داخلی سرور'
-    }, 400);
-  }
-  });
+  );
 };
