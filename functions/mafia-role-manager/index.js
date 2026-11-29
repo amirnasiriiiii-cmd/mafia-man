@@ -936,17 +936,28 @@ export default async ({ req, res, log, error }) => {
       } else if (room.currentphase === 'voting') {
         const votes = await getVotes('voting');
 
-        const aliveIds = new Set(
-          players
-            .filter(p => p.isAlive !== false)
-            .map(p => p.UserId)
-        );
+        // فقط بازیکنان زنده و دارای اجازه رأی می‌توانند رأی بدهند.
+const eligibleVoterIds = new Set(
+  players
+    .filter(
+      p =>
+        p.isAlive !== false &&
+        p.canVote !== false
+    )
+    .map(p => p.UserId)
+);
 
-        const validVotes = votes.filter(
-          v =>
-            aliveIds.has(v.voterId) &&
-            aliveIds.has(v.targetId)
-        );
+const alivePlayerIds = new Set(
+  players
+    .filter(p => p.isAlive !== false)
+    .map(p => p.UserId)
+);
+
+const validVotes = votes.filter(
+  v =>
+    eligibleVoterIds.has(v.voterId) &&
+    alivePlayerIds.has(v.targetId)
+);
 
         const candidateId = countVotes(validVotes);
 
@@ -1032,9 +1043,12 @@ export default async ({ req, res, log, error }) => {
           p => p.isAlive !== false
         );
 
-        const validVoterIds = new Set(
-          alivePlayers.map(p => p.UserId)
-        );
+        // بازیکنان محروم از رأی در شمارش رأی خروج لحاظ نمی‌شوند.
+const validVoterIds = new Set(
+  alivePlayers
+    .filter(p => p.canVote !== false)
+    .map(p => p.UserId)
+);
 
         const exitVoterIds = new Set(
           finalVotes
