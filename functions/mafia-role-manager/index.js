@@ -393,12 +393,12 @@ export default async ({ req, res, log, error }) => {
     // -----------------------------------------
 
     if (action === 'startGame') {
-      if (!isHost(room)) {
-        return json(res, {
-          success: false,
-          message: 'فقط میزبان می‌تواند بازی را شروع کند.'
-        }, 403);
-      }
+     if (!isModerator(room, players)) {
+  return json(res, {
+    success: false,
+    message: 'فقط میزبان یا مدیر بازی می‌تواند بازی را شروع کند.'
+  }, 403);
+}
 
       if (!['waiting', 'lobby'].includes(room.status)) {
         return json(res, {
