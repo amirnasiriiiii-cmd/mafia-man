@@ -458,12 +458,60 @@ async function listChallenges(userId, roomcode) {
 // LEAVE ROOM
 // ------------------------------------------
 
+
 async function leaveRoom(userId, roomcode) {
   const room = await getRoom(roomcode);
 
   if (!room) {
     throw new Error('اتاق پیدا نشد.');
   }
+
+  const players = await getPlayers(roomcode);
+
+  const me = players.find(
+    player => player.UserId === userId
+  );
+
+  if (!me) {
+    throw new Error('شما عضو این اتاق نیستید.');
+  }
+
+  // خروج میزبان: بستن اتاق بدون انتقال میزبانی
+  if (room.hostId === userId) {
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      {
+        hostId: '',
+        assistantModeratorId: '',
+        status: 'closed'
+      }
+    );
+  } else if (room.assistantModeratorId === userId) {
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      {
+        assistantModeratorId: ''
+      }
+    );
+  }
+
+  // حذف رکورد بازیکن خارج‌شده
+  await deleteRow(
+    CONFIG.playersTable,
+    me.$id
+  );
+
+  return {
+    success: true,
+    roomClosed: room.hostId === userId,
+    message: room.hostId === userId
+      ? 'میزبان خارج شد و اتاق بسته شد.'
+      : 'با موفقیت از اتاق خارج شدی.'
+  };
+}
+
 
   const players = await getPlayers(roomcode);
 
