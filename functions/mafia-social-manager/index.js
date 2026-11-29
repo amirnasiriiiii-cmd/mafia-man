@@ -569,7 +569,12 @@ module.exports = async (context) => {
 
     let result;
 
-    switch (action) {
+    switch (action) {case 'leaveRoom':
+  result = await leaveRoom(
+    userId,
+    roomcode
+  );
+  break;
       case 'submitVote':
         result = await submitVote(
           userId,
