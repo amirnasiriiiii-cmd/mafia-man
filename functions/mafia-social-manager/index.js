@@ -466,7 +466,92 @@ async function submitVote(userId, roomcode, targetId) {
     success: true,
     message: 'رأی شما ثبت شد.'
   };
+
+async function submitFinalVote(userId, roomcode) {
+  const room = await getRoom(roomcode);
+
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
+  if (String(room.currentphase || '').toLowerCase() !== 'finalvoting') {
+    throw new Error('اکنون زمان رأی خروج نهایی نیست.');
+  }
+
+  if (room.status !== 'active') {
+    throw new Error('بازی فعال نیست.');
+  }
+
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف شده است.');
+  }
+
+  const { players, me } =
+    await checkMembership(roomcode, userId);
+
+  if (!isAlive(me)) {
+    throw new Error('بازیکن حذف‌شده نمی‌تواند رأی بدهد.');
+  }
+
+  if (me.canVote === false) {
+    throw new Error('شما اجازه رأی دادن ندارید.');
+  }
+
+  // پیدا کردن نامزد دفاعیه
+  const defenseRows = await listRows(CONFIG.votesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('phase', 'defense')
+  ]);
+
+  const marker = defenseRows.find(
+    v =>
+      v.voterId === 'SYSTEM_DEFENSE' &&
+      v.voteType === 'defense_target'
+  );
+
+  if (!marker) {
+    throw new Error('نامزد دفاعیه پیدا نشد.');
+  }
+
+  const candidate = players.find(
+    p => p.UserId === marker.targetId
+  );
+
+  if (!candidate || !isAlive(candidate)) {
+    throw new Error('نامزد خروج معتبر نیست.');
+  }
+
+  // هر بازیکن فقط یک رأی دارد؛ رأی مجدد جایگزین قبلی می‌شود.
+  const existingVotes = await listRows(CONFIG.votesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('voterId', userId),
+    equalQuery('phase', 'finalVoting')
+  ]);
+
+  const voteData = {
+    roomcode,
+    voterId: userId,
+    targetId: marker.targetId,
+    phase: 'finalVoting',
+    voteType: 'final_elimination'
+  };
+
+  if (existingVotes.length > 0) {
+    await updateRow(
+      CONFIG.votesTable,
+      existingVotes[0].$id,
+      voteData
+    );
+  } else {
+    await createRow(CONFIG.votesTable, voteData);
+  }
+
+  return {
+    success: true,
+    message: 'رأی خروج شما ثبت شد.'
+  };
 }
+
 
 // ------------------------------------------
 // LIST VOTES
