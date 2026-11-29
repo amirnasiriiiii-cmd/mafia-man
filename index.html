@@ -752,7 +752,9 @@ try{
    const duration=Number(
     currentPhase==='night'?room.nightDuration:
     currentPhase==='discussion'?room.discussionDuration:
-    currentPhase==='voting'?room.votingDuration:60
+    (currentPhase==='voting'||currentPhase==='finalVoting')
+ ? room.votingDuration
+ : 60
    );
 
    secondsLeft=Math.max(
