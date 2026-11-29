@@ -286,7 +286,61 @@ hr{border-color:#594629}
     onclick="advanceGamePhase()">رفتن به مرحله بعد</button>
   <button class="wide secondary" id="pauseGameButton"
     onclick="togglePauseGame()">توقف بازی</button>
-    <div id="challengePanel">
+      <div id="challengePanel">
+    <h3>چالش بازیکنان</h3>
+
+    <label class="field-label" for="challengeTarget">
+      انتخاب بازیکن
+    </label>
+    <select id="challengeTarget">
+      <option value="">انتخاب بازیکن</option>
+    </select>
+
+    <label class="field-label" for="challengeTitle">
+      عنوان چالش
+    </label>
+    <input
+      id="challengeTitle"
+      type="text"
+      maxlength="100"
+      placeholder="عنوان چالش را بنویس"
+    >
+
+    <label class="field-label" for="challengeDescription">
+      توضیحات چالش
+    </label>
+    <textarea
+      id="challengeDescription"
+      maxlength="500"
+      placeholder="توضیحات چالش را بنویس"
+    ></textarea>
+
+    <button
+      class="wide"
+      id="sendChallengeButton"
+      onclick="sendChallenge()"
+    >ارسال چالش</button>
+
+    <h3>چالش‌های من</h3>
+    <ul id="challengesList" class="role-list"></ul>
+    <p id="challengesEmpty" class="small">
+      هنوز چالشی وجود ندارد.
+    </p>
+  </div>
+
+  <div id="moderatorControls" class="hidden">
+    <button
+      class="wide"
+      id="advancePhaseButton"
+      onclick="advanceGamePhase()"
+    >رفتن به مرحله بعد</button>
+
+    <button
+      class="wide secondary"
+      id="pauseGameButton"
+      onclick="togglePauseGame()"
+    >توقف بازی</button>
+  </div>
   <h3>چالش بازیکنان</h3>
 
   <label class="field-label" for="challengeTarget">
