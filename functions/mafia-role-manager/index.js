@@ -361,7 +361,19 @@ function getDuration(room, phase) {
       const myRole = roles.find(
         r => r.userId === userId
       );
+const defenseRows =
+  ['defense', 'finalVoting'].includes(room.currentphase)
+    ? await getVotes('defense')
+    : [];
 
+const defenseMarker = defenseRows.find(
+  v => v.voterId === 'SYSTEM_DEFENSE' &&
+       v.voteType === 'defense_target'
+);
+
+const defenseTargetId = defenseMarker
+  ? defenseMarker.targetId
+  : null;
       return json(res, {
         success: true,
         room: {
