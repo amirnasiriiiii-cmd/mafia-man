@@ -170,10 +170,12 @@ function isAlive(player) {
     player.isAlive !== false &&
     player.alive !== false;
 }
-
 function isVotingPhase(room) {
-  return String(room.currentphase || '').toLowerCase() === 'voting';
+  return ['voting', 'finalvoting'].includes(
+    String(room.currentphase || '').toLowerCase()
+  );
 }
+
 
 function getPlayerName(players, userId) {
   const player = players.find(
