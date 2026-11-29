@@ -704,13 +704,39 @@ export default async ({ req, res, log, error }) => {
         });
       }
 
-      if (myRole.role === 'detective') {
-        return json(res, {
-          success: true,
-          targetUserId: targetId,
-          isMafia: targetRole?.role === 'mafia'
-        });
-      }
+     
+if (myRole.role === 'detective') {
+  const existingVotes = await getVotes('night');
+
+  const alreadyChecked = existingVotes.some(
+    v =>
+      v.voterId === userId &&
+      v.voteType === 'detective_check'
+  );
+
+  if (alreadyChecked) {
+    return json(res, {
+      success: false,
+      message: 'شما در این شب یک بار بررسی انجام داده‌اید.'
+    }, 400);
+  }
+
+  await createRow(CONFIG.votesTable, {
+    roomcode,
+    voterId: userId,
+    targetId,
+    phase: 'night',
+    voteType: 'detective_check'
+  });
+
+  return json(res, {
+    success: true,
+    targetUserId: targetId,
+    isMafia: targetRole?.role === 'mafia',
+    message: 'نتیجه بررسی کارآگاه'
+  });
+}
+
     }
 
     // -----------------------------------------
