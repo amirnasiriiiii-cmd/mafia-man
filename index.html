@@ -230,7 +230,7 @@ let localStream=null;
 let timerInterval=null;
 let refreshInterval=null;
 let secondsLeft=60;
-
+let advancingPhase = false;
 const $=id=>document.getElementById(id);
 
 function say(message){
