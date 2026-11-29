@@ -182,7 +182,210 @@ function getPlayerName(players, userId) {
 
   return player?.PlayerName || 'بازیکن';
 }
+// ------------------------------------------
+// SPEAKING REQUESTS
+// ------------------------------------------
 
+function isDiscussionPhase(room) {
+  return String(room.currentphase || '').toLowerCase() === 'discussion';
+}
+
+function isRoomModerator(room, player) {
+  return (
+    room.hostId === player.UserId ||
+    room.assistantModeratorId === player.UserId ||
+    player.isModerator === true
+  );
+}
+
+// درخواست اجازه صحبت از یک بازیکن
+async function requestSpeak(userId, roomcode, targetId) {
+  if (!targetId || targetId === userId) {
+    throw new Error('بازیکن موردنظر را درست انتخاب کن.');
+  }
+
+  const room = await getRoom(roomcode);
+
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) {
+    throw new Error('درخواست صحبت فقط در مرحله بحث امکان‌پذیر است.');
+  }
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف شده است.');
+  }
+
+  const { players, me } = await checkMembership(roomcode, userId);
+
+  const target = players.find(p => p.UserId === targetId);
+
+  if (!isAlive(me)) {
+    throw new Error('بازیکن حذف‌شده نمی‌تواند درخواست صحبت بدهد.');
+  }
+  if (!target || !isAlive(target)) {
+    throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
+  }
+
+  const existing = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('senderId', userId),
+    equalQuery('title', 'SPEAK_REQUEST'),
+    equalQuery('status', 'pending')
+  ]);
+
+  if (existing.some(item => item.targetId === targetId)) {
+    throw new Error('برای این بازیکن درخواست در انتظار داری.');
+  }
+
+  const request = await createRow(CONFIG.challengesTable, {
+    roomcode,
+    senderId: userId,
+    targetId,
+    title: 'SPEAK_REQUEST',
+    description: 'درخواست اجازه صحبت',
+    status: 'pending'
+  });
+
+  return {
+    success: true,
+    message: 'درخواست صحبت ارسال شد.',
+    requestId: request.$id
+  };
+}
+
+// قبول یا رد درخواست صحبت
+async function respondSpeak(userId, roomcode, requestId, decision) {
+  if (!requestId) {
+    throw new Error('شناسه درخواست ارسال نشده است.');
+  }
+
+  if (!['accepted', 'rejected'].includes(decision)) {
+    throw new Error('پاسخ درخواست معتبر نیست.');
+  }
+
+  const room = await getRoom(roomcode);
+
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) {
+    throw new Error('این درخواست فقط در مرحله بحث قابل پاسخ است.');
+  }
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف شده است.');
+  }
+
+  const { players } = await checkMembership(roomcode, userId);
+
+  const requests = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('title', 'SPEAK_REQUEST')
+  ]);
+
+  const request = requests.find(item => item.$id === requestId);
+
+  if (!request) throw new Error('درخواست صحبت پیدا نشد.');
+  if (request.targetId !== userId) {
+    throw new Error('فقط بازیکنی که درخواست برای او ارسال شده می‌تواند پاسخ دهد.');
+  }
+  if (request.status !== 'pending') {
+    throw new Error('این درخواست قبلاً پاسخ داده شده است.');
+  }
+
+  const requester = players.find(p => p.UserId === request.senderId);
+
+  if (!requester || !isAlive(requester)) {
+    throw new Error('درخواست‌دهنده دیگر بازیکن فعالی نیست.');
+  }
+
+  await updateRow(
+    CONFIG.challengesTable,
+    request.$id,
+    { status: decision }
+  );
+
+  if (decision === 'accepted') {
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      { currentSpeakerId: request.senderId }
+    );
+  }
+
+  return {
+    success: true,
+    message: decision === 'accepted'
+      ? 'درخواست پذیرفته شد؛ نوبت صحبت بلافاصله به درخواست‌دهنده رسید.'
+      : 'درخواست صحبت رد شد.',
+    currentSpeakerId: decision === 'accepted'
+      ? request.senderId
+      : (room.currentSpeakerId || '')
+  };
+}
+
+// تعیین مستقیم گوینده توسط میزبان یا مدیر
+async function setSpeaker(userId, roomcode, targetId) {
+  if (!targetId) throw new Error('بازیکن گوینده را انتخاب کن.');
+
+  const room = await getRoom(roomcode);
+
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) {
+    throw new Error('تعیین گوینده فقط در مرحله بحث امکان‌پذیر است.');
+  }
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف شده است.');
+  }
+
+  const { players, me } = await checkMembership(roomcode, userId);
+
+  if (!isRoomModerator(room, me)) {
+    throw new Error('فقط میزبان یا مدیر اتاق می‌تواند گوینده را تعیین کند.');
+  }
+
+  const target = players.find(p => p.UserId === targetId);
+
+  if (!target || !isAlive(target)) {
+    throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
+  }
+
+  await updateRow(
+    CONFIG.roomsTable,
+    room.$id,
+    { currentSpeakerId: targetId }
+  );
+
+  return {
+    success: true,
+    message: 'نوبت صحبت به بازیکن انتخاب‌شده داده شد.',
+    currentSpeakerId: targetId
+  };
+}
+
+// دریافت درخواست‌های صحبت اتاق
+async function listSpeakRequests(userId, roomcode) {
+  const room = await getRoom(roomcode);
+
+  if (!room) throw new Error('اتاق پیدا نشد.');
+
+  const { players } = await checkMembership(roomcode, userId);
+
+  const requests = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('title', 'SPEAK_REQUEST')
+  ]);
+
+  return {
+    success: true,
+    currentSpeakerId: room.currentSpeakerId || '',
+    requests: requests.map(item => ({
+      id: item.$id,
+      senderId: item.senderId,
+      senderName: getPlayerName(players, item.senderId),
+      targetId: item.targetId,
+      targetName: getPlayerName(players, item.targetId),
+      status: item.status,
+      createdAt: item.$createdAt
+    }))
+  };
+}
 // ------------------------------------------
 // SUBMIT VOTE
 // ------------------------------------------
@@ -583,6 +786,37 @@ module.exports = async (context) => {
     userId,
     roomcode
   );
+        case 'requestSpeak':
+        result = await requestSpeak(
+          userId,
+          roomcode,
+          clean(body.targetId, 100)
+        );
+        break;
+
+      case 'respondSpeak':
+        result = await respondSpeak(
+          userId,
+          roomcode,
+          clean(body.requestId, 100),
+          clean(body.decision, 20)
+        );
+        break;
+
+      case 'setSpeaker':
+        result = await setSpeaker(
+          userId,
+          roomcode,
+          clean(body.targetId, 100)
+        );
+        break;
+
+      case 'listSpeakRequests':
+        result = await listSpeakRequests(
+          userId,
+          roomcode
+        );
+        break;
   break;
       case 'submitVote':
         result = await submitVote(
