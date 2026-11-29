@@ -672,30 +672,49 @@ function renderActions(){
  const area=$('actionArea');
  area.innerHTML='';
 
+ const select=document.createElement('select');
+ select.id='actionTarget';
+
+ const placeholder=document.createElement('option');
+ placeholder.value='';
+ placeholder.textContent='بازیکن موردنظر را انتخاب کن';
+ select.append(placeholder);
+
+ const availablePlayers=roomPlayers.filter(p=>
+  p.UserId!==userId && p.isAlive!==false
+ );
+
+ for(const player of availablePlayers){
+  const option=document.createElement('option');
+  option.value=player.UserId;
+  option.textContent=player.PlayerName||'بازیکن';
+  select.append(option);
+ }
+
  if(currentPhase==='voting'){
-  const select=document.createElement('select');
-  select.id='voteTarget';
-  const players=Array.from($('players').children);
-  const list=document.createElement('p');
-  list.className='small';
-  list.textContent='برای رأی دادن از فهرست بازیکنان استفاده کن.';
-  const input=document.createElement('input');
-  input.id='voteId';
-  input.placeholder='شناسه بازیکن هدف';
-  const btn=document.createElement('button');
-  btn.className='wide';
-  btn.textContent='ثبت رأی';
-  btn.onclick=submitVote;
-  area.append(list,input,btn);
+  const title=document.createElement('p');
+  title.className='small';
+  title.textContent='برای رأی دادن، بازیکن موردنظر را انتخاب کن.';
+
+  const button=document.createElement('button');
+  button.className='wide';
+  button.textContent='ثبت رأی';
+  button.onclick=submitVote;
+
+  area.append(title,select,button);
+
  }else if(currentPhase==='night'){
-  const input=document.createElement('input');
-  input.id='nightTarget';
-  input.placeholder='شناسه بازیکن هدف';
-  const btn=document.createElement('button');
-  btn.className='wide';
-  btn.textContent='ارسال اقدام شب';
-  btn.onclick=nightAction;
-  area.append(input,btn);
+  const title=document.createElement('p');
+  title.className='small';
+  title.textContent='هدف عملیات شب را انتخاب کن.';
+
+  const button=document.createElement('button');
+  button.className='wide';
+  button.textContent='ارسال اقدام شب';
+  button.onclick=nightAction;
+
+  area.append(title,select,button);
+
  }else{
   area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
  }
@@ -727,12 +746,29 @@ async function showModeratorRoles(){
 
 async function nightAction(){
  try{
-  const targetId=$('nightTarget')?.value.trim();
-  if(!targetId)throw new Error('شناسه بازیکن هدف را وارد کن.');
-  const result=await callRole('nightAction',{targetUserId:targetId});
-  if(result.success===false)throw new Error(result.message);
-  say(result.message||'اقدام شب ثبت شد.');
- }catch(e){say(e.message);}
+  const targetId=$('actionTarget')?.value;
+
+  if(!targetId){
+   throw new Error('یک بازیکن را انتخاب کن.');
+  }
+
+  const result=await callRole('nightAction',{
+   targetUserId:targetId
+  });
+
+  if(result.success===false){
+   throw new Error(result.message);
+  }
+
+  say(result.message||(
+   result.isMafia!==undefined
+    ? (result.isMafia?'هدف مافیاست.':'هدف مافیا نیست.')
+    : 'اقدام شب ثبت شد.'
+  ));
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function submitVote(){
