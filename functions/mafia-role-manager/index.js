@@ -741,8 +741,6 @@ if (myRole.role === 'detective') {
     // ADVANCE PHASE
     // -----------------------------------------
 
-    
-if (action === 'advancePhase') {
 
 if (action === 'advancePhase') {
   if (!isModerator(room, players)) {
