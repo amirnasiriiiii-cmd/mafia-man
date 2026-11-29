@@ -725,11 +725,25 @@ function renderActions(){
 }
 
 async function advancePhase(){
- try{
-  const result=await callRole('advancePhase');
-  if(result.success===false)throw new Error(result.message);
-  await refreshGameState();
- }catch(e){say(e.message);}
+  if (advancingPhase || !currentRoom) return;
+
+  advancingPhase = true;
+
+  try{
+    const result = await callRole('advancePhase');
+
+    if(result.success === false){
+      throw new Error(result.message);
+    }
+
+    await refreshGameState();
+
+  }catch(e){
+    say(e.message);
+
+  }finally{
+    advancingPhase = false;
+  }
 }
 
 async function togglePause(){
