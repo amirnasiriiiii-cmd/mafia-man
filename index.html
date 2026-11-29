@@ -709,7 +709,13 @@ async function refreshGameState(){
   currentPhase=room.currentphase||'lobby';
   isPaused=!!room.isPaused;
   currentSpeakerId=room.currentSpeakerId||'';
-
+try{
+ const state=await callRole('getState');
+ currentDefenseTargetId=state?.room?.defenseTargetId||'';
+}catch(e){
+ console.warn('دریافت بازیکن دفاع‌کننده ناموفق بود:',e);
+ currentDefenseTargetId='';
+}
   const myPlayer=roomPlayers.find(
    p=>p.UserId===userId
   );
