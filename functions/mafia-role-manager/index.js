@@ -654,97 +654,7 @@ export default async ({ req, res, log, error }) => {
     // PAUSE / RESUME GAME
     // -----------------------------------------
 
-    
-if (action === 'pauseGame') {
-  if (!isModerator(room, players)) {
-    return json(res, {
-      success: false,
-      message: 'فقط میزبان یا مدیر بازی می‌تواند بازی را متوقف کند.'
-    }, 403);
-  }
-
-  if (room.status !== 'active') {
-    return json(res, {
-      success: false,
-      message: 'بازی فعال نیست.'
-    }, 400);
-  }
-
-  const paused = room.isPaused === true;
-
-  // ادامه بازی با زمان باقی‌مانده
-  if (paused) {
-    const remainingSeconds = Number(room.phaseDuration);
-
-    if (
-      !Number.isFinite(remainingSeconds) ||
-      remainingSeconds <= 0
-    ) {
-      return json(res, {
-        success: false,
-        message: 'زمان باقی‌مانده مرحله معتبر نیست.'
-      }, 400);
-    }
-
-    await updateRow(
-      CONFIG.roomsTable,
-      room.$id,
-      {
-        phaseStartedAt: new Date().toISOString(),
-        phaseDuration: remainingSeconds,
-        isPaused: false
-      }
-    );
-
-    return json(res, {
-      success: true,
-      isPaused: false,
-      remainingSeconds,
-      message: 'بازی با زمان باقی‌مانده ادامه پیدا کرد.'
-    });
-  }
-
-  // محاسبه زمان باقی‌مانده هنگام توقف
-  const startTime = Date.parse(room.phaseStartedAt || '');
-  const duration = Number(room.phaseDuration);
-
-  if (
-    !Number.isFinite(startTime) ||
-    !Number.isFinite(duration) ||
-    duration <= 0
-  ) {
-    return json(res, {
-      success: false,
-      message: 'زمان مرحله معتبر نیست.'
-    }, 400);
-  }
-
-  const elapsedSeconds = Math.floor(
-    (Date.now() - startTime) / 1000
-  );
-
-  const remainingSeconds = Math.max(
-    0,
-    duration - elapsedSeconds
-  );
-
-  await updateRow(
-    CONFIG.roomsTable,
-    room.$id,
-    {
-      phaseDuration: remainingSeconds,
-      isPaused: true
-    }
-  );
-
-  return json(res, {
-    success: true,
-    isPaused: true,
-    remainingSeconds,
-    message: 'بازی متوقف شد.'
-  });
-}
-
+    if (action === 'pauseGame') {
       if (!isModerator(room, players)) {
         return json(res, {
           success: false,
@@ -761,20 +671,83 @@ if (action === 'pauseGame') {
 
       const paused = room.isPaused === true;
 
+      // ادامه بازی با زمان باقی‌مانده
+      if (paused) {
+        const remainingSeconds = Number(room.phaseDuration);
+
+        if (
+          !Number.isFinite(remainingSeconds) ||
+          remainingSeconds <= 0
+        ) {
+          return json(res, {
+            success: false,
+            message: 'زمان مرحله تمام شده یا معتبر نیست؛ مرحله را جلو ببرید.'
+          }, 400);
+        }
+
+        await updateRow(
+          CONFIG.roomsTable,
+          room.$id,
+          {
+            phaseStartedAt: new Date().toISOString(),
+            phaseDuration: remainingSeconds,
+            isPaused: false
+          }
+        );
+
+        return json(res, {
+          success: true,
+          isPaused: false,
+          remainingSeconds,
+          message: 'بازی با زمان باقی‌مانده ادامه پیدا کرد.'
+        });
+      }
+
+      // محاسبه زمان باقی‌مانده هنگام توقف
+      const startTime = Date.parse(room.phaseStartedAt || '');
+      const duration = Number(room.phaseDuration);
+
+      if (
+        !Number.isFinite(startTime) ||
+        !Number.isFinite(duration) ||
+        duration <= 0
+      ) {
+        return json(res, {
+          success: false,
+          message: 'زمان مرحله معتبر نیست.'
+        }, 400);
+      }
+
+      const elapsedSeconds = Math.floor(
+        (Date.now() - startTime) / 1000
+      );
+
+      const remainingSeconds = Math.max(
+        0,
+        duration - elapsedSeconds
+      );
+
+      if (remainingSeconds <= 0) {
+        return json(res, {
+          success: false,
+          message: 'زمان مرحله تمام شده است؛ برای ادامه، مرحله را جلو ببرید.'
+        }, 400);
+      }
+
       await updateRow(
         CONFIG.roomsTable,
         room.$id,
         {
-          isPaused: !paused
+          phaseDuration: remainingSeconds,
+          isPaused: true
         }
       );
 
       return json(res, {
         success: true,
-        isPaused: !paused,
-        message: paused
-          ? 'بازی ادامه پیدا کرد.'
-          : 'بازی متوقف شد.'
+        isPaused: true,
+        remainingSeconds,
+        message: 'بازی متوقف شد.'
       });
     }
 
@@ -793,10 +766,40 @@ if (action === 'pauseGame') {
         }, 400);
       }
 
-      if (room.isPaused) {
+      if (room.isPaused === true) {
         return json(res, {
           success: false,
           message: 'بازی متوقف شده است.'
+        }, 400);
+      }
+
+      const nightStartTime = Date.parse(
+        room.phaseStartedAt || ''
+      );
+
+      const nightDurationSeconds = Number(
+        room.phaseDuration
+      );
+
+      if (
+        !Number.isFinite(nightStartTime) ||
+        !Number.isFinite(nightDurationSeconds) ||
+        nightDurationSeconds <= 0
+      ) {
+        return json(res, {
+          success: false,
+          message: 'زمان مرحله شب معتبر نیست.'
+        }, 400);
+      }
+
+      const nightElapsedSeconds = Math.floor(
+        (Date.now() - nightStartTime) / 1000
+      );
+
+      if (nightElapsedSeconds >= nightDurationSeconds) {
+        return json(res, {
+          success: false,
+          message: 'زمان عملیات شب به پایان رسیده است.'
         }, 400);
       }
 
@@ -810,7 +813,7 @@ if (action === 'pauseGame') {
       if (myPlayer.canVote === false) {
         return json(res, {
           success: false,
-          message: 'شما اجازه انجام عملیات ندارید.'
+          message: 'شما اجازه انجام عملیات را ندارید.'
         }, 403);
       }
 
@@ -956,89 +959,50 @@ if (action === 'pauseGame') {
           message: 'بازی فعال نیست.'
         }, 400);
       }
-// جلوگیری از تغییر مرحله پیش از پایان زمان مجاز
-const phaseStartTime = Date.parse(
-  room.phaseStartedAt || ''
-);
 
-const phaseDurationSeconds = Number(
-  room.phaseDuration || getDuration(room, room.currentphase)
-);
+      if (room.isPaused === true) {
+        return json(res, {
+          success: false,
+          message: 'ابتدا بازی را ادامه دهید.'
+        }, 400);
+      }
 
-if (
-  !Number.isFinite(phaseStartTime) ||
-  !Number.isFinite(phaseDurationSeconds) ||
-  phaseDurationSeconds <= 0
-) {
-  return json(res, {
-    success: false,
-    message: 'زمان مرحله معتبر نیست.'
-  }, 400);
-}
+      // بررسی پایان زمان مرحله
+      const phaseStartTime = Date.parse(
+        room.phaseStartedAt || ''
+      );
 
-const elapsedSeconds = Math.floor(
-  (Date.now() - phaseStartTime) / 1000
-);
+      const phaseDurationSeconds = Number(
+        room.phaseDuration ?? getDuration(room, room.currentphase)
+      );
 
-const remainingSeconds = Math.max(
-  0,
-  phaseDurationSeconds - elapsedSeconds
-);
+      if (
+        !Number.isFinite(phaseStartTime) ||
+        !Number.isFinite(phaseDurationSeconds) ||
+        phaseDurationSeconds <= 0
+      ) {
+        return json(res, {
+          success: false,
+          message: 'زمان مرحله معتبر نیست.'
+        }, 400);
+      }
 
-if (remainingSeconds > 0) {
-  return json(res, {
-    success: false,
-    message: `هنوز ${remainingSeconds} ثانیه تا پایان مرحله باقی مانده است.`,
-    remainingSeconds
-  }, 400);
-}
-      
-if (room.isPaused === true) {
-  return json(res, {
-    success: false,
-    message: 'ابتدا بازی را ادامه دهید.'
-  }, 400);
-}
+      const elapsedSeconds = Math.floor(
+        (Date.now() - phaseStartTime) / 1000
+      );
 
-// بررسی زمان مرحله
-const phaseStartTime = Date.parse(
-  room.phaseStartedAt || ''
-);
+      const remainingSeconds = Math.max(
+        0,
+        phaseDurationSeconds - elapsedSeconds
+      );
 
-const phaseDurationSeconds = Number(
-  room.phaseDuration
-);
-
-if (
-  !Number.isFinite(phaseStartTime) ||
-  !Number.isFinite(phaseDurationSeconds) ||
-  phaseDurationSeconds <= 0
-) {
-  return json(res, {
-    success: false,
-    message: 'زمان مرحله معتبر نیست.'
-  }, 400);
-}
-
-const elapsedSeconds = Math.floor(
-  (Date.now() - phaseStartTime) / 1000
-);
-
-const remainingSeconds = Math.max(
-  0,
-  phaseDurationSeconds - elapsedSeconds
-);
-
-if (remainingSeconds > 0) {
-  return json(res, {
-    success: false,
-    message: `هنوز ${remainingSeconds} ثانیه تا پایان مرحله باقی مانده است.`,
-    remainingSeconds
-  }, 400);
-}
-
-let nextPhase = '';
-
+      if (remainingSeconds > 0) {
+        return json(res, {
+          success: false,
+          message: `هنوز ${remainingSeconds} ثانیه تا پایان مرحله باقی مانده است.`,
+          remainingSeconds
+        }, 400);
+      }
 
       let nextPhase = '';
 
@@ -1103,27 +1067,27 @@ let nextPhase = '';
         const votes = await getVotes('voting');
 
         // فقط بازیکنان زنده و دارای اجازه رأی می‌توانند رأی بدهند.
-const eligibleVoterIds = new Set(
-  players
-    .filter(
-      p =>
-        p.isAlive !== false &&
-        p.canVote !== false
-    )
-    .map(p => p.UserId)
-);
+        const eligibleVoterIds = new Set(
+          players
+            .filter(
+              p =>
+                p.isAlive !== false &&
+                p.canVote !== false
+            )
+            .map(p => p.UserId)
+        );
 
-const alivePlayerIds = new Set(
-  players
-    .filter(p => p.isAlive !== false)
-    .map(p => p.UserId)
-);
+        const alivePlayerIds = new Set(
+          players
+            .filter(p => p.isAlive !== false)
+            .map(p => p.UserId)
+        );
 
-const validVotes = votes.filter(
-  v =>
-    eligibleVoterIds.has(v.voterId) &&
-    alivePlayerIds.has(v.targetId)
-);
+        const validVotes = votes.filter(
+          v =>
+            eligibleVoterIds.has(v.voterId) &&
+            alivePlayerIds.has(v.targetId)
+        );
 
         const candidateId = countVotes(validVotes);
 
@@ -1210,11 +1174,11 @@ const validVotes = votes.filter(
         );
 
         // بازیکنان محروم از رأی در شمارش رأی خروج لحاظ نمی‌شوند.
-const validVoterIds = new Set(
-  alivePlayers
-    .filter(p => p.canVote !== false)
-    .map(p => p.UserId)
-);
+        const validVoterIds = new Set(
+          alivePlayers
+            .filter(p => p.canVote !== false)
+            .map(p => p.UserId)
+        );
 
         const exitVoterIds = new Set(
           finalVotes
