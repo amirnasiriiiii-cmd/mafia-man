@@ -704,11 +704,17 @@ if (room.status === 'closed') {
   say('میزبان خارج شد و اتاق بسته شد. به لابی برگشتی.');
 
   await loadPublicRooms();
-  return;
-}
-
-currentPhase=room.currentphase||'lobby';
+  currentPhase=room.currentphase||'lobby';
 isPaused=!!room.isPaused;
+currentSpeakerId=room.currentSpeakerId||'';
+
+const myPlayer=roomPlayers.find(p=>p.UserId===userId);
+
+isModerator=
+ currentHost===userId||
+ room.assistantModeratorId===userId||
+ myPlayer?.isModerator===true;
+
 
 
   $('roomStatus').textContent='وضعیت: '+room.status;
