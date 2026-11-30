@@ -40,6 +40,7 @@ const shuffle = array => {
 };
 
 
+
 async function leaveRoom(userId, roomcode) {
   const room = await getRoom(roomcode);
   if (!room) throw new Error('اتاق پیدا نشد.');
@@ -47,9 +48,12 @@ async function leaveRoom(userId, roomcode) {
   const players = await getPlayers(roomcode);
   const me = players.find(p => p.UserId === userId);
 
-  if (!me) throw new Error('شما عضو این اتاق نیستید.');
+  if (!me) {
+    throw new Error('شما عضو این اتاق نیستید.');
+  }
 
-  // با خروج میزبان، اتاق بسته می‌شود.
+  // خروج میزبان باعث بسته‌شدن کامل اتاق می‌شود.
+  // میزبان به بازیکن دیگری منتقل نمی‌شود.
   if (room.hostId === userId) {
     await updateRow(CONFIG.roomsTable, room.$id, {
       hostId: '',
@@ -60,6 +64,7 @@ async function leaveRoom(userId, roomcode) {
       isPaused: true
     });
 
+    // حذف تمام بازیکنان از اتاق بسته‌شده
     for (const player of players) {
       await deleteRow(CONFIG.playersTable, player.$id);
     }
@@ -73,6 +78,7 @@ async function leaveRoom(userId, roomcode) {
 
   const roomChanges = {};
 
+  // اگر دستیار گرداننده خارج شد، دسترسی او پاک شود.
   if (room.assistantModeratorId === userId) {
     roomChanges.assistantModeratorId = '';
   }
@@ -80,11 +86,12 @@ async function leaveRoom(userId, roomcode) {
   // اگر گوینده فعلی خارج شد، نوبت به بازیکن زنده بعدی برسد.
   if (room.currentSpeakerId === userId) {
     const oldIndex = players.findIndex(
-      p => p.UserId === userId
+      player => player.UserId === userId
     );
 
     let nextSpeaker = null;
 
+    // ترتیب بازیکنان اتاق حفظ می‌شود.
     for (let step = 1; step < players.length; step++) {
       const candidate =
         players[(oldIndex + step) % players.length];
@@ -92,7 +99,7 @@ async function leaveRoom(userId, roomcode) {
       if (
         candidate &&
         candidate.UserId !== userId &&
-        candidate.isAlive !== false
+        isAlive(candidate)
       ) {
         nextSpeaker = candidate;
         break;
@@ -101,9 +108,30 @@ async function leaveRoom(userId, roomcode) {
 
     roomChanges.currentSpeakerId =
       nextSpeaker?.UserId || '';
+
+    // درخواست‌های صحبت خطاب به گوینده قبلی دیگر معتبر نیستند.
+    const pendingRequests = await listRows(
+      CONFIG.challengesTable,
+      [
+        equalQuery('roomcode', roomcode),
+        equalQuery('title', 'SPEAK_REQUEST'),
+        equalQuery('status', 'pending')
+      ]
+    );
+
+    for (const request of pendingRequests) {
+      if (request.targetId === userId) {
+        await updateRow(
+          CONFIG.challengesTable,
+          request.$id,
+          { status: 'rejected' }
+        );
+      }
+    }
   }
 
-  if (Object.keys(roomChanges).length) {
+  // ذخیره تغییرات اتاق
+  if (Object.keys(roomChanges).length > 0) {
     await updateRow(
       CONFIG.roomsTable,
       room.$id,
@@ -111,14 +139,20 @@ async function leaveRoom(userId, roomcode) {
     );
   }
 
+  // حذف بازیکن خارج‌شده
   await deleteRow(CONFIG.playersTable, me.$id);
 
   return {
     success: true,
     roomClosed: false,
-    message: 'با موفقیت از اتاق خارج شدی.'
+    message: 'با موفقیت از اتاق خارج شدی.',
+    currentSpeakerId:
+      roomChanges.currentSpeakerId ||
+      room.currentSpeakerId ||
+      ''
   };
 }
+
 
 function mafiaCount(n) {
   if (n <= 5) return 1;
