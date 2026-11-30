@@ -415,7 +415,20 @@
   background: linear-gradient(145deg, #21190f, #0b0a09);
   text-align: center;
 }
-
+<input
+ id="avatarFileInput"
+ type="file"
+ accept="image/jpeg,image/png,image/webp"
+ hidden
+ onchange="uploadPlayerAvatar(this.files[0]);this.value=''"
+>
+<button
+ type="button"
+ class="royal-ready-button"
+ onclick="choosePlayerAvatar()"
+>
+📷 انتخاب عکس پروفایل
+</button>
 #game .royal-ready-title {
   color: #e9d4a8;
   font-size: 12px;
@@ -1842,13 +1855,16 @@ const CFG={
  socialFunction:'6b0b696b002dfb2ad572'
 };
 
-let client,account,db,functions,sdkError='';
+let client,account,db,functions,storage,sdkError='';
 try{
  if(!window.Appwrite)throw new Error('کتابخانه Appwrite بارگذاری نشده است.');
  client=new Appwrite.Client().setEndpoint(CFG.endpoint).setProject(CFG.project);
  account=new Appwrite.Account(client);
- db=new Appwrite.TablesDB(client);
- functions=new Appwrite.Functions(client);
+account=new Appwrite.Account(client);
+db=new Appwrite.TablesDB(client);
+functions=new Appwrite.Functions(client);
+storage=new Appwrite.Storage(client);
+
 }catch(e){sdkError=e.message;console.error(e)}
 
 let userId='',userName='',currentRoom='',currentHost='',myPlayerRow='';
@@ -2224,7 +2240,65 @@ async function enterRoom(code){
    ready=!!existingPlayer.isReady;
 
    // اصلاح نام بازیکن‌های قدیمی یا مهمان
-   const correctName=(userName||getName()||'بازیکن').trim();
+   
+const AVATAR_BUCKET='6b0e0531001ffb14b30e';
+
+async function uploadPlayerAvatar(file){
+ try{
+  requireSdk();
+  if(!userId||!myPlayerRow) throw new Error('ابتدا وارد اتاق شو.');
+  if(!file) return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
+   throw new Error('فقط عکس JPG، PNG یا WEBP مجاز است.');
+  }
+  if(file.size>5*1024*1024){
+   throw new Error('حجم عکس باید کمتر از ۵ مگابایت باشد.');
+  }
+
+  const old=roomPlayers.find(p=>p.UserId===userId);
+  const oldId=old?.avatarFileId||'';
+
+  const uploaded=await storage.createFile({
+   bucketId:AVATAR_BUCKET,
+   fileId:Appwrite.ID.unique(),
+   file,
+   permissions:[
+    Appwrite.Permission.read(Appwrite.Role.any()),
+    Appwrite.Permission.update(Appwrite.Role.user(userId)),
+    Appwrite.Permission.delete(Appwrite.Role.user(userId))
+   ]
+  });
+
+  await db.updateRow({
+   databaseId:CFG.database,
+   tableId:CFG.players,
+   rowId:myPlayerRow,
+   data:{avatarFileId:uploaded.$id}
+  });
+
+  if(oldId){
+   try{
+    await storage.deleteFile({
+     bucketId:AVATAR_BUCKET,
+     fileId:oldId
+    });
+   }catch(e){console.warn('Old avatar cleanup:',e)}
+  }
+
+  say('عکس پروفایل با موفقیت ذخیره شد.');
+  await refreshPlayers();
+
+ }catch(e){
+  console.error('Avatar upload error:',e);
+  say('آپلود عکس ناموفق بود: '+e.message);
+ }
+}
+
+function choosePlayerAvatar(){
+ $('avatarFileInput')?.click();
+}
+
+  const correctName=(userName||getName()||'بازیکن').trim();
 
    if(existingPlayer.PlayerName!==correctName){
     await db.updateRow({
