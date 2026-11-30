@@ -1138,13 +1138,7 @@ function scenarioHint(){
   }
 }
 
- const v=$('scenario').value;
- $('scenarioInfo').textContent=v==='negotiation'
-  ?'سناریوی مذاکره: پدرخوانده، مافیا، مذاکره‌کننده، دکتر، کارآگاه، تک‌تیرانداز، خبرنگار، زره‌پوش و شهروند.'
-  :v==='commando'
-  ?'سناریوی تکاور: پدرخوانده، ناتو، گروگان‌گیر، تکاور، کارآگاه، دکتر، نگهبان، تفنگدار و شهروند.'
-  :'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
-}
+
 function openGameEntry(){
   $('mainMenu').classList.add('hidden');
   $('entry').classList.remove('hidden');
