@@ -969,15 +969,37 @@ module.exports = async (context) => {
         }, 401);
       }
 
-      if (!roomcode) {
-        return res.json({
-          success: false,
-          message: 'کد اتاق ارسال نشده است.'
-        }, 400);
-      }
+     const adminActions = [
+  'adminDashboard',
+  'adminGrantModerator',
+  'adminRevokeModerator'
+];
+
+if (!roomcode && !adminActions.includes(action)) {
+  return res.json({
+    success: false,
+    message: 'کد اتاق ارسال نشده است.'
+  }, 400);
+}
 
       let result;
+case 'adminDashboard':
+  result = await adminDashboard(userId);
+  break;
 
+case 'adminGrantModerator':
+  result = await adminGrantModerator(
+    userId,
+    clean(body.targetUserId, 100)
+  );
+  break;
+
+case 'adminRevokeModerator':
+  result = await adminRevokeModerator(
+    userId,
+    clean(body.targetUserId, 100)
+  );
+  break;
       switch (action) {
         case 'leaveRoom':
           result = await leaveRoom(userId, roomcode);
