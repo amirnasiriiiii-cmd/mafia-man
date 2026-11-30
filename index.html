@@ -408,14 +408,7 @@
 }
 
 #game .royal-ready-panel {
-  margin-top: 13px;
-  padding: 13px;
-  border: 1px solid #74582f;
-  border-radius: 13px;
-  background: linear-gradient(145deg, #21190f, #0b0a09);
-  text-align: center;
-}
-<input
+  <input
  id="avatarFileInput"
  type="file"
  accept="image/jpeg,image/png,image/webp"
@@ -429,6 +422,14 @@
 >
 📷 انتخاب عکس پروفایل
 </button>
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid #74582f;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #21190f, #0b0a09);
+  text-align: center;
+}
+
 #game .royal-ready-title {
   color: #e9d4a8;
   font-size: 12px;
@@ -1859,7 +1860,7 @@ let client,account,db,functions,storage,sdkError='';
 try{
  if(!window.Appwrite)throw new Error('کتابخانه Appwrite بارگذاری نشده است.');
  client=new Appwrite.Client().setEndpoint(CFG.endpoint).setProject(CFG.project);
- account=new Appwrite.Account(client);
+
 account=new Appwrite.Account(client);
 db=new Appwrite.TablesDB(client);
 functions=new Appwrite.Functions(client);
