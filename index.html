@@ -50,7 +50,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 <section id="welcome" class="welcome">
  <div class="logo">♛</div>
  <div class="brand">MAFIA <span>MAN</span></div>
- <p class="small">هر شب یک راز تازه؛ هر رأی سرنوشت یک شهر</p>
+ <p class="small">THE CITY NEVER SLEEPS — THE SECRET FAMILY</p>
 
  <label>نام بازیکن</label>
  <input id="welcomeName" maxlength="50" placeholder="نام خود را وارد کنید">
@@ -70,7 +70,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
  </div>
 
  <div id="guestMode" class="hidden">
-  <p class="small">بدون ساخت حساب وارد بازی شو.</p>
+  <p class="small">بدون ساخت حساب دائمی وارد بازی شو.</p>
   <button class="wide" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
  </div>
  <p id="authMessage" class="small"></p>
@@ -226,7 +226,8 @@ function phaseLabel(p){
  return({
   lobby:'لابی',night:'شب',discussion:'گفتگو',
   voting:'رأی‌گیری اولیه',defense:'دفاعیه',
-  finalVoting:'رأی خروج نهایی',finished:'پایان بازی'
+  finalVoting:'رأی خروج نهایی',finished:'پایان بازی',
+  closed:'اتاق بسته شده'
  })[p]||p;
 }
 function roleLabel(r){
@@ -426,6 +427,7 @@ async function enterRoom(code){
   currentHost=room.hostId||'';
   isModerator=currentHost===userId;
   currentPhase=room.currentphase||'lobby';
+  currentSpeakerId=room.currentSpeakerId||'';
 
   $('entry').classList.add('hidden');
   $('game').classList.remove('hidden');
@@ -543,6 +545,7 @@ async function refreshGameState(){
 
   currentHost=room.hostId||'';
   currentPhase=room.currentphase||'lobby';
+  currentSpeakerId=room.currentSpeakerId||'';
   isPaused=room.isPaused===true;
 
   const me=roomPlayers.find(p=>p.UserId===userId);
@@ -565,6 +568,8 @@ async function refreshGameState(){
 
    if(currentPhase!==lastPhase){
     lastPhase=currentPhase;
+    myRole='';
+    $('myRole').classList.add('hidden');
     await loadMyRole();
    }
    const state=await callRole('getState');
@@ -633,7 +638,7 @@ function renderActions(){
   loadPhaseVotes();
  }else if(currentPhase==='defense'){
   const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
-  area.textContent=(p?.PlayerName||'بازیکن انتخاب‌شده')+'؛ زمان دفاعیه.';
+  area.textContent=(p?.PlayerName||'بازیکن انتخاب‌شده')+'؛ زمان دفاعیه یک دقیقه‌ای.';
  }else if(currentPhase==='finalVoting'){
   const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
   const info=document.createElement('div');info.className='phase';
