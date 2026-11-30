@@ -2471,9 +2471,7 @@ function startRoomLoops(){
    await refreshPlayers();
    await refreshGameState();
 
-   if(currentPhase==='discussion'){
-    await refreshSpeakPanel();
-   }
+   
   }catch(e){
    console.warn('Room refresh error:',e);
   }finally{
