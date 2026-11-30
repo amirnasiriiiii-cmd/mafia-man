@@ -258,7 +258,7 @@ async function canDoctorSelfSave() {
   const completedNightsAfterSave = history.filter(v =>
     v.voteType === 'night_complete' &&
     Number.isFinite(Date.parse(v.$createdAt || '')) &&
-    Date.parse(v.$createdAt) > lastSaveTime
+    Date.parse(v.$createdAt) >= lastSaveTime
   ).length;
 
   return completedNightsAfterSave >= 2;
