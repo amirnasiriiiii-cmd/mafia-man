@@ -2610,60 +2610,7 @@ function addNote(area,text){
  area.append(d);
 }
 
-function renderActions(){
- const area=$('actionArea');
- if(!area)return;
- area.innerHTML='';
- const alive=roomPlayers.filter(p=>p.isAlive!==false);
- const targets=alive.filter(p=>p.UserId!==userId);
 
- if(currentPhase==='discussion'){
-  const speaker=roomPlayers.find(p=>p.UserId===currentSpeakerId);
-  addNote(area,'گوینده فعلی: '+(speaker?.PlayerName||'تعیین نشده'));
-  area.append(createPlayerSelect('speakTarget',targets,'بازیکنی را انتخاب کن'));
-  addActionButton(area,'ارسال درخواست صحبت',requestSpeakFromUI);
-  const list=document.createElement('div');
-  list.id='speakRequestsList';
-  list.className='small';
-  area.append(list);
-  if(isModerator){
-   area.append(createPlayerSelect('speakerTarget',alive,'تعیین گوینده'));
-   addActionButton(area,'تعیین گوینده',setSpeakerFromUI,true);
-  }
-  loadSpeakRequests();
-
- }else if(currentPhase==='night'){
-  renderNightControls(area,targets);
-
- }else if(currentPhase==='voting'){
-  area.append(createPlayerSelect('actionTarget',targets,'بازیکن موردنظر برای رأی'));
-  addActionButton(area,'ثبت رأی خروج',submitVote);
-  const list=document.createElement('div');
-  list.id='phaseVotesList';
-  list.className='small';
-  area.append(list);
-  loadPhaseVotes();
-
- }else if(currentPhase==='defense'){
-  const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
-  addNote(area,(p?.PlayerName||'بازیکن انتخاب‌شده')+'؛ زمان دفاعیه یک دقیقه‌ای.');
-
- }else if(currentPhase==='finalVoting'){
-  const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
-  addNote(area,'رأی خروج نهایی برای: '+(p?.PlayerName||'بازیکن انتخاب‌شده'));
-  addActionButton(area,'ثبت رأی خروج نهایی',submitFinalVote);
-  const list=document.createElement('div');
-  list.id='phaseVotesList';
-  list.className='small';
-  area.append(list);
-  loadPhaseVotes();
-
- }else if(currentPhase==='finished'){
-  area.textContent='بازی به پایان رسیده است.';
- }else{
-  area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
- }
-}
 
 function renderActions(){
  const area=$('actionArea');
