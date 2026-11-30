@@ -683,46 +683,87 @@ async function createChallenge(
   };
 }
 
-async function respondChallenge(userId, roomcode, challengeId, decision) {
-  await checkMembership(roomcode, userId);
 
-  if (!challengeId) throw new Error('شناسه چالش ارسال نشده است.');
+async function createChallenge(
+  userId, roomcode, targetId, title, description
+) {
+  const room = await getRoom(roomcode);
 
-  if (!['accepted', 'rejected'].includes(decision)) {
-    throw new Error('پاسخ چالش معتبر نیست.');
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) {
+    throw new Error('چالش فقط در مرحله بحث امکان‌پذیر است.');
+  }
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف است.');
   }
 
-  const challenges = await listRows(CONFIG.challengesTable, [
-    equalQuery('roomcode', roomcode)
+  const { players, me } = await checkMembership(roomcode, userId);
+
+  if (!isAlive(me)) {
+    throw new Error('بازیکن حذف‌شده نمی‌تواند چالش بدهد.');
+  }
+
+  if (room.currentSpeakerId !== userId) {
+    throw new Error('فقط گوینده فعلی اجازه ارسال چالش دارد.');
+  }
+
+  if (isRoomModerator(room, me)) {
+    throw new Error('گرداننده اجازه ارسال چالش ندارد.');
+  }
+
+  if (!targetId) {
+    throw new Error('بازیکن هدف را انتخاب کن.');
+  }
+
+  if (targetId === userId) {
+    throw new Error('نمی‌توانی خودت را به چالش دعوت کنی.');
+  }
+
+  const target = players.find(p => p.UserId === targetId);
+
+  if (!target || !isAlive(target)) {
+    throw new Error('بازیکن هدف معتبر نیست.');
+  }
+
+  const safeTitle = clean(title, 100);
+  const safeDescription = clean(description, 500);
+
+  if (!safeTitle) {
+    throw new Error('عنوان چالش مشخص نیست.');
+  }
+
+  if (!safeDescription) {
+    throw new Error('متن چالش را وارد کن.');
+  }
+
+  const pending = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('senderId', userId),
+    equalQuery('targetId', targetId),
+    equalQuery('title', safeTitle),
+    equalQuery('status', 'pending')
   ]);
 
-  const challenge = challenges.find(c => c.$id === challengeId);
-
-  if (!challenge) throw new Error('چالش پیدا نشد.');
-
-  if (challenge.title === 'SPEAK_REQUEST') {
-    throw new Error('این درخواست باید از بخش درخواست صحبت پاسخ داده شود.');
+  if (pending.length) {
+    throw new Error('برای این بازیکن قبلاً چالش در انتظار داری.');
   }
 
-  if (challenge.targetId !== userId) {
-    throw new Error('فقط دریافت‌کننده چالش می‌تواند پاسخ دهد.');
-  }
-
-  if (challenge.status !== 'pending') {
-    throw new Error('این چالش قبلاً پاسخ داده شده است.');
-  }
-
-  await updateRow(CONFIG.challengesTable, challenge.$id, {
-    status: decision
+  const challenge = await createRow(CONFIG.challengesTable, {
+    roomcode,
+    senderId: userId,
+    targetId,
+    title: safeTitle,
+    description: safeDescription,
+    status: 'pending'
   });
 
   return {
     success: true,
-    message: decision === 'accepted'
-      ? 'چالش پذیرفته شد.'
-      : 'چالش رد شد.'
+    message: 'چالش با موفقیت ارسال شد.',
+    challengeId: challenge.$id
   };
 }
+
 
 async function listChallenges(userId, roomcode) {
   const { players } = await checkMembership(roomcode, userId);
