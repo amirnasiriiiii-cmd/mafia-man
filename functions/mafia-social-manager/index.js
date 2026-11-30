@@ -1,3 +1,4 @@
+
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
@@ -8,17 +9,13 @@ const requestContext = new AsyncLocalStorage();
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
-  databaseId: '6b07af6f000798319ab0',
+  databaseId: '6b07af6f00191c9f315e',
 
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263'
 };
-
-// ------------------------------------------
-// UTILITIES
-// ------------------------------------------
 
 function makeId() {
   return randomUUID().replace(/-/g, '').slice(0, 20);
@@ -50,7 +47,9 @@ function getApiKey() {
   const key = requestContext.getStore()?.apiKey;
 
   if (!key) {
-    throw new Error('کلید موقت Appwrite در دسترس نیست.');
+    throw new Error(
+      'کلید API تنظیم نشده است. متغیر APPWRITE_API_KEY را در تنظیمات تابع قرار دهید.'
+    );
   }
 
   return key;
@@ -483,7 +482,6 @@ async function submitVote(userId, roomcode, targetId) {
   if (existingVotes.length > 0) {
     await updateRow(CONFIG.votesTable, existingVotes[0].$id, voteData);
 
-    // پاک‌سازی رأی‌های تکراری احتمالی همین بازیکن
     for (const duplicate of existingVotes.slice(1)) {
       await deleteRow(CONFIG.votesTable, duplicate.$id);
     }
@@ -766,7 +764,7 @@ async function leaveRoom(userId, roomcode) {
     throw new Error('شما عضو این اتاق نیستید.');
   }
 
-  // میزبان خارج شود: اتاق بسته می‌شود و میزبان منتقل نمی‌شود.
+  // با خروج میزبان، اتاق بسته می‌شود و میزبان منتقل نمی‌شود.
   if (room.hostId === userId) {
     await updateRow(CONFIG.roomsTable, room.$id, {
       hostId: '',
@@ -815,7 +813,12 @@ async function leaveRoom(userId, roomcode) {
 
 module.exports = async (context) => {
   const headers = context.req.headers || {};
-  const apiKey = headers['x-appwrite-key'] || '';
+
+  // Appwrite Function environment variable is the preferred source.
+  const apiKey =
+    headers['x-appwrite-key'] ||
+    process.env.APPWRITE_API_KEY ||
+    '';
 
   return requestContext.run(
     { apiKey },
