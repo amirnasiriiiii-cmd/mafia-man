@@ -10,6 +10,582 @@
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
 <style>
 
+/* =====================================
+   MAFIA MAN - ROYAL GAME ROOM
+===================================== */
+
+#game.mafia-pregame {
+  --gold: #d9b36a;
+  --gold-light: #f8e4b4;
+  --gold-dark: #80602e;
+  --text: #f2e8d5;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 8px 7px 18px;
+  color: var(--text);
+  font-family: inherit;
+}
+
+#game.mafia-pregame * {
+  box-sizing: border-box;
+}
+
+#game .royal-room {
+  position: relative;
+  overflow: hidden;
+  padding: 12px;
+  border: 1px solid #9b783e;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #76501d55, transparent 38%),
+    radial-gradient(ellipse at 50% 60%, #31200e33, transparent 60%),
+    linear-gradient(180deg, #11100e, #050505 75%);
+  box-shadow: 0 18px 50px #000b, inset 0 0 40px #d2a44b0b;
+}
+
+#game .royal-header {
+  text-align: center;
+  padding: 10px 5px 14px;
+  border-bottom: 1px solid #6e542f;
+}
+
+#game .royal-brand {
+  direction: ltr;
+  color: #f5e3bd;
+  font: 900 25px Georgia, serif;
+  letter-spacing: 5px;
+  text-shadow: 0 0 20px #d6a64c55;
+}
+
+#game .royal-brand span {
+  color: var(--gold);
+}
+
+#game .royal-subtitle {
+  direction: ltr;
+  margin-top: 5px;
+  color: #a98a54;
+  font-size: 8px;
+  letter-spacing: 4px;
+}
+
+#game .royal-room-code {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+  color: #b8a17b;
+  font-size: 10px;
+}
+
+#game .royal-room-code strong {
+  direction: ltr;
+  color: #f4d99e;
+  font: bold 17px Georgia, serif;
+  letter-spacing: 3px;
+}
+
+#game .royal-room-code button {
+  width: 28px;
+  height: 26px;
+  border: 1px solid #80602e;
+  border-radius: 7px;
+  background: #21180c;
+  color: var(--gold-light);
+}
+
+#game .royal-stage {
+  padding: 13px 3px 5px;
+}
+
+#game .stage-decoration {
+  text-align: center;
+  color: #a9874b;
+  font-size: 8px;
+  letter-spacing: 2px;
+  direction: ltr;
+  margin: 4px 0 13px;
+}
+
+#game .moderator-seat {
+  position: relative;
+  max-width: 390px;
+  margin: 0 auto;
+  padding: 16px 13px 13px;
+  text-align: center;
+  border: 1px solid #c19a52;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #a8792b42, transparent 65%),
+    linear-gradient(145deg, #302211, #100d09 70%);
+  box-shadow:
+    0 0 0 4px #d0a34a0c,
+    0 10px 30px #000c,
+    inset 0 0 25px #d8ad5718;
+}
+
+#game .moderator-crown {
+  color: #f7d88e;
+  font-size: 37px;
+  line-height: 1.1;
+  text-shadow: 0 0 22px #e7b95399;
+}
+
+#game .moderator-label {
+  display: inline-block;
+  margin: 3px auto 10px;
+  padding: 5px 25px;
+  border: 1px solid #9d783e;
+  border-radius: 30px;
+  background: #171006;
+  color: #f1d69c;
+  font-weight: 900;
+  font-size: 13px;
+}
+
+#game .moderator-avatar {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 8px;
+  border: 2px solid #d7b46e;
+  border-radius: 50%;
+  background: radial-gradient(circle, #493319, #100c07);
+  color: #f5d58c;
+  font-size: 34px;
+  box-shadow: 0 0 0 5px #d6ad6215, 0 0 25px #d5a44844;
+}
+
+#game .moderator-name {
+  color: #ffe7b4;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+#game .moderator-caption {
+  margin-top: 4px;
+  color: #9e804b;
+  direction: ltr;
+  font-size: 7px;
+  letter-spacing: 3px;
+}
+
+#game .moderator-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+#game .moderator-timer,
+#game .moderator-phase {
+  padding: 9px 5px;
+  border: 1px solid #72552e;
+  border-radius: 10px;
+  background: #090806;
+}
+
+#game .moderator-controls span {
+  display: block;
+  color: #a88b5b;
+  font-size: 9px;
+}
+
+#game .moderator-controls strong {
+  display: block;
+  margin-top: 5px;
+  color: #f3d99f;
+  font-size: 14px;
+}
+
+#game .moderator-timer strong {
+  direction: ltr;
+  font: bold 23px Georgia, serif;
+}
+
+#game .moderator-timer small {
+  font: 9px inherit;
+}
+
+#game .royal-room-status {
+  margin-top: 10px;
+  color: #cbb17e;
+  font-size: 10px;
+}
+
+#game .royal-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 17px 12px;
+}
+
+#game .royal-divider span {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, #a47b3d);
+}
+
+#game .royal-divider span:last-child {
+  transform: rotate(180deg);
+}
+
+#game .royal-divider b {
+  color: #e1bd70;
+  font-size: 19px;
+}
+
+#game .royal-players-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 3px 10px;
+}
+
+#game .royal-players-heading small {
+  color: #a8874d;
+  direction: ltr;
+  font-size: 8px;
+  letter-spacing: 2px;
+}
+
+#game .royal-players-heading h3 {
+  margin: 4px 0 0;
+  color: #f0d9a8;
+  font-size: 16px;
+}
+
+#game .royal-player-count {
+  padding: 6px 10px;
+  border: 1px solid #72552e;
+  border-radius: 20px;
+  color: #d8bd85;
+  font-size: 9px;
+}
+
+#game .royal-players-frame {
+  padding: 9px;
+  border: 1px solid #624a29;
+  border-radius: 14px;
+  background: #080807;
+  box-shadow: inset 0 0 22px #c08d3410;
+}
+
+#game #players.royal-player-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#game #players.royal-player-list .royal-player-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 57px;
+  padding: 7px 10px;
+  border: 1px solid #4e3c23;
+  border-radius: 10px;
+  background: linear-gradient(100deg, #20180e, #100f0d 65%, #0a0a09);
+  box-shadow: inset 0 0 13px #c49a4210;
+}
+
+#game .royal-player-avatar {
+  display: grid;
+  flex: 0 0 39px;
+  width: 39px;
+  height: 39px;
+  place-items: center;
+  border: 1px solid #a27c40;
+  border-radius: 50%;
+  background: radial-gradient(circle, #49341a, #100c07);
+  color: #f1d394;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+#game .royal-player-info {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
+
+#game .royal-player-name {
+  display: block;
+  color: #f1e1c3;
+  font-size: 12px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+#game .royal-player-state {
+  display: block;
+  margin-top: 3px;
+  color: #aa956f;
+  font-size: 9px;
+}
+
+#game .royal-player-number {
+  color: #a98a51;
+  direction: ltr;
+  font: bold 11px Georgia, serif;
+}
+
+#game .royal-player-card.is-host {
+  border-color: #b58b48;
+}
+
+#game .royal-player-card.is-out {
+  opacity: .48;
+  filter: grayscale(.8);
+}
+
+#game .royal-ready-panel {
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid #74582f;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #21190f, #0b0a09);
+  text-align: center;
+}
+
+#game .royal-ready-title {
+  color: #e9d4a8;
+  font-size: 12px;
+  margin-bottom: 9px;
+}
+
+#game .royal-ready-button,
+#game .royal-start-button {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid #f0d59a;
+  border-radius: 9px;
+  background: linear-gradient(110deg, #f2dfb3, #c39748);
+  color: #211606;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 13px;
+}
+
+#game .royal-start-button {
+  margin-top: 8px;
+  background: linear-gradient(110deg, #fff0c8, #d6a54e);
+}
+
+#game .royal-leave-button {
+  margin-top: 10px;
+  border: 0;
+  background: transparent;
+  color: #9d8260;
+  font-family: inherit;
+  font-size: 10px;
+}
+
+#game .royal-game-panel {
+  margin-top: 13px;
+  padding: 13px;
+  border: 1px solid #94703a;
+  border-radius: 13px;
+  background: #100e0a;
+}
+
+#game .royal-panel-heading {
+  color: #f1d69d;
+  font-size: 14px;
+  font-weight: 900;
+  margin-bottom: 12px;
+}
+
+#game .royal-role-card {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #b18a48;
+  border-radius: 10px;
+  background: #21180d;
+  color: #f0d9a6;
+}
+
+#game .royal-role-card strong {
+  display: block;
+  margin: 7px 0;
+  font-size: 18px;
+}
+
+#game .royal-moderator-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: 12px;
+}
+
+#game .royal-moderator-actions button {
+  min-height: 39px;
+  border: 1px solid #806236;
+  border-radius: 8px;
+  background: #21190e;
+  color: #efd59c;
+  font-family: inherit;
+  font-size: 10px;
+}
+
+#game .royal-bottom-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 105px;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px;
+  border: 1px solid #806237;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #1b160f, #080808);
+}
+
+#game .royal-chat-title,
+#game .royal-voice-title {
+  margin-bottom: 7px;
+  color: #e6c985;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+#game .royal-chat-messages {
+  height: 62px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #49381f;
+  border-radius: 7px;
+  background: #070707;
+  color: #d8c6a2;
+  font-size: 9px;
+}
+
+#game .royal-chat-messages .chat-message {
+  margin: 2px 0;
+  padding: 3px 5px;
+  border-bottom: 1px solid #302516;
+}
+
+#game .royal-chat-compose {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+#game .royal-chat-compose input {
+  width: 100%;
+  min-width: 0;
+  height: 31px;
+  padding: 5px 8px;
+  border: 1px solid #67502d;
+  border-radius: 7px;
+  background: #080808;
+  color: white;
+  font-family: inherit;
+  font-size: 10px;
+}
+
+#game .royal-chat-compose button {
+  flex: 0 0 34px;
+  border: 1px solid #e2c17b;
+  border-radius: 7px;
+  background: linear-gradient(130deg, #f2dfb3, #b88739);
+  color: #211606;
+  font-size: 17px;
+}
+
+#game .royal-voice-area {
+  min-width: 0;
+  text-align: center;
+  padding-right: 7px;
+  border-right: 1px solid #5b4528;
+}
+
+#game .royal-ptt-button {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 47px;
+  margin: 4px auto;
+  border: 1px solid #f0d393;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f2dfb3, #a87930);
+  color: #1b1207;
+  font-size: 21px;
+  touch-action: none;
+  user-select: none;
+}
+
+#game .royal-ptt-button:disabled {
+  opacity: .45;
+  filter: grayscale(.7);
+}
+
+#game .royal-voice-status {
+  min-height: 26px;
+  color: #a99470;
+  font-size: 8px;
+  line-height: 1.6;
+}
+
+#game .royal-audio-enable {
+  width: 100%;
+  padding: 5px 2px;
+  border: 1px solid #59452a;
+  border-radius: 6px;
+  background: #15110b;
+  color: #d9bd81;
+  font-family: inherit;
+  font-size: 8px;
+}
+
+#game .royal-footer {
+  padding: 13px 5px 3px;
+  text-align: center;
+  color: #c09a56;
+  font: bold 12px Georgia, serif;
+  letter-spacing: 2px;
+}
+
+#game .royal-footer small {
+  display: block;
+  margin-top: 5px;
+  color: #80683e;
+  font-size: 7px;
+  letter-spacing: 3px;
+}
+
+@media(max-width: 390px) {
+  #game.mafia-pregame {
+    padding: 4px 2px 12px;
+  }
+
+  #game .royal-room {
+    padding: 8px;
+    border-radius: 16px;
+  }
+
+  #game .royal-bottom-bar {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 5px;
+    padding: 6px;
+  }
+
+  #game .royal-ptt-button {
+    width: 41px;
+    height: 41px;
+  }
+
+  #game .royal-player-name {
+    font-size: 11px;
+  }
+}
+
 hbba77f;
   font-size: 11px;
   line-height: 1.8;
