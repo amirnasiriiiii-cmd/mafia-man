@@ -1351,117 +1351,220 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
     </div>
   </div>
 </section>
+
 <section id="game" class="hidden mafia-pregame">
 
-  <div class="pregame-hero">
-    <div class="pregame-ornament">♛</div>
-    <div class="pregame-brand">MAFIA <span>MAN</span></div>
-    <div class="pregame-kicker">THE PRIVATE FAMILY ROOM</div>
+  <!-- PRIVATE CLUB ENTRANCE -->
+  <div class="club-entrance">
 
-    <h2>سالن اختصاصی خانواده</h2>
-    <p>بازیکنان وارد شوند، آماده شوند و شب آغاز شود</p>
-
-    <div class="pregame-divider"><i></i><b>✦</b><i></i></div>
-
-    <div class="pregame-room-code">
-      <span>کد اختصاصی اتاق</span>
-      <strong id="currentRoomLabel"></strong>
-      <button class="copy-code" onclick="copyRoomCode()" aria-label="کپی کد اتاق">▣</button>
+    <div class="club-topline">
+      <span>EST. 2026</span>
+      <span>PRIVATE MEMBERS ONLY</span>
     </div>
 
-    <div id="roomStatus" class="pregame-status">در انتظار بازیکنان</div>
+    <div class="club-emblem">
+      <div class="emblem-ring">
+        <span class="emblem-crown">♛</span>
+        <span class="emblem-letters">M M</span>
+      </div>
+    </div>
+
+    <div class="club-brand">MAFIA <span>MAN</span></div>
+    <div class="club-subbrand">THE SECRET FAMILY</div>
+
+    <div class="club-gold-rule">
+      <i></i><b>✦</b><i></i>
+    </div>
+
+    <div class="club-title">
+      <span>به قلمرو خانواده خوش آمدی</span>
+      <h2>باشگاه مخفی مافیا</h2>
+      <p>اعتماد، قدرت و خیانت؛ همه‌چیز از اینجا آغاز می‌شود</p>
+    </div>
+
+    <div class="club-room-ticket">
+      <div class="ticket-label">
+        <span>PRIVATE ROOM</span>
+        <span class="ticket-lock">♜ محفوظ و اختصاصی</span>
+      </div>
+
+      <div class="ticket-code-row">
+        <div class="ticket-code">
+          <small>کد ورود به خانواده</small>
+          <strong id="currentRoomLabel"></strong>
+        </div>
+        <button class="club-copy-button" onclick="copyRoomCode()" aria-label="کپی کد اتاق">▣</button>
+      </div>
+
+      <div class="ticket-footer">
+        <span>MAFIA MAN CLUB</span>
+        <span>♛</span>
+        <span>INVITATION ONLY</span>
+      </div>
+    </div>
+
+    <div id="roomStatus" class="club-room-status">در انتظار بازیکنان</div>
+
+    <div class="club-bottom-decoration">
+      <span>♠</span><span>♦</span><span>♣</span><span>♥</span>
+    </div>
   </div>
 
-  <div class="pregame-section-head">
-    <span>01 / THE GUESTS</span>
-    <h3>جایگاه اعضای خانواده</h3>
-    <p>هر صندلی، یک عضو از این خانواده</p>
+  <!-- MEMBERS -->
+  <div class="club-section-heading">
+    <div class="section-number">01</div>
+    <div>
+      <span class="section-en">THE FAMILY MEMBERS</span>
+      <h3>اعضای خانواده</h3>
+      <p>جایگاه اختصاصی اعضای حاضر در این اتاق</p>
+    </div>
+    <div class="section-crown">♛</div>
   </div>
 
-  <div class="pregame-player-hall">
-    <div class="hall-topline">
-      <span>VIP MEMBERS</span>
-      <span>حداکثر ۱۲ نفر</span>
+  <div class="club-members-panel">
+    <div class="members-panel-header">
+      <div>
+        <span class="members-overline">THE INNER CIRCLE</span>
+        <strong>میز اعضای خانواده</strong>
+      </div>
+      <div class="members-capacity">حداکثر <b>۱۲</b> نفر</div>
     </div>
 
-    <ul id="players" class="pregame-player-list"></ul>
+    <div class="members-gold-line"></div>
 
-    <div class="hall-bottomline">
-      <span>♛</span> THE SECRET FAMILY <span>♛</span>
+    <ul id="players" class="club-player-list"></ul>
+
+    <div class="members-footer">
+      <span>✦</span>
+      <span>LOYALTY IS EVERYTHING</span>
+      <span>✦</span>
     </div>
   </div>
 
-  <div class="pregame-actions">
-    <div class="ready-seal">♜</div>
+  <!-- READY AND START -->
+  <div class="club-command-panel">
 
-    <div class="ready-copy">
-      <strong>آماده ورود به بازی هستی؟</strong>
-      <span>وقتی آماده‌ای، جایگاهت را تأیید کن.</span>
+    <div class="command-top">
+      <div class="command-icon">♜</div>
+      <div>
+        <span class="command-overline">YOUR NEXT MOVE</span>
+        <strong>آماده ورود به بازی هستی؟</strong>
+        <p>جایگاهت را در خانواده تأیید کن</p>
+      </div>
     </div>
 
-    <button id="readyButton" class="wide ready-luxury-button" onclick="setReady()">
-      اعلام آمادگی
+    <button id="readyButton" class="wide club-ready-button" onclick="setReady()">
+      <span>♛</span> اعلام آمادگی
     </button>
 
-    <button id="startButton" class="wide start-luxury-button hidden" onclick="startGame()">
-      ♛　آغاز بازی
+    <button id="startButton" class="wide club-start-button hidden" onclick="startGame()">
+      <span>♛</span> آغاز بازی
     </button>
 
-    <button class="leave-luxury-button" onclick="leaveRoom()">
-      خروج از سالن
+    <div class="command-bottom">
+      <span>THE NIGHT IS WAITING</span>
+      <span>MAFIA MAN</span>
+    </div>
+
+    <button class="club-leave-button" onclick="leaveRoom()">
+      خروج از باشگاه
     </button>
   </div>
 
-  <div id="gamePanel" class="panel hidden">
-    <h3>وضعیت بازی</h3>
+  <!-- GAME STATE -->
+  <div id="gamePanel" class="panel hidden club-game-panel">
+    <div class="club-section-heading">
+      <div class="section-number">02</div>
+      <div>
+        <span class="section-en">GAME CONTROL</span>
+        <h3>میز فرماندهی بازی</h3>
+      </div>
+    </div>
 
-    <div class="phase">
-      <div>مرحله: <strong id="phaseName">لابی</strong></div>
-      <div>زمان باقی‌مانده: <strong id="timer">۶۰</strong> ثانیه</div>
+    <div class="club-game-inner">
+      <div class="club-phase-row">
+        <div>
+          <small>مرحله فعلی</small>
+          <strong id="phaseName">لابی</strong>
+        </div>
+        <div class="club-timer">
+          <small>زمان باقی‌مانده</small>
+          <strong><span id="timer">۶۰</span> ثانیه</strong>
+        </div>
+      </div>
+
       <div id="pauseStatus" class="small"></div>
-    </div>
 
-    <div id="myRole" class="role-card hidden">
-      <div>نقش محرمانه شما</div>
-      <div id="roleName" class="role-name">نامشخص</div>
-      <div id="roleDescription" class="small"></div>
-    </div>
+      <div id="myRole" class="role-card hidden club-role-card">
+        <div>نقش محرمانه شما</div>
+        <div id="roleName" class="role-name">نامشخص</div>
+        <div id="roleDescription" class="small"></div>
+      </div>
 
-    <h3>عملیات بازی</h3>
-    <div id="actionArea"></div>
+      <div class="club-operation-title">عملیات بازی</div>
+      <div id="actionArea"></div>
 
-    <div id="moderatorArea" class="hidden">
-      <button class="wide" onclick="advancePhase()">مرحله بعد</button>
-      <button class="wide secondary" onclick="togglePause()">توقف / ادامه بازی</button>
-      <button class="wide secondary" onclick="showModeratorRoles()">مشاهده نقش‌ها</button>
+      <div id="moderatorArea" class="hidden club-moderator-area">
+        <button class="wide" onclick="advancePhase()">مرحله بعد</button>
+        <button class="wide secondary" onclick="togglePause()">توقف / ادامه بازی</button>
+        <button class="wide secondary" onclick="showModeratorRoles()">مشاهده نقش‌ها</button>
+      </div>
     </div>
   </div>
 
-  <div class="panel pregame-chat-panel">
-    <div class="pregame-section-head">
-      <span>02 / FAMILY TALK</span>
-      <h3>گفتگوی اعضا</h3>
+  <!-- FAMILY CHAT -->
+  <div class="club-social-panel pregame-chat-panel">
+    <div class="club-section-heading">
+      <div class="section-number">03</div>
+      <div>
+        <span class="section-en">PRIVATE CONVERSATION</span>
+        <h3>گفتگوی خانواده</h3>
+        <p>ارتباط اعضای حاضر در اتاق</p>
+      </div>
+      <div class="section-crown">✉</div>
     </div>
 
-    <div id="chatBox" class="chat-box"></div>
+    <div id="chatBox" class="chat-box club-chat-box"></div>
 
-    <div class="chat-input">
-      <input id="chatInput" maxlength="2000" placeholder="پیام خود را بنویس...">
+    <div class="club-chat-input">
+      <input id="chatInput" maxlength="2000" placeholder="پیام خود را برای اعضای خانواده بنویس...">
       <button onclick="sendChat()">ارسال</button>
     </div>
   </div>
 
-  <div class="panel pregame-voice-panel" id="voicePanel">
-    <div class="pregame-section-head">
-      <span>03 / PRIVATE VOICE</span>
-      <h3>ارتباط صوتی زنده</h3>
+  <!-- PRIVATE VOICE -->
+  <div class="club-social-panel pregame-voice-panel" id="voicePanel">
+    <div class="club-section-heading">
+      <div class="section-number">04</div>
+      <div>
+        <span class="section-en">PRIVATE VOICE CHANNEL</span>
+        <h3>ارتباط صوتی زنده</h3>
+        <p>صدای اعضای خانواده</p>
+      </div>
+      <div class="section-crown">♫</div>
     </div>
 
     <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
-    <button id="pttButton" class="wide" disabled>🎙️ برای صحبت نگه دار</button>
-    <button id="enableAudioButton" class="wide secondary">فعال‌سازی پخش صدای بازیکنان</button>
+
+    <button id="pttButton" class="wide club-ptt-button" disabled>
+      🎙️ برای صحبت نگه دار
+    </button>
+
+    <button id="enableAudioButton" class="wide secondary club-audio-button">
+      فعال‌سازی پخش صدای بازیکنان
+    </button>
+
     <div id="voiceAudio" class="hidden"></div>
   </div>
+
+  <div class="club-final-signature">
+    <span>♛</span>
+    <div>MAFIA MAN</div>
+    <small>THE CITY NEVER SLEEPS</small>
+  </div>
+
+</section>
+
 
 </section>
  </section>
