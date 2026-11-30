@@ -2678,13 +2678,12 @@ function renderActions(){
   area.append(list);
   loadPhaseVotes();
 
- }else if(currentPhase==='finished'){
-  area.textContent='بازی به پایان رسیده است.';
- }else{
-  area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
- }
-/* درخواست صحبت */
-async function requestSpeakFromUI(){
+  }else{
+   area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
+  }
+}
+ /* درخواست صحبت */
+ async function requestSpeakFromUI(){
  try{
   const targetId=$('speakTarget')?.value;
   if(!targetId)throw new Error('بازیکن را انتخاب کن.');
