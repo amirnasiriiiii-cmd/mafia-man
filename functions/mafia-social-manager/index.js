@@ -290,42 +290,13 @@ async function respondSpeak(userId, roomcode, requestId, decision) {
   };
 }
 
+
 async function setSpeaker(userId, roomcode, targetId) {
-  if (!targetId) throw new Error('بازیکن گوینده را انتخاب کن.');
-
-  const room = await getRoom(roomcode);
-  if (!room) throw new Error('اتاق پیدا نشد.');
-
-  if (!isDiscussionPhase(room)) {
-    throw new Error('تعیین گوینده فقط در مرحله بحث امکان‌پذیر است.');
-  }
-
-  if (room.isPaused === true) {
-    throw new Error('بازی متوقف شده است.');
-  }
-
-  const { players, me } = await checkMembership(roomcode, userId);
-
-  if (!isRoomModerator(room, me)) {
-    throw new Error('فقط میزبان یا مدیر اتاق می‌تواند گوینده را تعیین کند.');
-  }
-
-  const target = players.find(p => p.UserId === targetId);
-
-  if (!target || !isAlive(target)) {
-    throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
-  }
-
-  await updateRow(CONFIG.roomsTable, room.$id, {
-    currentSpeakerId: targetId
-  });
-
-  return {
-    success: true,
-    message: 'نوبت صحبت به بازیکن انتخاب‌شده داده شد.',
-    currentSpeakerId: targetId
-  };
+  throw new Error(
+    'تعیین دستی گوینده غیرفعال است؛ فقط گوینده فعلی می‌تواند درخواست صحبت را انتخاب کند.'
+  );
 }
+
 
 async function listSpeakRequests(userId, roomcode) {
   const room = await getRoom(roomcode);
