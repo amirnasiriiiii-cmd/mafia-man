@@ -168,9 +168,20 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
    </div>
   </div>
 
-  <div class="panel">
-   <h3>ارتباط صوتی</h3>
-   <p class="small">ارتباط صوتی واقعی هنوز راه‌اندازی نشده است. برای فعال‌سازی آن باید WebRTC و سرور ارتباطی جداگانه راه‌اندازی شود.</p>
+ <div class="panel" id="voicePanel">
+  <h3>ارتباط صوتی زنده</h3>
+  <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
+
+  <button id="pttButton" class="wide" disabled
+    style="min-height:65px;touch-action:none;user-select:none">
+    🎙️ برای صحبت نگه دار
+  </button>
+
+  <button id="enableAudioButton" class="wide secondary">
+    فعال‌سازی پخش صدای بازیکنان
+  </button>
+
+  <div id="voiceAudio" class="hidden"></div>
   </div>
  </section>
  <p id="message" class="small"></p>
