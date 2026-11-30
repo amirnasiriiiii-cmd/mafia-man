@@ -985,6 +985,101 @@ if (!roomcode && !adminActions.includes(action)) {
       let result;
 
 
+      let result;
+
+      switch (action) {
+        case 'adminDashboard':
+          result = await adminDashboard(userId);
+          break;
+
+        case 'adminGrantModerator':
+          result = await adminGrantModerator(
+            userId,
+            clean(body.targetUserId, 100)
+          );
+          break;
+
+        case 'adminRevokeModerator':
+          result = await adminRevokeModerator(
+            userId,
+            clean(body.targetUserId, 100)
+          );
+          break;
+
+        case 'leaveRoom':
+          result = await leaveRoom(userId, roomcode);
+          break;
+
+        case 'getVoiceToken':
+          result = await getVoiceToken(userId, roomcode);
+          break;
+
+        case 'requestSpeak':
+          result = await requestSpeak(
+            userId, roomcode, clean(body.targetId, 100)
+          );
+          break;
+
+        case 'respondSpeak':
+          result = await respondSpeak(
+            userId,
+            roomcode,
+            clean(body.requestId, 100),
+            clean(body.decision, 20)
+          );
+          break;
+
+        case 'setSpeaker':
+          result = await setSpeaker(
+            userId, roomcode, clean(body.targetId, 100)
+          );
+          break;
+
+        case 'listSpeakRequests':
+          result = await listSpeakRequests(userId, roomcode);
+          break;
+
+        case 'submitVote':
+          result = await submitVote(
+            userId, roomcode, clean(body.targetId, 100)
+          );
+          break;
+
+        case 'submitFinalVote':
+          result = await submitFinalVote(userId, roomcode);
+          break;
+
+        case 'listVotes':
+          result = await listVotes(userId, roomcode);
+          break;
+
+        case 'createChallenge':
+          result = await createChallenge(
+            userId,
+            roomcode,
+            clean(body.targetId, 100),
+            clean(body.title, 200),
+            clean(body.description, 2000)
+          );
+          break;
+
+        case 'respondChallenge':
+          result = await respondChallenge(
+            userId,
+            roomcode,
+            clean(body.challengeId, 100),
+            clean(body.decision, 20)
+          );
+          break;
+
+        case 'listChallenges':
+          result = await listChallenges(userId, roomcode);
+          break;
+
+        default:
+          throw new Error('عملیات ناشناخته است: ' + action);
+      }
+
       if (action === 'getVoiceToken' && typeof log === 'function') {
         log(JSON.stringify({
           event: 'getVoiceToken',
