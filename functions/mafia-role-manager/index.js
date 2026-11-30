@@ -516,7 +516,15 @@ async function canDoctorSelfSave() {
         });
       }
 
-      for (const phase of ['night', 'voting', 'defense', 'finalVoting']) {
+      for (const phase of [
+  'night',
+  'voting',
+  'defense',
+  'finalVoting',
+  'doctorHistory'
+]) {
+  await removeVotes(phase);
+}
         await removeVotes(phase);
       }
 
@@ -779,7 +787,15 @@ if (
           phase: 'night',
           voteType: 'detective_check'
         });
-
+if (voteType === 'doctor_save' && targetId === userId) {
+  await createRow(CONFIG.votesTable, {
+    roomcode,
+    voterId: userId,
+    targetId: userId,
+    phase: 'doctorHistory',
+    voteType: 'doctor_self_save'
+  });
+}
         return json(res, {
           success: true,
           targetUserId: targetId,
@@ -813,15 +829,7 @@ if (
           : 'انتخاب پزشک ثبت شد.'
       });
     }
-if (voteType === 'doctor_save' && targetId === userId) {
-  await createRow(CONFIG.votesTable, {
-    roomcode,
-    voterId: userId,
-    targetId: userId,
-    phase: 'doctorHistory',
-    voteType: 'doctor_self_save'
-  });
-}
+
     if (action === 'advancePhase') {
       if (!isModerator(room, players)) {
         return json(res, {
@@ -894,7 +902,7 @@ if (voteType === 'doctor_save' && targetId === userId) {
 await createRow(CONFIG.votesTable, {
   roomcode,
   voterId: 'SYSTEM_NIGHT',
-  targetId: '',
+  targetId: 'SYSTEM_NIGHT',
   phase: 'doctorHistory',
   voteType: 'night_complete'
 });
