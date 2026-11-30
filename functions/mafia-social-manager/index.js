@@ -1022,7 +1022,18 @@ case 'getVoiceToken':
             }, 400);
         }
 
-        return res.json(result, 200);
+      if (action === 'getVoiceToken' && typeof log === 'function') {
+  log(JSON.stringify({
+    event: 'getVoiceToken',
+    success: !!result?.success,
+    url: result?.url || null,
+    room: result?.room || null,
+    canPublish: !!result?.canPublish,
+    tokenPresent: typeof result?.token === 'string' && result.token.length > 0
+  }));
+}
+
+return res.json(result, 200);
 
       } catch (err) {
         if (typeof error === 'function') {
