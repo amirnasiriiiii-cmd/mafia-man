@@ -182,31 +182,21 @@ function isRoomModerator(room, player) {
 // ------------------------------------------
 
 async function requestSpeak(userId, roomcode, targetId) {
-  if (!targetId || targetId === userId) {
-    throw new Error('بازیکن موردنظر را درست انتخاب کن.');
-  }
-
   const room = await getRoom(roomcode);
   if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) throw new Error('فقط در مرحله بحث می‌توان درخواست صحبت داد.');
+  if (room.isPaused === true) throw new Error('بازی متوقف است.');
 
-  if (!isDiscussionPhase(room)) {
-    throw new Error('درخواست صحبت فقط در مرحله بحث امکان‌پذیر است.');
-  }
-
-  if (room.isPaused === true) {
-    throw new Error('بازی متوقف شده است.');
-  }
+  const speakerId = room.currentSpeakerId || '';
+  if (!speakerId) throw new Error('هنوز گوینده فعلی مشخص نشده است.');
+  if (targetId !== speakerId) throw new Error('درخواست باید برای گوینده فعلی ارسال شود.');
+  if (userId === speakerId) throw new Error('گوینده فعلی نیازی به درخواست نوبت ندارد.');
 
   const { players, me } = await checkMembership(roomcode, userId);
-  const target = players.find(p => p.UserId === targetId);
+  const speaker = players.find(p => p.UserId === speakerId);
 
-  if (!isAlive(me)) {
-    throw new Error('بازیکن حذف‌شده نمی‌تواند درخواست صحبت بدهد.');
-  }
-
-  if (!target || !isAlive(target)) {
-    throw new Error('بازیکن انتخاب‌شده معتبر نیست.');
-  }
+  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده نمی‌تواند درخواست بدهد.');
+  if (!speaker || !isAlive(speaker)) throw new Error('گوینده فعلی معتبر نیست.');
 
   const existing = await listRows(CONFIG.challengesTable, [
     equalQuery('roomcode', roomcode),
@@ -215,67 +205,59 @@ async function requestSpeak(userId, roomcode, targetId) {
     equalQuery('status', 'pending')
   ]);
 
-  if (existing.some(item => item.targetId === targetId)) {
-    throw new Error('برای این بازیکن درخواست در انتظار داری.');
+  if (existing.some(x => x.targetId === speakerId)) {
+    throw new Error('درخواست شما قبلاً ارسال شده و هنوز در انتظار است.');
   }
 
   const request = await createRow(CONFIG.challengesTable, {
     roomcode,
     senderId: userId,
-    targetId,
+    targetId: speakerId,
     title: 'SPEAK_REQUEST',
-    description: 'درخواست اجازه صحبت',
+    description: 'درخواست نوبت صحبت',
     status: 'pending'
   });
 
   return {
     success: true,
-    message: 'درخواست صحبت ارسال شد.',
+    message: 'درخواست نوبت صحبت برای گوینده ارسال شد.',
     requestId: request.$id
   };
 }
 
 async function respondSpeak(userId, roomcode, requestId, decision) {
   if (!requestId) throw new Error('شناسه درخواست ارسال نشده است.');
-
   if (!['accepted', 'rejected'].includes(decision)) {
     throw new Error('پاسخ درخواست معتبر نیست.');
   }
 
   const room = await getRoom(roomcode);
   if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) throw new Error('مرحله بحث فعال نیست.');
+  if (room.isPaused === true) throw new Error('بازی متوقف است.');
 
-  if (!isDiscussionPhase(room)) {
-    throw new Error('این درخواست فقط در مرحله بحث قابل پاسخ است.');
+  const { players, me } = await checkMembership(roomcode, userId);
+
+  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده نمی‌تواند درخواست‌ها را مدیریت کند.');
+  if (room.currentSpeakerId !== userId) {
+    throw new Error('فقط گوینده فعلی می‌تواند درخواست‌ها را مدیریت کند.');
   }
-
-  if (room.isPaused === true) {
-    throw new Error('بازی متوقف شده است.');
-  }
-
-  const { players } = await checkMembership(roomcode, userId);
 
   const requests = await listRows(CONFIG.challengesTable, [
     equalQuery('roomcode', roomcode),
-    equalQuery('title', 'SPEAK_REQUEST')
+    equalQuery('title', 'SPEAK_REQUEST'),
+    equalQuery('status', 'pending')
   ]);
 
-  const request = requests.find(item => item.$id === requestId);
+  const request = requests.find(x => x.$id === requestId);
 
-  if (!request) throw new Error('درخواست صحبت پیدا نشد.');
-
-  if (request.targetId !== userId) {
-    throw new Error('فقط دریافت‌کننده درخواست می‌تواند پاسخ دهد.');
-  }
-
-  if (request.status !== 'pending') {
-    throw new Error('این درخواست قبلاً پاسخ داده شده است.');
+  if (!request || request.targetId !== userId) {
+    throw new Error('این درخواست برای نوبت فعلی شما نیست.');
   }
 
   const requester = players.find(p => p.UserId === request.senderId);
-
   if (!requester || !isAlive(requester)) {
-    throw new Error('درخواست‌دهنده دیگر بازیکن فعالی نیست.');
+    throw new Error('درخواست‌دهنده دیگر بازیکن فعال نیست.');
   }
 
   await updateRow(CONFIG.challengesTable, request.$id, {
@@ -286,16 +268,25 @@ async function respondSpeak(userId, roomcode, requestId, decision) {
     await updateRow(CONFIG.roomsTable, room.$id, {
       currentSpeakerId: request.senderId
     });
+
+    // درخواست‌های دیگر برای گوینده قبلی دیگر قابل انتخاب نیستند.
+    for (const other of requests) {
+      if (other.$id !== request.$id) {
+        await updateRow(CONFIG.challengesTable, other.$id, {
+          status: 'rejected'
+        });
+      }
+    }
   }
 
   return {
     success: true,
     message: decision === 'accepted'
-      ? 'درخواست پذیرفته شد؛ نوبت صحبت به درخواست‌دهنده رسید.'
-      : 'درخواست صحبت رد شد.',
+      ? 'درخواست پذیرفته شد؛ نوبت صحبت منتقل شد.'
+      : 'درخواست رد شد.',
     currentSpeakerId: decision === 'accepted'
       ? request.senderId
-      : (room.currentSpeakerId || '')
+      : userId
   };
 }
 
@@ -350,22 +341,164 @@ async function listSpeakRequests(userId, roomcode) {
   return {
     success: true,
     currentSpeakerId: room.currentSpeakerId || '',
-    requests: requests
-      .filter(item =>
-        item.senderId === userId || item.targetId === userId
-      )
-      .map(item => ({
-        id: item.$id,
-        senderId: item.senderId,
-        senderName: getPlayerName(players, item.senderId),
-        targetId: item.targetId,
-        targetName: getPlayerName(players, item.targetId),
-        status: item.status,
-        createdAt: item.$createdAt
-      }))
+    requests: requests.map(item => ({
+      id: item.$id,
+      senderId: item.senderId,
+      senderName: getPlayerName(players, item.senderId),
+      targetId: item.targetId,
+      targetName: getPlayerName(players, item.targetId),
+      status: item.status,
+      createdAt: item.$createdAt
+    }))
+  };
+}
+// ------------------------------------------
+// رد همه درخواست‌ها و ادامه صحبت
+// ------------------------------------------
+
+async function skipSpeakRequests(userId, roomcode) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) throw new Error('مرحله بحث فعال نیست.');
+  if (room.isPaused === true) throw new Error('بازی متوقف است.');
+
+  await checkMembership(roomcode, userId);
+
+  if (room.currentSpeakerId !== userId) {
+    throw new Error('فقط گوینده فعلی می‌تواند درخواست‌ها را رد کند.');
+  }
+
+  const requests = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('title', 'SPEAK_REQUEST'),
+    equalQuery('status', 'pending')
+  ]);
+
+  let count = 0;
+
+  for (const item of requests) {
+    if (item.targetId === userId) {
+      await updateRow(CONFIG.challengesTable, item.$id, {
+        status: 'rejected'
+      });
+      count++;
+    }
+  }
+
+  return {
+    success: true,
+    message: count
+      ? 'درخواست‌ها رد شدند؛ نوبت صحبت شما ادامه دارد.'
+      : 'درخواست در انتظاری وجود نداشت.',
+    currentSpeakerId: userId
   };
 }
 
+// ------------------------------------------
+// واکنش به نوبت صحبت
+// ------------------------------------------
+
+async function reactToSpeech(userId, roomcode, reaction) {
+  if (!['like', 'dislike'].includes(reaction)) {
+    throw new Error('نوع واکنش معتبر نیست.');
+  }
+
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (!isDiscussionPhase(room)) throw new Error('واکنش فقط در مرحله بحث ممکن است.');
+  if (room.isPaused === true) throw new Error('بازی متوقف است.');
+
+  const { players, me } = await checkMembership(roomcode, userId);
+  const speakerId = room.currentSpeakerId || '';
+
+  if (!speakerId) throw new Error('گوینده فعلی مشخص نیست.');
+  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده نمی‌تواند واکنش بدهد.');
+  if (userId === speakerId) throw new Error('نمی‌توانی به نوبت صحبت خودت واکنش بدهی.');
+
+  const speaker = players.find(p => p.UserId === speakerId);
+  if (!speaker || !isAlive(speaker)) {
+    throw new Error('گوینده فعلی معتبر نیست.');
+  }
+
+  const phaseKey = 'speech_' + speakerId;
+
+  const existing = await listRows(CONFIG.votesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('phase', phaseKey),
+    equalQuery('voterId', userId)
+  ]);
+
+  const data = {
+    roomcode,
+    voterId: userId,
+    targetId: speakerId,
+    phase: phaseKey,
+    voteType: reaction === 'like'
+      ? 'speech_like'
+      : 'speech_dislike'
+  };
+
+  if (existing.length) {
+    await updateRow(CONFIG.votesTable, existing[0].$id, data);
+
+    for (const duplicate of existing.slice(1)) {
+      await deleteRow(CONFIG.votesTable, duplicate.$id);
+    }
+  } else {
+    await createRow(CONFIG.votesTable, data);
+  }
+
+  return {
+    success: true,
+    message: reaction === 'like'
+      ? 'لایک شما ثبت شد.'
+      : 'دیس‌لایک شما ثبت شد.'
+  };
+}
+
+// ------------------------------------------
+// نمایش تعداد واکنش‌های گوینده
+// ------------------------------------------
+
+async function listSpeechReactions(userId, roomcode) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+
+  await checkMembership(roomcode, userId);
+
+  const speakerId = room.currentSpeakerId || '';
+
+  if (!speakerId) {
+    return {
+      success: true,
+      speakerId: '',
+      likes: 0,
+      dislikes: 0,
+      myReaction: ''
+    };
+  }
+
+  const phaseKey = 'speech_' + speakerId;
+
+  const votes = await listRows(CONFIG.votesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('phase', phaseKey)
+  ]);
+
+  const mine = votes.find(v => v.voterId === userId);
+
+  return {
+    success: true,
+    speakerId,
+    likes: votes.filter(v => v.voteType === 'speech_like').length,
+    dislikes: votes.filter(v => v.voteType === 'speech_dislike').length,
+    myReaction: mine?.voteType === 'speech_like'
+      ? 'like'
+      : mine?.voteType === 'speech_dislike'
+        ? 'dislike'
+        : ''
+  };
+}
 // ------------------------------------------
 // رأی‌گیری اولیه
 // ------------------------------------------
