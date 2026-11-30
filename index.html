@@ -9,6 +9,399 @@
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
 <style>
+/* ===== MAFIA MAN PRIVATE PRE-GAME LOUNGE ===== */
+
+#game.mafia-pregame {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 4px 28px;
+  color: #f6e7c5;
+}
+
+#game .pregame-hero {
+  position: relative;
+  overflow: hidden;
+  text-align: center;
+  padding: 25px 17px 19px;
+  border: 1px solid #b58a43;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #b78a3c35, transparent 55%),
+    linear-gradient(150deg, #241a0e 0%, #100e0c 48%, #050506 100%);
+  box-shadow: 0 18px 45px #000b, inset 0 0 35px #d6a54b12;
+}
+
+#game .pregame-hero:before,
+#game .pregame-hero:after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  width: 1px;
+  background: linear-gradient(transparent, #b58a43aa, transparent);
+}
+
+#game .pregame-hero:before { right: 12px; }
+#game .pregame-hero:after { left: 12px; }
+
+#game .pregame-ornament {
+  font-size: 43px;
+  line-height: 1;
+  color: #f0cc7a;
+  text-shadow: 0 0 22px #e7b65388;
+}
+
+#game .pregame-brand {
+  direction: ltr;
+  font: 900 27px Georgia, serif;
+  letter-spacing: 4px;
+  color: #f2d38c;
+  margin-top: 9px;
+  text-shadow: 0 0 20px #c8953c66;
+}
+
+#game .pregame-brand span { color: #fff4dc; }
+
+#game .pregame-kicker {
+  direction: ltr;
+  font-size: 9px;
+  letter-spacing: 3px;
+  color: #b99a64;
+  margin-top: 7px;
+}
+
+#game .pregame-hero h2 {
+  font-size: 21px;
+  color: #f5dfae;
+  margin: 17px 0 6px;
+}
+
+#game .pregame-hero p {
+  font-size: 11px;
+  color: #b9aa8e;
+  margin: 0;
+}
+
+#game .pregame-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  margin: 17px auto;
+}
+
+#game .pregame-divider i {
+  height: 1px;
+  width: 65px;
+  background: linear-gradient(90deg, transparent, #bd934e);
+}
+
+#game .pregame-divider i:last-child {
+  transform: rotate(180deg);
+}
+
+#game .pregame-divider b {
+  font-size: 13px;
+  color: #e4bc69;
+}
+
+#game .pregame-room-code {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px;
+  border: 1px solid #72552c;
+  border-radius: 13px;
+  background: #050505a8;
+}
+
+#game .pregame-room-code span {
+  font-size: 10px;
+  color: #bca477;
+}
+
+#game .pregame-room-code strong {
+  direction: ltr;
+  letter-spacing: 3px;
+  font-size: 19px;
+  color: #ffe2a0;
+}
+
+#game .copy-code {
+  padding: 7px 11px;
+  border: 1px solid #94713a;
+  background: #21190e;
+  color: #f4d58d;
+}
+
+#game .pregame-status {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 5px 13px;
+  border: 1px solid #65502d;
+  border-radius: 30px;
+  background: #15120c;
+  color: #d9bd82;
+  font-size: 10px;
+}
+
+#game .pregame-section-head {
+  margin: 22px 4px 11px;
+}
+
+#game .pregame-section-head > span {
+  direction: ltr;
+  display: block;
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #b18b4e;
+}
+
+#game .pregame-section-head h3 {
+  margin: 5px 0;
+  color: #f0d59d;
+  font-size: 17px;
+}
+
+#game .pregame-section-head p {
+  margin: 0;
+  color: #a99b83;
+  font-size: 11px;
+}
+
+#game .pregame-player-hall {
+  position: relative;
+  overflow: hidden;
+  padding: 13px;
+  border: 1px solid #80602f;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 50%, #4b351b55, transparent 65%),
+    linear-gradient(145deg, #20180e, #09090b 75%);
+  box-shadow: 0 14px 34px #0009, inset 0 0 24px #c18c3410;
+}
+
+#game .hall-topline,
+#game .hall-bottomline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #b99a64;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+#game .hall-bottomline {
+  justify-content: center;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 12px;
+  border-top: 1px solid #70542d;
+  color: #b99a64;
+  letter-spacing: 2px;
+}
+
+#game .hall-bottomline span { color: #e2bc70; }
+
+#game #players.pregame-player-list {
+  counter-reset: seat;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  padding: 0;
+  margin: 13px 0 0;
+  list-style: none;
+}
+
+#game #players.pregame-player-list .player-card {
+  counter-increment: seat;
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 65px;
+  margin: 0;
+  padding: 10px 9px 10px 7px;
+  border: 1px solid #6c512b;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #21190f, #0d0d0f);
+  color: #e9d7b3;
+  font-size: 12px;
+  line-height: 1.8;
+  box-shadow: inset 0 0 15px #c4943a0b;
+}
+
+#game #players.pregame-player-list .player-card:before {
+  content: counter(seat, decimal-leading-zero);
+  flex: 0 0 31px;
+  width: 31px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  margin-left: 8px;
+  border: 1px solid #98733b;
+  border-radius: 50%;
+  background: #120f0a;
+  color: #e9c779;
+  font-size: 10px;
+  direction: ltr;
+}
+
+#game #players.pregame-player-list .player-card:after {
+  content: "♟";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 17px;
+  color: #9d7a42;
+  opacity: .8;
+}
+
+#game .pregame-actions {
+  position: relative;
+  margin: 14px 0;
+  padding: 17px;
+  border: 1px solid #94713a;
+  border-radius: 19px;
+  background:
+    radial-gradient(circle at 0 0, #8d682622, transparent 50%),
+    linear-gradient(145deg, #20190f, #0a0a0c);
+  box-shadow: 0 12px 30px #0009;
+}
+
+#game .ready-seal {
+  float: right;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  margin: 0 0 9px 11px;
+  border: 1px solid #a27a3a;
+  border-radius: 50%;
+  color: #e9c477;
+  font-size: 23px;
+}
+
+#game .ready-copy {
+  min-height: 45px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+}
+
+#game .ready-copy strong {
+  font-size: 14px;
+  color: #f1d9a6;
+}
+
+#game .ready-copy span {
+  font-size: 10px;
+  color: #a99b83;
+}
+
+#game .ready-luxury-button,
+#game .start-luxury-button {
+  clear: both;
+  min-height: 49px;
+  margin-top: 14px;
+  border: 1px solid #f5d998;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #f7e2aa, #c18c37 55%, #8d5c1d) !important;
+  color: #1b1207 !important;
+  font-size: 15px;
+  box-shadow: 0 6px 20px #b9843440, inset 0 1px #fff9;
+}
+
+#game .start-luxury-button {
+  background: linear-gradient(110deg, #fff0c2, #d5a54b, #a36d24) !important;
+  font-size: 17px;
+}
+
+#game .leave-luxury-button {
+  display: block;
+  margin: 12px auto 0;
+  padding: 8px 14px;
+  background: transparent;
+  color: #9f8c6b;
+  border: 1px solid #59452b;
+  font-size: 10px;
+}
+
+#game .pregame-chat-panel,
+#game .pregame-voice-panel {
+  border: 1px solid #72562f;
+  background: linear-gradient(145deg, #1d1811, #0b0b0e);
+  border-radius: 18px;
+}
+
+#game .pregame-chat-panel .pregame-section-head,
+#game .pregame-voice-panel .pregame-section-head {
+  margin-top: 0;
+}
+
+#game .chat-box {
+  border-color: #5c4829;
+  background: #08090b;
+}
+
+#game .chat-message {
+  background: #19150f;
+  border-color: #574328;
+}
+
+#game #pttButton {
+  border: 1px solid #f0d08b;
+  border-radius: 13px;
+  background: linear-gradient(110deg, #f3d997, #b7802c);
+  color: #1a1207;
+  min-height: 58px;
+}
+
+#game #enableAudioButton {
+  border: 1px solid #72562f;
+  background: #17130d;
+  color: #e4c887;
+}
+
+#game #gamePanel {
+  border: 1px solid #9a753d;
+  background: linear-gradient(145deg, #21190e, #09090b);
+}
+
+@media (max-width: 390px) {
+  #game.mafia-pregame {
+    padding: 5px 1px 20px;
+  }
+
+  #game .pregame-hero {
+    padding: 21px 13px 16px;
+  }
+
+  #game .pregame-brand {
+    font-size: 23px;
+    letter-spacing: 3px;
+  }
+
+  #game #players.pregame-player-list {
+    gap: 7px;
+  }
+
+  #game #players.pregame-player-list .player-card {
+    font-size: 11px;
+    padding: 8px 6px;
+    min-height: 60px;
+  }
+
+  #game #players.pregame-player-list .player-card:before {
+    flex-basis: 27px;
+    width: 27px;
+    height: 27px;
+    margin-left: 6px;
+  }
+}
 /* MAFIA MAN - SUPER ADMIN PANEL */
 
 
@@ -958,56 +1351,119 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
     </div>
   </div>
 </section>
-<section id="game" class="hidden">
-  <div class="panel">
-   <h3>اتاق بازی</h3>
-   <p>کد اتاق: <strong id="currentRoomLabel"></strong></p>
-   <button class="secondary wide" onclick="copyRoomCode()">کپی کد اتاق</button>
-   <p id="roomStatus" class="small"></p>
-   <h3>بازیکنان</h3>
-   <ul id="players"></ul>
-   <button id="readyButton" class="wide" onclick="setReady()">اعلام آمادگی</button>
-   <button id="startButton" class="wide hidden" onclick="startGame()">شروع بازی</button>
-   <button class="secondary wide" onclick="leaveRoom()">خروج از اتاق</button>
+<section id="game" class="hidden mafia-pregame">
+
+  <div class="pregame-hero">
+    <div class="pregame-ornament">♛</div>
+    <div class="pregame-brand">MAFIA <span>MAN</span></div>
+    <div class="pregame-kicker">THE PRIVATE FAMILY ROOM</div>
+
+    <h2>سالن اختصاصی خانواده</h2>
+    <p>بازیکنان وارد شوند، آماده شوند و شب آغاز شود</p>
+
+    <div class="pregame-divider"><i></i><b>✦</b><i></i></div>
+
+    <div class="pregame-room-code">
+      <span>کد اختصاصی اتاق</span>
+      <strong id="currentRoomLabel"></strong>
+      <button class="copy-code" onclick="copyRoomCode()" aria-label="کپی کد اتاق">▣</button>
+    </div>
+
+    <div id="roomStatus" class="pregame-status">در انتظار بازیکنان</div>
+  </div>
+
+  <div class="pregame-section-head">
+    <span>01 / THE GUESTS</span>
+    <h3>جایگاه اعضای خانواده</h3>
+    <p>هر صندلی، یک عضو از این خانواده</p>
+  </div>
+
+  <div class="pregame-player-hall">
+    <div class="hall-topline">
+      <span>VIP MEMBERS</span>
+      <span>حداکثر ۱۲ نفر</span>
+    </div>
+
+    <ul id="players" class="pregame-player-list"></ul>
+
+    <div class="hall-bottomline">
+      <span>♛</span> THE SECRET FAMILY <span>♛</span>
+    </div>
+  </div>
+
+  <div class="pregame-actions">
+    <div class="ready-seal">♜</div>
+
+    <div class="ready-copy">
+      <strong>آماده ورود به بازی هستی؟</strong>
+      <span>وقتی آماده‌ای، جایگاهت را تأیید کن.</span>
+    </div>
+
+    <button id="readyButton" class="wide ready-luxury-button" onclick="setReady()">
+      اعلام آمادگی
+    </button>
+
+    <button id="startButton" class="wide start-luxury-button hidden" onclick="startGame()">
+      ♛　آغاز بازی
+    </button>
+
+    <button class="leave-luxury-button" onclick="leaveRoom()">
+      خروج از سالن
+    </button>
   </div>
 
   <div id="gamePanel" class="panel hidden">
-   <h3>وضعیت بازی</h3>
-   <div class="phase">
-    <div>مرحله: <strong id="phaseName">لابی</strong></div>
-    <div>زمان باقی‌مانده: <strong id="timer">۶۰</strong> ثانیه</div>
-    <div id="pauseStatus" class="small"></div>
-   </div>
-   <div id="myRole" class="role-card hidden">
-    <div>نقش محرمانه شما</div>
-    <div id="roleName" class="role-name">نامشخص</div>
-    <div id="roleDescription" class="small"></div>
-   </div>
-   <h3>عملیات بازی</h3>
-   <div id="actionArea"></div>
-   <div id="moderatorArea" class="hidden">
-    <button class="wide" onclick="advancePhase()">مرحله بعد</button>
-    <button class="wide secondary" onclick="togglePause()">توقف / ادامه بازی</button>
-    <button class="wide secondary" onclick="showModeratorRoles()">مشاهده نقش‌ها</button>
-   </div>
+    <h3>وضعیت بازی</h3>
+
+    <div class="phase">
+      <div>مرحله: <strong id="phaseName">لابی</strong></div>
+      <div>زمان باقی‌مانده: <strong id="timer">۶۰</strong> ثانیه</div>
+      <div id="pauseStatus" class="small"></div>
+    </div>
+
+    <div id="myRole" class="role-card hidden">
+      <div>نقش محرمانه شما</div>
+      <div id="roleName" class="role-name">نامشخص</div>
+      <div id="roleDescription" class="small"></div>
+    </div>
+
+    <h3>عملیات بازی</h3>
+    <div id="actionArea"></div>
+
+    <div id="moderatorArea" class="hidden">
+      <button class="wide" onclick="advancePhase()">مرحله بعد</button>
+      <button class="wide secondary" onclick="togglePause()">توقف / ادامه بازی</button>
+      <button class="wide secondary" onclick="showModeratorRoles()">مشاهده نقش‌ها</button>
+    </div>
   </div>
 
-  <div class="panel">
-   <h3>گفتگوی بازیکنان</h3>
-   <div id="chatBox" class="chat-box"></div>
-   <div class="chat-input">
-    <input id="chatInput" maxlength="2000" placeholder="پیام خود را بنویس...">
-    <button onclick="sendChat()">ارسال</button>
-   </div>
+  <div class="panel pregame-chat-panel">
+    <div class="pregame-section-head">
+      <span>02 / FAMILY TALK</span>
+      <h3>گفتگوی اعضا</h3>
+    </div>
+
+    <div id="chatBox" class="chat-box"></div>
+
+    <div class="chat-input">
+      <input id="chatInput" maxlength="2000" placeholder="پیام خود را بنویس...">
+      <button onclick="sendChat()">ارسال</button>
+    </div>
   </div>
 
-  <div class="panel" id="voicePanel">
-   <h3>ارتباط صوتی زنده</h3>
-   <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
-   <button id="pttButton" class="wide" disabled>🎙️ برای صحبت نگه دار</button>
-   <button id="enableAudioButton" class="wide secondary">فعال‌سازی پخش صدای بازیکنان</button>
-   <div id="voiceAudio" class="hidden"></div>
+  <div class="panel pregame-voice-panel" id="voicePanel">
+    <div class="pregame-section-head">
+      <span>03 / PRIVATE VOICE</span>
+      <h3>ارتباط صوتی زنده</h3>
+    </div>
+
+    <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
+    <button id="pttButton" class="wide" disabled>🎙️ برای صحبت نگه دار</button>
+    <button id="enableAudioButton" class="wide secondary">فعال‌سازی پخش صدای بازیکنان</button>
+    <div id="voiceAudio" class="hidden"></div>
   </div>
+
+</section>
  </section>
  <p id="message" class="small"></p>
 </div>
