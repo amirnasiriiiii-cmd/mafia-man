@@ -833,13 +833,10 @@ async function getVoiceToken(userId, roomcode) {
   const { me } = await checkMembership(roomcode, userId);
 
   if (!isAlive(me)) {
-    throw new Error('بازیکن حذف‌شده اجازه صحبت ندارد.');
+    throw new Error('بازیکن حذف‌شده اجازه دسترسی صوتی ندارد.');
   }
 
-  if (room.currentSpeakerId !== userId) {
-    throw new Error('هنوز نوبت صحبت شما نیست.');
-  }
-
+  const isSpeaker = room.currentSpeakerId === userId;
   const voiceRoom = 'mafia-' + roomcode.replace(/[^a-zA-Z0-9_-]/g, '');
 
   const token = new AccessToken(
@@ -856,8 +853,10 @@ async function getVoiceToken(userId, roomcode) {
     roomJoin: true,
     room: voiceRoom,
     canSubscribe: true,
-    canPublish: true,
-    canPublishSources: [TrackSource.MICROPHONE]
+    canPublish: isSpeaker,
+    ...(isSpeaker
+      ? { canPublishSources: [TrackSource.MICROPHONE] }
+      : {})
   });
 
   return {
@@ -865,7 +864,8 @@ async function getVoiceToken(userId, roomcode) {
     url: livekitUrl,
     token: await token.toJwt(),
     room: voiceRoom,
-    identity: userId
+    identity: userId,
+    canPublish: isSpeaker
   };
 }
 
