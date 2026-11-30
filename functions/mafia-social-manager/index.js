@@ -3,7 +3,7 @@
 
 const { AsyncLocalStorage } = require('node:async_hooks');
 const { randomUUID } = require('node:crypto');
-
+const { AccessToken, TrackSource } = require('livekit-server-sdk');
 const requestContext = new AsyncLocalStorage();
 
 const CONFIG = {
