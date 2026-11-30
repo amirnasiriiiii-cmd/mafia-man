@@ -3,6 +3,257 @@
 <html lang="fa" dir="rtl">
 <head>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
+  let voiceRoomClient = null;
+let voiceConnecting = false;
+let voiceCanPublish = false;
+let voiceRoomCode = '';
+let pttHeld = false;
+let pttStarting = false;
+
+function voiceStatus(message) {
+  const el = $('voiceStatus');
+  if (el) el.textContent = message;
+}
+
+async function disconnectVoice() {
+  pttHeld = false;
+  pttStarting = false;
+
+  const button = $('pttButton');
+  if (button) {
+    button.disabled = true;
+    button.textContent = '🎙️ برای صحبت نگه دار';
+  }
+
+  const oldRoom = voiceRoomClient;
+  voiceRoomClient = null;
+  voiceCanPublish = false;
+  voiceRoomCode = '';
+
+  if (oldRoom) {
+    try {
+      await oldRoom.localParticipant.setMicrophoneEnabled(false);
+    } catch (e) {}
+
+    try {
+      await oldRoom.disconnect();
+    } catch (e) {}
+  }
+
+  const audio = $('voiceAudio');
+  if (audio) audio.innerHTML = '';
+}
+
+async function ensureVoiceConnection() {
+  if (!currentRoom ||
+      currentPhase !== 'discussion' ||
+      isPaused) {
+    if (voiceRoomClient) await disconnectVoice();
+
+    voiceStatus('صدا فقط در مرحله گفتگو فعال است.');
+    return;
+  }
+
+  if (!window.LivekitClient) {
+    voiceStatus('کتابخانه LiveKit بارگذاری نشده است.');
+    return;
+  }
+
+  const shouldPublish = currentSpeakerId === userId;
+
+  if (
+    voiceRoomClient &&
+    voiceRoomCode === currentRoom &&
+    voiceCanPublish === shouldPublish
+  ) {
+    updateVoiceButton();
+    return;
+  }
+
+  if (voiceConnecting) return;
+
+  voiceConnecting = true;
+
+  try {
+    await disconnectVoice();
+
+    voiceStatus('در حال اتصال به اتاق صوتی...');
+
+    const result = await callSocial('getVoiceToken');
+
+    if (!result.success || !result.url || !result.token) {
+      throw new Error('توکن صوتی دریافت نشد.');
+    }
+
+    if (!currentRoom || currentPhase !== 'discussion' || isPaused) {
+      throw new Error('مرحله گفتگو به پایان رسیده است.');
+    }
+
+    const room = new LivekitClient.Room({
+      adaptiveStream: true,
+      dynacast: true
+    });
+
+    room.on(
+      LivekitClient.RoomEvent.TrackSubscribed,
+      (track) => {
+        if (track.kind === LivekitClient.Track.Kind.Audio) {
+          const audio = track.attach();
+          audio.autoplay = true;
+          audio.playsInline = true;
+          $('voiceAudio').appendChild(audio);
+          audio.play().catch(() => {
+            voiceStatus('برای شنیدن صدا، دکمه فعال‌سازی پخش صدا را بزن.');
+          });
+        }
+      }
+    );
+
+    room.on(
+      LivekitClient.RoomEvent.TrackUnsubscribed,
+      (track) => {
+        track.detach().forEach(el => el.remove());
+      }
+    );
+
+    room.on(
+      LivekitClient.RoomEvent.Disconnected,
+      () => {
+        if (voiceRoomClient === room) {
+          voiceRoomClient = null;
+          voiceCanPublish = false;
+          updateVoiceButton();
+          voiceStatus('ارتباط صوتی قطع شد.');
+        }
+      }
+    );
+
+    await room.connect(result.url, result.token);
+
+    if (!currentRoom || currentPhase !== 'discussion' || isPaused) {
+      await room.disconnect();
+      return;
+    }
+
+    voiceRoomClient = room;
+    voiceRoomCode = currentRoom;
+    voiceCanPublish = result.canPublish === true;
+
+    await room.localParticipant.setMicrophoneEnabled(false);
+
+    voiceStatus(
+      voiceCanPublish
+        ? 'متصل شدی؛ برای صحبت دکمه میکروفون را نگه دار.'
+        : 'متصل شدی؛ در حال شنیدن صدای گوینده.'
+    );
+
+    updateVoiceButton();
+
+  } catch (e) {
+    console.error('LiveKit:', e);
+    voiceStatus('خطای اتصال صوتی: ' + e.message);
+  } finally {
+    voiceConnecting = false;
+  }
+}
+
+function updateVoiceButton() {
+  const button = $('pttButton');
+  if (!button) return;
+
+  const allowed =
+    !!voiceRoomClient &&
+    voiceCanPublish &&
+    currentSpeakerId === userId &&
+    currentPhase === 'discussion' &&
+    !isPaused;
+
+  button.disabled = !allowed;
+
+  if (!allowed) {
+    button.textContent = '🎙️ فقط گوینده فعلی می‌تواند صحبت کند';
+  } else if (pttHeld) {
+    button.textContent = '🔴 در حال ارسال صدا...';
+  } else {
+    button.textContent = '🎙️ برای صحبت نگه دار';
+  }
+}
+
+async function startPushToTalk(event) {
+  if (event) event.preventDefault();
+
+  if (
+    !voiceRoomClient ||
+    !voiceCanPublish ||
+    currentSpeakerId !== userId ||
+    currentPhase !== 'discussion' ||
+    isPaused ||
+    pttHeld ||
+    pttStarting
+  ) return;
+
+  pttHeld = true;
+  pttStarting = true;
+  updateVoiceButton();
+
+  try {
+    await voiceRoomClient.localParticipant.setMicrophoneEnabled(true);
+
+    if (!pttHeld) {
+      await voiceRoomClient.localParticipant.setMicrophoneEnabled(false);
+      return;
+    }
+
+    voiceStatus('میکروفون روشن است؛ صحبت کن.');
+
+  } catch (e) {
+    pttHeld = false;
+    voiceStatus('فعال‌سازی میکروفون ناموفق بود: ' + e.message);
+  } finally {
+    pttStarting = false;
+    updateVoiceButton();
+  }
+}
+
+async function stopPushToTalk(event) {
+  if (event) event.preventDefault();
+
+  if (!pttHeld) return;
+
+  pttHeld = false;
+  updateVoiceButton();
+
+  if (voiceRoomClient) {
+    try {
+      await voiceRoomClient.localParticipant.setMicrophoneEnabled(false);
+      voiceStatus('میکروفون خاموش شد.');
+    } catch (e) {
+      voiceStatus('قطع میکروفون ناموفق بود.');
+    }
+  }
+}
+
+$('pttButton').addEventListener('pointerdown', startPushToTalk);
+$('pttButton').addEventListener('pointerup', stopPushToTalk);
+$('pttButton').addEventListener('pointercancel', stopPushToTalk);
+$('pttButton').addEventListener('pointerleave', stopPushToTalk);
+$('pttButton').addEventListener('lostpointercapture', stopPushToTalk);
+$('pttButton').addEventListener('contextmenu', e => e.preventDefault());
+
+$('enableAudioButton').addEventListener('click', async () => {
+  try {
+    if (!voiceRoomClient) {
+      await ensureVoiceConnection();
+    }
+
+    if (voiceRoomClient) {
+      await voiceRoomClient.startAudio();
+      voiceStatus('پخش صدای بازیکنان فعال شد.');
+    }
+  } catch (e) {
+    voiceStatus('فعال‌سازی صدا ناموفق بود: ' + e.message);
+  }
+});
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0908">
