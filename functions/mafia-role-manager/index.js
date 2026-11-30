@@ -365,19 +365,53 @@ export default async ({ req, res, log, error }) => {
       );
     }
 
-    async function removePlayer(playerId) {
-      const player = players.find(p => p.UserId === playerId);
-      if (!player || player.isAlive === false) return false;
+    
+async function removePlayer(playerId) {
+  const player = players.find(p => p.UserId === playerId);
+  if (!player || player.isAlive === false) return false;
 
-      await update(C.players, player.$id, {
-        isAlive: false,
-        canVote: false
-      });
+  await update(C.players, player.$id, {
+    isAlive: false,
+    canVote: false
+  });
 
-      player.isAlive = false;
-      player.canVote = false;
-      return true;
+  player.isAlive = false;
+  player.canVote = false;
+
+  // اگر بازیکن حذف‌شده گوینده فعلی بود،
+  // نوبت به اولین بازیکن زنده بعدی منتقل شود.
+  if (room.currentSpeakerId === playerId) {
+    const oldIndex = players.findIndex(
+      p => p.UserId === playerId
+    );
+
+    const livingPlayers = players.filter(
+      p => p.isAlive !== false
+    );
+
+    let nextSpeaker = null;
+
+    for (let step = 1; step <= players.length; step++) {
+      const candidate = players[
+        (oldIndex + step) % players.length
+      ];
+
+      if (candidate && candidate.isAlive !== false) {
+        nextSpeaker = candidate;
+        break;
+      }
     }
+
+    await update(C.rooms, room.$id, {
+      currentSpeakerId: nextSpeaker?.UserId || ''
+    });
+
+    room.currentSpeakerId = nextSpeaker?.UserId || '';
+  }
+
+  return true;
+}
+
 
     // ------------------------------------------
     // GET GAME STATE
