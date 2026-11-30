@@ -10,6 +10,269 @@
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
 
 /* MAFIA MAN - SUPER ADMIN PANEL */
+
+/* ===== MAFIA MAN - LUXURY LOBBY V2 ===== */
+
+#lobbyWorkspace {
+  padding-bottom: 24px;
+}
+
+#lobbyWorkspace .workspace-top {
+  background:
+    radial-gradient(circle at 10% 50%, #8d642633, transparent 45%),
+    linear-gradient(120deg, #21190e, #090909);
+  border: 1px solid #bd9147;
+  border-radius: 16px;
+  padding: 14px;
+  box-shadow: 0 8px 25px #0009, inset 0 0 18px #d9a44112;
+}
+
+#lobbyWorkspace .workspace-title {
+  font-size: 19px;
+  color: #ffe0a0;
+  text-shadow: 0 0 12px #d69b3d55;
+}
+
+#lobbyWorkspace .luxury-panel {
+  border: 1px solid #765627;
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 100% 0%, #8a642322, transparent 48%),
+    linear-gradient(145deg, #20190f, #0b0b0d 75%);
+  box-shadow: 0 12px 30px #0009, inset 0 0 20px #d9a4410a;
+}
+
+#lobbyWorkspace .luxury-panel h3 {
+  color: #f4d494;
+  font-size: 18px;
+}
+
+#lobbyWorkspace .section-eyebrow {
+  color: #d5a653;
+  font-weight: bold;
+}
+
+/* پیش‌نمایش سناریوی انتخابی */
+.scenario-preview {
+  position: relative;
+  overflow: hidden;
+  height: 145px;
+  margin: 12px 0;
+  border: 1px solid #bd9147;
+  border-radius: 13px;
+  background: #090909;
+  box-shadow: 0 5px 20px #0009;
+}
+
+.scenario-preview img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  opacity: .78;
+}
+
+.scenario-preview:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #050505ed, transparent 75%);
+  pointer-events: none;
+}
+
+.scenario-preview-label {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 10px;
+  color: #ffe0a0;
+  font-size: 19px;
+  font-weight: bold;
+  text-shadow: 0 2px 8px #000;
+}
+
+/* فهرست اتاق‌ها */
+#publicRooms {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.room-card.luxury-room {
+  display: grid;
+  grid-template-columns: minmax(105px, 36%) 1fr;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  border: 1px solid #a77b35;
+  border-radius: 15px;
+  background:
+    radial-gradient(circle at 80% 0%, #986d2922, transparent 45%),
+    linear-gradient(120deg, #21170c, #090909 75%);
+  box-shadow: 0 8px 25px #000a, inset 0 0 14px #e2b65a0b;
+}
+
+.room-scenario-image {
+  position: relative;
+  min-height: 170px;
+  overflow: hidden;
+  background: #080808;
+}
+
+.room-scenario-image img {
+  width: 100%;
+  height: 100%;
+  min-height: 170px;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+
+.room-scenario-image:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #050505dd, transparent 75%);
+}
+
+.room-scenario-tag {
+  position: absolute;
+  z-index: 1;
+  right: 8px;
+  bottom: 9px;
+  left: 8px;
+  text-align: center;
+  color: #ffe0a0;
+  font-weight: bold;
+  font-size: 13px;
+  text-shadow: 0 2px 7px #000;
+  background: #080808a8;
+  border: 1px solid #bd914788;
+  border-radius: 9px;
+  padding: 6px 3px;
+}
+
+.room-card-content {
+  min-width: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+.room-host {
+  color: #ffdc91;
+  font-size: 17px;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.room-host-crown {
+  color: #f4c45f;
+  margin-left: 5px;
+  text-shadow: 0 0 10px #e8b84d88;
+}
+
+.room-code {
+  direction: ltr;
+  text-align: right;
+  color: #e8d8b8;
+  font-size: 12px;
+  letter-spacing: 1px;
+  overflow-wrap: anywhere;
+}
+
+.room-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #cdbb98;
+  font-size: 12px;
+}
+
+.room-detail-chip {
+  border: 1px solid #76582d;
+  background: #17120b;
+  color: #e9d3a5;
+  border-radius: 20px;
+  padding: 5px 8px;
+}
+
+.room-waiting {
+  color: #8ee49a;
+  font-size: 11px;
+}
+
+.room-enter-button {
+  width: 100%;
+  margin: 2px 0 0;
+  padding: 11px 7px;
+  border: 1px solid #ffe0a0;
+  border-radius: 10px;
+  background: linear-gradient(110deg, #f5d58d, #b67a25) !important;
+  color: #171006 !important;
+  box-shadow: 0 0 14px #c58b3433;
+  font-size: 13px;
+}
+
+.room-empty {
+  text-align: center;
+  padding: 25px 12px;
+  border: 1px dashed #89652e;
+  border-radius: 13px;
+  color: #d9c49b;
+  background: #100d09;
+  line-height: 2;
+}
+
+/* موبایل */
+@media(max-width:430px) {
+  .room-card.luxury-room {
+    grid-template-columns: 112px minmax(0, 1fr);
+  }
+
+  .room-scenario-image,
+  .room-scenario-image img {
+    min-height: 185px;
+  }
+
+  .room-card-content {
+    padding: 9px;
+    gap: 7px;
+  }
+
+  .room-host {
+    font-size: 15px;
+  }
+
+  .room-details {
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .room-detail-chip {
+    padding: 4px 6px;
+  }
+
+  .room-enter-button {
+    font-size: 12px;
+    padding: 10px 4px;
+  }
+}
+
+@media(max-width:340px) {
+  .room-card.luxury-room {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .room-scenario-tag {
+    font-size: 11px;
+  }
+}
+
 <style>
 
 /* MAFIA MAN - LUXURY LOBBY */
@@ -656,6 +919,15 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
         <option value="negotiation">مذاکره</option>
       </select>
 
+<div class="scenario-preview">
+  <img id="scenarioPreviewImage"
+       src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900"
+       alt="تصویر سناریوی کلاسیک">
+  <div id="scenarioPreviewLabel" class="scenario-preview-label">
+    ♛ سناریوی کلاسیک
+  </div>
+</div>
+
       <div id="scenarioInfo" class="action-note">
         سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.
       </div>
@@ -814,7 +1086,55 @@ function phaseLabel(p){
  finished:'پایان بازی',closed:'اتاق بسته شده'})[p]||p;
 }
 function roleLabel(r){return ROLE_NAMES[r]||r||'نامشخص'}
+
+const SCENARIO_INFO = {
+  classic: {
+    label: 'کلاسیک',
+    english: 'CLASSIC',
+    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900',
+    alt: 'فضای شهری شبانه برای سناریوی کلاسیک',
+    icon: '♛'
+  },
+  commando: {
+    label: 'تکاور',
+    english: 'COMMANDO',
+    image: 'https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?w=900',
+    alt: 'تصویر عملیاتی برای سناریوی تکاور',
+    icon: '✦'
+  },
+  negotiation: {
+    label: 'مذاکره',
+    english: 'NEGOTIATION',
+    image: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=900',
+    alt: 'جلسه گروهی برای سناریوی مذاکره',
+    icon: '♜'
+  }
+};
+
 function scenarioHint(){
+  const value = $('scenario').value;
+  const info = SCENARIO_INFO[value] || SCENARIO_INFO.classic;
+
+  $('scenarioInfo').textContent =
+    value === 'negotiation'
+      ? 'سناریوی مذاکره: پدرخوانده، مافیا، مذاکره‌کننده، دکتر، کارآگاه، تک‌تیرانداز، خبرنگار، زره‌پوش و شهروند.'
+      : value === 'commando'
+      ? 'سناریوی تکاور: پدرخوانده، ناتو، گروگان‌گیر، تکاور، کارآگاه، دکتر، نگهبان، تفنگدار و شهروند.'
+      : 'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
+
+  const image = $('scenarioPreviewImage');
+  const label = $('scenarioPreviewLabel');
+
+  if(image){
+    image.src = info.image;
+    image.alt = info.alt;
+  }
+
+  if(label){
+    label.textContent = info.icon + ' سناریوی ' + info.label;
+  }
+}
+
  const v=$('scenario').value;
  $('scenarioInfo').textContent=v==='negotiation'
   ?'سناریوی مذاکره: پدرخوانده، مافیا، مذاکره‌کننده، دکتر، کارآگاه، تک‌تیرانداز، خبرنگار، زره‌پوش و شهروند.'
@@ -1030,43 +1350,177 @@ async function enterRoom(code){
  }catch(e){say('ورود به اتاق ناموفق بود: '+e.message)}
 }
 
+
 async function loadPublicRooms(){
- try{
-  requireSdk();
-  const r=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('status','waiting'),Appwrite.Query.limit(50)]
-  });
-  $('publicRooms').innerHTML='';
+  const container = $('publicRooms');
+  if(!container) return;
 
-  const mode=window.mafiaLobbyMode||'friendly';
-  const filteredRooms=(r.rows||[]).filter(room=>{
-   const code=(room.roomcode||'').toUpperCase();
-   return mode==='professional'
-    ?code.startsWith('P-')
-    :(code.startsWith('F-')||(!code.startsWith('P-')&&!code.startsWith('F-')));
-  });
+  try{
+    requireSdk();
 
-  if(!filteredRooms.length){
-   $('publicRooms').textContent='در این لابی هنوز اتاقی وجود ندارد.';
-   return;
+    container.textContent = 'در حال دریافت اتاق‌های خانواده...';
+
+    const result = await db.listRows({
+      databaseId: CFG.database,
+      tableId: CFG.rooms,
+      queries: [
+        Appwrite.Query.equal('status','waiting'),
+        Appwrite.Query.limit(50)
+      ]
+    });
+
+    const mode = window.mafiaLobbyMode || 'friendly';
+
+    const rooms = (result.rows || []).filter(room => {
+      const code = (room.roomcode || '').toUpperCase();
+
+      return mode === 'professional'
+        ? code.startsWith('P-')
+        : (
+            code.startsWith('F-') ||
+            (!code.startsWith('P-') && !code.startsWith('F-'))
+          );
+    });
+
+    container.replaceChildren();
+
+    if(!rooms.length){
+      const empty = document.createElement('div');
+      empty.className = 'room-empty';
+      empty.textContent = '♛ هنوز اتاقی در این لابی ساخته نشده است. اولین اتاق را تو بساز!';
+      container.append(empty);
+      return;
+    }
+
+    // برای هر اتاق، نام سازنده و تعداد بازیکنان را از جدول بازیکنان می‌خوانیم.
+    const roomData = await Promise.all(
+      rooms.slice(0,20).map(async room => {
+        try{
+          const playersResult = await db.listRows({
+            databaseId: CFG.database,
+            tableId: CFG.players,
+            queries: [
+              Appwrite.Query.equal('roomcode', room.roomcode),
+              Appwrite.Query.limit(100)
+            ]
+          });
+
+          const players = playersResult.rows || [];
+          const host = players.find(p => p.UserId === room.hostId);
+
+          return {
+            room,
+            hostName: host?.PlayerName || 'نام سازنده در دسترس نیست',
+            playerCount: players.length
+          };
+        }catch(error){
+          console.warn('Room player lookup:', room.roomcode, error);
+          return {
+            room,
+            hostName: 'نام سازنده در دسترس نیست',
+            playerCount: 0
+          };
+        }
+      })
+    );
+
+    const scenarioLabels = {
+      classic: 'کلاسیک',
+      commando: 'تکاور',
+      negotiation: 'مذاکره'
+    };
+
+    for(const item of roomData){
+      const room = item.room;
+      const scenario = SCENARIO_INFO[room.scenario] || SCENARIO_INFO.classic;
+      const maxPlayers = Number(room.maxplayers || 0);
+
+      const card = document.createElement('article');
+      card.className = 'room-card luxury-room';
+
+      // تصویر اختصاصی سناریو
+      const imageArea = document.createElement('div');
+      imageArea.className = 'room-scenario-image';
+
+      const image = document.createElement('img');
+      image.src = scenario.image;
+      image.alt = scenario.alt;
+      image.loading = 'lazy';
+
+      image.onerror = () => {
+        image.style.display = 'none';
+        imageArea.style.background =
+          'linear-gradient(145deg,#49351e,#080808)';
+      };
+
+      const scenarioTag = document.createElement('div');
+      scenarioTag.className = 'room-scenario-tag';
+      scenarioTag.textContent = scenario.icon + ' ' + scenario.label;
+
+      imageArea.append(image, scenarioTag);
+
+      // اطلاعات اتاق
+      const content = document.createElement('div');
+      content.className = 'room-card-content';
+
+      const hostName = document.createElement('div');
+      hostName.className = 'room-host';
+
+      const crown = document.createElement('span');
+      crown.className = 'room-host-crown';
+      crown.textContent = '♛';
+
+      const hostText = document.createElement('span');
+      hostText.textContent = item.hostName;
+
+      hostName.append(crown, hostText);
+
+      const status = document.createElement('div');
+      status.className = 'room-waiting';
+      status.textContent = '● در انتظار بازیکن';
+
+      const details = document.createElement('div');
+      details.className = 'room-details';
+
+      const playerChip = document.createElement('span');
+      playerChip.className = 'room-detail-chip';
+      playerChip.textContent =
+        '♟ ' + item.playerCount + ' / ' + maxPlayers + ' نفر';
+
+      const scenarioChip = document.createElement('span');
+      scenarioChip.className = 'room-detail-chip';
+      scenarioChip.textContent = 'سناریو: ' + scenario.label;
+
+      details.append(playerChip, scenarioChip);
+
+      const code = document.createElement('div');
+      code.className = 'room-code';
+      code.textContent = 'کد اتاق: ' + room.roomcode;
+
+      const enterButton = document.createElement('button');
+      enterButton.className = 'room-enter-button';
+      enterButton.textContent = 'ورود به اتاق  ←';
+      enterButton.onclick = () => enterRoom(room.roomcode);
+
+      content.append(
+        hostName,
+        status,
+        details,
+        code,
+        enterButton
+      );
+
+      card.append(imageArea, content);
+      container.append(card);
+    }
+
+  }catch(error){
+    console.error('Public rooms error:', error);
+    container.textContent =
+      'خطا در دریافت اتاق‌ها: ' + error.message;
   }
-
-  for(const room of filteredRooms){
-   const d=document.createElement('div');d.className='room-card';
-   const h=document.createElement('h4');h.textContent='اتاق '+room.roomcode;
-   const p=document.createElement('p');p.className='small';
-   p.textContent='ظرفیت: '+room.maxplayers+' نفر | سناریو: '+(room.scenario||'classic');
-   const b=document.createElement('button');
-   b.className='wide';b.textContent='ورود به اتاق';
-   b.onclick=()=>enterRoom(room.roomcode);
-   d.append(h,p,b);
-   $('publicRooms').append(d);
-  }
- }catch(e){
-  $('publicRooms').textContent='خطا در دریافت اتاق‌ها: '+e.message;
- }
 }
+
 
 /* بازیکنان و آمادگی */
 async function refreshPlayers(){
