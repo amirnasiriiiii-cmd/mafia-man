@@ -1893,6 +1893,15 @@ function requireSdk(){
  if(!account||!db||!functions)throw new Error('اتصال Appwrite برقرار نیست.');
 }
 function say(m){$('message').textContent=m||''}
+function authSay(m){
+ const el=$('authMessage');
+ if(!el)return;
+ el.textContent=m||'';
+ el.setAttribute('role','alert');
+ el.setAttribute('aria-live','polite');
+ el.style.display=m?'block':'none';
+ el.style.color=m?'#f0c878':'';
+}
 async function guestLogin(){
  const button=$('guestMode')?.querySelector('button');
 
