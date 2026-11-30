@@ -1168,8 +1168,12 @@ if (!roomcode && !adminActions.includes(action)) {
           );
           break;
 
+        
         case 'listSpeakRequests':
-                case 'skipSpeakRequests':
+          result = await listSpeakRequests(userId, roomcode);
+          break;
+
+        case 'skipSpeakRequests':
           result = await skipSpeakRequests(userId, roomcode);
           break;
 
@@ -1184,8 +1188,7 @@ if (!roomcode && !adminActions.includes(action)) {
         case 'listSpeechReactions':
           result = await listSpeechReactions(userId, roomcode);
           break;
-          result = await listSpeakRequests(userId, roomcode);
-          break;
+
 
         case 'submitVote':
           result = await submitVote(
