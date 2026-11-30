@@ -8,6 +8,193 @@
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
 <style>
+
+/* ===== MAFIA MAN LUXURY MAIN MENU ===== */
+body{
+ padding:0;
+ background:radial-gradient(ellipse at 50% 5%,#53371d,#17100b 40%,#050505 85%);
+ color:#f8e8c2;
+}
+main{max-width:760px;margin:auto;padding:10px}
+#mainMenu{
+ min-height:calc(100vh - 20px);
+ position:relative;
+ overflow:hidden;
+ border:1px solid #98702e;
+ border-radius:22px;
+ padding:14px;
+ background:
+ radial-gradient(ellipse at 50% 18%,#68451f 0,#25190f 38%,#080808 78%);
+ box-shadow:0 0 35px #c18b2b33;
+}
+#mainMenu:before{
+ content:"";
+ position:absolute;
+ inset:0;
+ pointer-events:none;
+ background:linear-gradient(180deg,#0002,#0008 48%,#000e);
+}
+.menu-top,.menu-hero,.menu-columns,.menu-bottom,.menu-side,.menu-modal{
+ position:relative;
+ z-index:1;
+}
+.menu-top{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+}
+.menu-profile{
+ display:flex;
+ align-items:center;
+ gap:10px;
+ padding:8px 14px;
+ border:1px solid #9b722d;
+ border-radius:40px;
+ background:#090909dd;
+ color:#f4d58d;
+}
+.menu-avatar{
+ width:44px;
+ height:44px;
+ border-radius:50%;
+ display:grid;
+ place-items:center;
+ background:linear-gradient(145deg,#e4bd6c,#51330e);
+ color:#120d05;
+ font-size:25px;
+}
+.menu-icons{display:flex;gap:8px}
+.menu-icons button{
+ width:45px;
+ height:45px;
+ padding:0;
+ border:1px solid #9d772e;
+ border-radius:50%;
+ background:#090909;
+ color:#f4d58d;
+ font-size:20px;
+}
+.menu-hero{
+ text-align:center;
+ padding:clamp(35px,8vh,75px) 4px 20px;
+}
+.menu-crown{
+ font-size:55px;
+ color:#e8bd60;
+ text-shadow:0 0 22px #e5aa38;
+}
+.menu-title{
+ direction:ltr;
+ font-family:Georgia,serif;
+ font-size:clamp(40px,10vw,76px);
+ font-weight:900;
+ letter-spacing:2px;
+ line-height:1.1;
+ color:#f3d48a;
+ text-shadow:0 3px 0 #694314,0 0 25px #d99a2c88;
+}
+.menu-subtitle{
+ direction:ltr;
+ letter-spacing:3px;
+ color:#d9b66d;
+ font-size:12px;
+ margin:10px 0 24px;
+}
+.menu-start{
+ width:min(92%,430px);
+ min-height:76px;
+ border:2px solid #ffe2a0;
+ border-radius:18px;
+ font-size:25px;
+ box-shadow:0 0 24px #d99a2c55,inset 0 1px #fff8;
+}
+.menu-side{
+ display:flex;
+ justify-content:space-between;
+ align-items:stretch;
+ gap:10px;
+ margin:12px 0;
+}
+.menu-seal{
+ border:1px solid #8c6729;
+ border-radius:14px;
+ padding:12px 8px;
+ text-align:center;
+ color:#d9b76d;
+ background:#080808dd;
+ min-width:115px;
+ font-size:12px;
+ line-height:2;
+}
+.menu-promo{
+ flex:1;
+ border:1px solid #8c6729;
+ border-radius:14px;
+ padding:12px;
+ text-align:center;
+ background:linear-gradient(120deg,#181108,#050505);
+ color:#f3d48a;
+}
+.menu-columns{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ max-width:540px;
+ margin:12px auto;
+}
+.menu-tile{
+ background:linear-gradient(145deg,#211a10,#090909);
+ color:#f1d28a;
+ border:1px solid #8b682b;
+ border-radius:15px;
+ min-height:65px;
+ font-size:14px;
+ box-shadow:inset 0 0 16px #b47d2518;
+}
+.menu-tile span{
+ font-size:20px;
+ margin-left:8px;
+}
+.menu-bottom{
+ display:grid;
+ grid-template-columns:repeat(5,1fr);
+ gap:4px;
+ margin-top:18px;
+ border:1px solid #8b682b;
+ border-radius:15px;
+ padding:8px 4px;
+ background:#050505e8;
+}
+.menu-bottom button{
+ background:transparent;
+ color:#e9c879;
+ padding:8px 2px;
+ font-size:11px;
+ line-height:1.8;
+}
+.menu-bottom b{
+ display:block;
+ font-size:22px;
+}
+.menu-modal{
+ margin:12px 0;
+ padding:18px;
+ border:1px solid #94702f;
+ border-radius:16px;
+ background:#100e0b;
+}
+.menu-back{margin:4px 0 12px}
+@media(max-width:430px){
+ main{padding:6px}
+ #mainMenu{border-radius:17px;padding:10px}
+ .menu-hero{padding-top:38px}
+ .menu-title{letter-spacing:1px}
+ .menu-tile{font-size:13px}
+ .menu-bottom button{font-size:10px}
+}
+
 :root{--gold:#e8c477;--bg:#0b0908;--panel:#191713;--line:#765b2e}
 *{box-sizing:border-box}
 body{margin:0;padding:12px;background:radial-gradient(ellipse at top,#49351e,#171419 42%,#08080b 85%);background-attachment:fixed;color:#f8f0df;font-family:Tahoma,Arial,sans-serif}
