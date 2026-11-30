@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
-  databaseId: '6b07af6f000798319ab0'
+  databaseId: '6b07af6f000798319ab0',
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
   rolesTable: '6b07b38700091cb0fcbe',
