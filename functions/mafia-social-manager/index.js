@@ -784,6 +784,154 @@ async function getVoiceToken(userId, roomcode) {
 // اجرای عملیات
 // ------------------------------------------
 
+// ------------------------------------------
+// MAFIA MAN - ADMIN PANEL FUNCTIONS
+// ------------------------------------------
+
+const ADMIN_SYSTEM_ROOM = 'MAFIA_MAN_SYSTEM';
+const ADMIN_MODERATOR_MARKER = 'OFFICIAL_MODERATOR';
+
+function getOwnerId() {
+  return String(process.env.OWNER_USER_ID || '').trim();
+}
+
+function requireOwner(userId) {
+  const ownerId = getOwnerId();
+
+  if (!ownerId) {
+    throw new Error('شناسه مدیر اصلی در تنظیمات تابع ثبت نشده است.');
+  }
+
+  if (userId !== ownerId) {
+    throw new Error('فقط مدیر اصلی اجازه انجام این عملیات را دارد.');
+  }
+}
+
+async function getOfficialModerators() {
+  const rows = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', ADMIN_SYSTEM_ROOM),
+    equalQuery('title', ADMIN_MODERATOR_MARKER),
+    equalQuery('status', 'active')
+  ]);
+
+  return rows.map(row => ({
+    id: row.$id,
+    userId: row.targetId,
+    name: row.description || row.targetId,
+    createdAt: row.$createdAt
+  }));
+}
+
+async function adminDashboard(userId) {
+  const ownerId = getOwnerId();
+
+  if (!ownerId) {
+    throw new Error('تنظیم OWNER_USER_ID در محیط تابع انجام نشده است.');
+  }
+
+  const moderators = await getOfficialModerators();
+  const isOwner = userId === ownerId;
+  const isModerator = moderators.some(item => item.userId === userId);
+
+  if (!isOwner && !isModerator) {
+    throw new Error('شما اجازه ورود به پنل مدیریت را ندارید.');
+  }
+
+  const [rooms, players] = await Promise.all([
+    listRows(CONFIG.roomsTable),
+    listRows(CONFIG.playersTable)
+  ]);
+
+  const professionalRooms = rooms.filter(room =>
+    room.lobbyType === 'professional' ||
+    room.roomType === 'professional' ||
+    room.mode === 'professional'
+  );
+
+  return {
+    success: true,
+    authorized: true,
+    isOwner,
+    isModerator,
+    moderators: isOwner ? moderators : [],
+    stats: {
+      moderatorCount: moderators.length,
+      professionalRooms: professionalRooms.length,
+      playerCount: players.length,
+      totalRooms: rooms.length
+    }
+  };
+}
+
+async function adminGrantModerator(userId, targetUserId) {
+  requireOwner(userId);
+
+  const target = clean(targetUserId, 100);
+
+  if (!target) {
+    throw new Error('شناسه کاربر وارد نشده است.');
+  }
+
+  if (target === getOwnerId()) {
+    throw new Error('مدیر اصلی از قبل دسترسی کامل دارد.');
+  }
+
+  const moderators = await getOfficialModerators();
+
+  if (moderators.some(item => item.userId === target)) {
+    throw new Error('این کاربر از قبل گرداننده رسمی است.');
+  }
+
+  await createRow(CONFIG.challengesTable, {
+    roomcode: ADMIN_SYSTEM_ROOM,
+    senderId: userId,
+    targetId: target,
+    title: ADMIN_MODERATOR_MARKER,
+    description: target,
+    status: 'active'
+  });
+
+  return {
+    success: true,
+    message: 'دسترسی گرداننده رسمی با موفقیت ثبت شد.'
+  };
+}
+
+async function adminRevokeModerator(userId, targetUserId) {
+  requireOwner(userId);
+
+  const target = clean(targetUserId, 100);
+
+  if (!target) {
+    throw new Error('شناسه کاربر وارد نشده است.');
+  }
+
+  const moderators = await listRows(CONFIG.challengesTable, [
+    equalQuery('roomcode', ADMIN_SYSTEM_ROOM),
+    equalQuery('title', ADMIN_MODERATOR_MARKER),
+    equalQuery('status', 'active')
+  ]);
+
+  const matches = moderators.filter(item =>
+    item.targetId === target
+  );
+
+  if (!matches.length) {
+    throw new Error('گرداننده رسمی موردنظر پیدا نشد.');
+  }
+
+  for (const item of matches) {
+    await updateRow(CONFIG.challengesTable, item.$id, {
+      status: 'revoked'
+    });
+  }
+
+  return {
+    success: true,
+    message: 'دسترسی گرداننده رسمی لغو شد.'
+  };
+}
+
 module.exports = async (context) => {
   const headers = context.req.headers || {};
 
