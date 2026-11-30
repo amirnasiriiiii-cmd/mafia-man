@@ -2665,54 +2665,82 @@ function renderActions(){
  }
 }
 
-function renderNightControls(area,targets){
- if(!myRole){
-  addNote(area,'در حال دریافت نقش شما...');
-  return;
+function renderActions(){
+ const area=$('actionArea');
+ if(!area)return;
+ area.innerHTML='';
+
+ const alive=roomPlayers.filter(p=>p.isAlive!==false);
+ const targets=alive.filter(p=>p.UserId!==userId);
+
+ if(currentPhase==='discussion'){
+  const speaker=roomPlayers.find(p=>p.UserId===currentSpeakerId);
+
+  addNote(
+   area,
+   'گوینده فعلی: '+(speaker?.PlayerName||'تعیین نشده')
+  );
+
+  if(!speaker){
+   addNote(area,'هنوز گوینده‌ای برای این نوبت مشخص نشده است.');
+  }else if(currentSpeakerId===userId){
+   addNote(area,'شما گوینده فعلی هستید؛ درخواست‌های صحبت را بررسی کنید.');
+  }else{
+   area.append(
+    createPlayerSelect(
+     'speakTarget',
+     [speaker],
+     'درخواست نوبت از گوینده فعلی'
+    )
+   );
+   addActionButton(
+    area,
+    'ارسال درخواست صحبت',
+    requestSpeakFromUI
+   );
+  }
+
+  const list=document.createElement('div');
+  list.id='speakRequestsList';
+  list.className='small';
+  area.append(list);
+
+  loadSpeakRequests();
+
+ }else if(currentPhase==='night'){
+  renderNightControls(area,targets);
+
+ }else if(currentPhase==='voting'){
+  area.append(createPlayerSelect('actionTarget',targets,'بازیکن موردنظر برای رأی'));
+  addActionButton(area,'ثبت رأی خروج',submitVote);
+  const list=document.createElement('div');
+  list.id='phaseVotesList';
+  list.className='small';
+  area.append(list);
+  loadPhaseVotes();
+
+ }else if(currentPhase==='defense'){
+  const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
+  addNote(area,(p?.PlayerName||'بازیکن انتخاب‌شده')+'؛ زمان دفاعیه یک دقیقه‌ای.');
+
+ }else if(currentPhase==='finalVoting'){
+  const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
+  addNote(area,'رأی خروج نهایی برای: '+(p?.PlayerName||'بازیکن انتخاب‌شده'));
+  addActionButton(area,'ثبت رأی خروج نهایی',submitFinalVote);
+  const list=document.createElement('div');
+  list.id='phaseVotesList';
+  list.className='small';
+  area.append(list);
+  loadPhaseVotes();
+
+ }else if(currentPhase==='finished'){
+  area.textContent='بازی به پایان رسیده است.';
+ }else{
+  area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
  }
-
- const targetSelect=createPlayerSelect('actionTarget',targets,'هدف عملیات شب را انتخاب کن');
- area.append(targetSelect);
-
- const team=['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'];
- if(team.includes(myRole)){
-  addNote(area,'نقش شما عضو گروه مافیاست. هدف باید از بازیکنان زنده خارج از گروه شما باشد.');
- }
-
- if(myRole==='negotiator'){
-  addNote(area,'برای جذب، پس از حذف هم‌تیمی مافیا، گزینه جذب را انتخاب کن.');
-  const a=document.createElement('select');
-  a.id='specialAbility';
-  a.innerHTML='<option value="kill">اقدام عادی شب</option><option value="recruit">جذب بازیکن</option>';
-  area.append(a);
-
- }else if(myRole==='nato'){
-  const a=document.createElement('select');
-  a.id='guessRole';
-  a.innerHTML='<option value="">نقشی را برای حدس انتخاب کن</option>'+
-   ['godfather','mafia','doctor','detective','commando','sniper','journalist','armored','negotiator','hostage_taker','gunner','guard'].map(x=>'<option value="'+x+'">'+roleLabel(x)+'</option>').join('');
-  area.append(a);
-  addNote(area,'حدس نقش فقط در صورتی معتبر است که موتور بازی این توانایی را برای شما فعال کرده باشد.');
-
- }else if(myRole==='journalist'){
-  addNote(area,'هدف را انتخاب کن تا توانایی بررسی وضعیت او به تابع بازی ارسال شود.');
- }else if(myRole==='sniper'){
-  addNote(area,'شلیک تک‌تیرانداز ممکن است محدودیت تعداد استفاده داشته باشد.');
- }else if(myRole==='hostage_taker'){
-  addNote(area,'هدف گروگان‌گیری را انتخاب کن. محدودیت تکرار هدف باید توسط تابع بررسی شود.');
- }else if(myRole==='gunner'){
-  addNote(area,'هدف دریافت‌کننده توانایی تفنگ را انتخاب کن.');
- }else if(myRole==='commando'){
-  addNote(area,'توانایی واکنش تکاور در زمان حمله توسط موتور بازی تعیین می‌شود.');
- }else if(myRole==='doctor'||myRole==='guard'){
-  addNote(area,'هدف محافظت را انتخاب کن.');
- }else if(myRole==='detective'){
-  addNote(area,'هدف استعلام را انتخاب کن.');
- }
-
- addActionButton(area,'ثبت اقدام شب',nightAction);
 }
-/* درخواست صحبت */
+
+* درخواست صحبت */
 async function requestSpeakFromUI(){
  try{
   const targetId=$('speakTarget')?.value;
