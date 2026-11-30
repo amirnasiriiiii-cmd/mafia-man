@@ -1798,18 +1798,76 @@ async function ensureVoiceConnection(){
 
   voiceStatus('در حال اتصال به اتاق صوتی...');
 
-  const result=await callSocial('getVoiceToken');
 
-  if(
-   !result||
-   !result.success||
-   !result.url||
-   !result.token
-  ){
-   throw new Error(
-    result?.message||'توکن صوتی دریافت نشد.'
-   );
+async function getVoiceToken(userId, roomcode) {
+  const livekitUrl = process.env.LIVEKIT_URL;
+  const livekitKey = process.env.LIVEKIT_API_KEY;
+  const livekitSecret = process.env.LIVEKIT_API_SECRET;
+
+  if (!livekitUrl || !livekitKey || !livekitSecret) {
+    throw new Error('تنظیمات LiveKit کامل نیست.');
   }
+
+  const room = await getRoom(roomcode);
+
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
+
+  const phase = String(room.currentphase || '').toLowerCase();
+
+  const inLobby = phase === 'lobby' && room.status === 'waiting';
+  const inDiscussion = phase === 'discussion' && room.status === 'active';
+
+  if (!inLobby && !inDiscussion) {
+    throw new Error('ارتباط صوتی فقط در لابی و مرحله بحث فعال است.');
+  }
+
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف است.');
+  }
+
+  const { me } = await checkMembership(roomcode, userId);
+
+  if (!isAlive(me)) {
+    throw new Error('بازیکن حذف‌شده اجازه دسترسی صوتی ندارد.');
+  }
+
+  const canPublish = inLobby || room.currentSpeakerId === userId;
+
+  const voiceRoom = 'mafia-' + roomcode.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  const token = new AccessToken(
+    livekitKey,
+    livekitSecret,
+    {
+      identity: userId,
+      name: clean(me.PlayerName || 'بازیکن', 80),
+      ttl: '5m'
+    }
+  );
+
+  token.addGrant({
+    roomJoin: true,
+    room: voiceRoom,
+    canSubscribe: true,
+    canPublish,
+    ...(canPublish
+      ? { canPublishSources: [TrackSource.MICROPHONE] }
+      : {})
+  });
+
+  return {
+    success: true,
+    url: livekitUrl,
+    token: await token.toJwt(),
+    room: voiceRoom,
+    identity: userId,
+    canPublish,
+    voiceMode: inLobby ? 'lobby' : 'discussion'
+  };
+}
+
 
   if(
    myGeneration!==voiceGeneration||
