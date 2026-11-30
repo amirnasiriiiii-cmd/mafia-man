@@ -525,8 +525,6 @@ async function canDoctorSelfSave() {
 ]) {
   await removeVotes(phase);
 }
-        await removeVotes(phase);
-      }
 
       await updateRow(CONFIG.roomsTable, room.$id, {
         status: 'active',
@@ -787,15 +785,7 @@ if (
           phase: 'night',
           voteType: 'detective_check'
         });
-if (voteType === 'doctor_save' && targetId === userId) {
-  await createRow(CONFIG.votesTable, {
-    roomcode,
-    voterId: userId,
-    targetId: userId,
-    phase: 'doctorHistory',
-    voteType: 'doctor_self_save'
-  });
-}
+
         return json(res, {
           success: true,
           targetUserId: targetId,
@@ -821,7 +811,15 @@ if (voteType === 'doctor_save' && targetId === userId) {
         phase: 'night',
         voteType
       });
-
+if (voteType === 'doctor_save' && targetId === userId) {
+  await createRow(CONFIG.votesTable, {
+    roomcode,
+    voterId: userId,
+    targetId: userId,
+    phase: 'doctorHistory',
+    voteType: 'doctor_self_save'
+  });
+}
       return json(res, {
         success: true,
         message: voteType === 'night_kill'
