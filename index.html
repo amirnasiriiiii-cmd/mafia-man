@@ -2090,6 +2090,7 @@ async function getVoiceToken(userId, roomcode) {
  }
 }
 
+
 function updateVoiceButton(){
  const button=$('pttButton');
  if(!button)return;
@@ -2097,20 +2098,26 @@ function updateVoiceButton(){
  const allowed=
   !!voiceRoomClient&&
   voiceCanPublish&&
-  currentSpeakerId===userId&&
-  currentPhase==='discussion'&&
+  (
+   currentPhase==='lobby'||
+   (
+    currentPhase==='discussion'&&
+    currentSpeakerId===userId
+   )
+  )&&
   !isPaused;
 
  button.disabled=!allowed;
 
  if(!allowed){
-  button.textContent='🎙️ فقط گوینده فعلی می‌تواند صحبت کند';
+  button.textContent='🎙️ میکروفون در دسترس نیست';
  }else if(pttHeld){
   button.textContent='🔴 در حال ارسال صدا...';
  }else{
   button.textContent='🎙️ برای صحبت نگه دار';
  }
 }
+
 
 async function startPushToTalk(event){
  if(event)event.preventDefault();
