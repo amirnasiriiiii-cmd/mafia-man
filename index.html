@@ -2796,16 +2796,7 @@ async function respondSpeakFromUI(id,decision){
  }catch(e){say(e.message)}
 }
 
-async function setSpeakerFromUI(){
- try{
-  const targetId=$('speakerTarget')?.value;
-  if(!targetId)throw new Error('بازیکن را انتخاب کن.');
-  const r=await callSocial('setSpeaker',{targetId});
-  currentSpeakerId=r.currentSpeakerId||targetId;
-  say(r.message||'گوینده تعیین شد.');
-  await refreshGameState();
- }catch(e){say(e.message)}
-}
+
 
 /* رأی‌گیری */
 async function loadPhaseVotes(){
