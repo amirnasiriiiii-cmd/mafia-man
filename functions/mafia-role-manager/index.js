@@ -239,7 +239,30 @@ export default async ({ req, res, log, error }) => {
       if (phase === 'defense') return 60;
       return 60;
     }
+async function canDoctorSelfSave() {
+  const history = await getVotes('doctorHistory');
 
+  const selfSaves = history
+    .filter(v => v.voteType === 'doctor_self_save')
+    .sort((a, b) =>
+      Date.parse(b.$createdAt || 0) -
+      Date.parse(a.$createdAt || 0)
+    );
+
+  if (!selfSaves.length) return true;
+
+  const lastSaveTime = Date.parse(selfSaves[0].$createdAt || '');
+
+  if (!Number.isFinite(lastSaveTime)) return false;
+
+  const completedNightsAfterSave = history.filter(v =>
+    v.voteType === 'night_complete' &&
+    Number.isFinite(Date.parse(v.$createdAt || '')) &&
+    Date.parse(v.$createdAt) > lastSaveTime
+  ).length;
+
+  return completedNightsAfterSave >= 2;
+}
     async function setPhase(room, phase) {
       return updateRow(CONFIG.roomsTable, room.$id, {
         currentphase: phase,
@@ -684,12 +707,33 @@ export default async ({ req, res, log, error }) => {
 
       const targetId = String(body.targetUserId || '').trim();
 
-      if (!targetId || targetId === userId) {
-        return json(res, {
-          success: false,
-          message: 'هدف انتخاب‌شده معتبر نیست.'
-        }, 400);
-      }
+   if (!targetId) {
+  return json(res, {
+    success: false,
+    message: 'هدف انتخاب‌شده معتبر نیست.'
+  }, 400);
+}
+
+if (
+  targetId === userId &&
+  String(myRole.role).toLowerCase() !== 'doctor'
+) {
+  return json(res, {
+    success: false,
+    message: 'فقط دکتر می‌تواند خودش را نجات دهد.'
+  }, 400);
+}
+
+if (
+  targetId === userId &&
+  String(myRole.role).toLowerCase() === 'doctor' &&
+  !(await canDoctorSelfSave())
+) {
+  return json(res, {
+    success: false,
+    message: 'دکتر فقط یک شب در میان می‌تواند خودش را نجات دهد.'
+  }, 400);
+}
 
       const target = players.find(p => p.UserId === targetId);
 
@@ -769,7 +813,15 @@ export default async ({ req, res, log, error }) => {
           : 'انتخاب پزشک ثبت شد.'
       });
     }
-
+if (voteType === 'doctor_save' && targetId === userId) {
+  await createRow(CONFIG.votesTable, {
+    roomcode,
+    voterId: userId,
+    targetId: userId,
+    phase: 'doctorHistory',
+    voteType: 'doctor_self_save'
+  });
+}
     if (action === 'advancePhase') {
       if (!isModerator(room, players)) {
         return json(res, {
@@ -839,7 +891,13 @@ export default async ({ req, res, log, error }) => {
             });
           }
         }
-
+await createRow(CONFIG.votesTable, {
+  roomcode,
+  voterId: 'SYSTEM_NIGHT',
+  targetId: '',
+  phase: 'doctorHistory',
+  voteType: 'night_complete'
+});
         await removeVotes('night');
 
         const updatedPlayers = await getPlayers();
