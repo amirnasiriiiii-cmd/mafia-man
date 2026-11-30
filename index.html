@@ -3654,5 +3654,121 @@ window.refreshSpeakPanel = refreshSpeakPanel;
   };
 })();
 </script>
+
+<style>
+/* MAFIA MAN — SPEAKING PANEL FIX */
+
+#game .mafia-discussion-tools {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #b58b45;
+  border-radius: 16px;
+  background: linear-gradient(145deg,#241b0e,#090909);
+  color: #f3dfb5;
+  box-shadow: 0 0 18px #c69b4820;
+}
+
+#game .speech-tools-title {
+  color: #f4d58e;
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+#game .mafia-current-speaker {
+  padding: 10px;
+  margin-bottom: 10px;
+  border: 1px solid #80602e;
+  border-radius: 10px;
+  text-align: center;
+  color: #ffdf9a;
+  background: #171108;
+  font-weight: bold;
+}
+
+#game .mafia-subheading {
+  margin-top: 14px;
+  margin-bottom: 7px;
+  color: #dcb76e;
+  font-weight: bold;
+}
+
+#game .mafia-discussion-tools button {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #a98242;
+  border-radius: 9px;
+  background: #21180c;
+  color: #f4dfb2;
+  font-family: inherit;
+  font-weight: bold;
+}
+
+#game .mafia-discussion-tools button:disabled {
+  opacity: .45;
+}
+
+#game .mafia-discussion-tools button.primary {
+  background: linear-gradient(110deg,#f4dfb2,#bd8c3e);
+  color: #211606;
+}
+
+#game .mafia-request-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 10px;
+  margin-top: 8px;
+  border: 1px solid #70552d;
+  border-radius: 10px;
+  background: #100d08;
+}
+
+#game .mafia-request-row span {
+  flex: 1 1 100%;
+}
+
+#game .mafia-reaction-counts {
+  text-align: center;
+  padding: 9px;
+  color: #f4d58e;
+  font-weight: bold;
+}
+
+#game .mafia-reaction-buttons {
+  display: flex;
+  gap: 9px;
+}
+
+#game .mafia-reaction-buttons button {
+  flex: 1;
+}
+
+#game .mafia-reaction-buttons button.selected {
+  background: #b58b45;
+  color: #171006;
+}
+
+#game .mafia-turn-badge,
+#game .mafia-request-badge {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 4px;
+  border-radius: 7px;
+  font-size: 10px;
+  text-align: center;
+  color: #f5d58e;
+  background: #493515;
+}
+
+#game .mafia-request-badge {
+  color: #fff0c8;
+  background: #59431e;
+}
+
+
 </body>
 </html>
