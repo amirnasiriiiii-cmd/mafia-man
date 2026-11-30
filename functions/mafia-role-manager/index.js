@@ -1,16 +1,11 @@
 'use strict';
 
-/*
- * MAFIA MAN — ROLE MANAGER
- * Appwrite Function — Node.js 22
- */
-
 import { randomUUID } from 'node:crypto';
 
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
-  databaseId: '6b07af6f000798319ab0',
+  databaseId: '6b07af6f00191c9f315e',
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
   rolesTable: '6b07b38700091cb0fcbe',
@@ -32,10 +27,12 @@ function makeId() {
 
 function shuffle(items) {
   const result = [...items];
+
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
   }
+
   return result;
 }
 
@@ -56,7 +53,12 @@ export default async ({ req, res, log, error }) => {
   try {
     const headers = req.headers || {};
     const userId = headers['x-appwrite-user-id'];
-    const apiKey = headers['x-appwrite-key'];
+
+    // کلید را از متغیر محیطی تابع بخوان؛
+    // در صورت وجود، هدر ارسالی نیز پشتیبانی می‌شود.
+    const apiKey =
+      headers['x-appwrite-key'] ||
+      process.env.APPWRITE_API_KEY;
 
     if (!userId) {
       return json(res, {
@@ -68,7 +70,7 @@ export default async ({ req, res, log, error }) => {
     if (!apiKey) {
       return json(res, {
         success: false,
-        message: 'کلید داخلی تابع Appwrite در دسترس نیست.'
+        message: 'کلید API تابع تنظیم نشده است. متغیر APPWRITE_API_KEY را تنظیم کنید.'
       }, 500);
     }
 
@@ -114,7 +116,9 @@ export default async ({ req, res, log, error }) => {
 
       if (!response.ok) {
         throw new Error(
-          data.message || data.type || `Appwrite error: ${response.status}`
+          data.message ||
+          data.type ||
+          `Appwrite error: ${response.status}`
         );
       }
 
@@ -335,7 +339,6 @@ export default async ({ req, res, log, error }) => {
       }, 403);
     }
 
-    // GET GAME STATE
     if (action === 'getState') {
       const roles = await getRoles();
       const myRole = roles.find(r => r.userId === userId);
@@ -374,7 +377,6 @@ export default async ({ req, res, log, error }) => {
       });
     }
 
-    // START GAME
     if (action === 'startGame') {
       if (!isModerator(room, players)) {
         return json(res, {
@@ -387,6 +389,13 @@ export default async ({ req, res, log, error }) => {
         return json(res, {
           success: false,
           message: 'بازی قبلاً شروع شده است.'
+        }, 400);
+      }
+
+      if (players.length < 4 || players.length > 12) {
+        return json(res, {
+          success: false,
+          message: 'تعداد بازیکنان باید بین ۴ تا ۱۲ نفر باشد.'
         }, 400);
       }
 
@@ -406,22 +415,13 @@ export default async ({ req, res, log, error }) => {
         }, 400);
       }
 
-      if (players.length > 12) {
-        return json(res, {
-          success: false,
-          message: 'ظرفیت اتاق حداکثر ۱۲ بازیکن است.'
-        }, 400);
-      }
-
       const shuffledPlayers = shuffle(players);
       const roles = [];
       let index = 0;
 
-      // تعداد مافیا مطابق قوانین بازی
       const mafiaCount = mafiaCountFor(players.length);
       const independentCount = independentCountFor(players.length);
 
-      // پدرخوانده همیشه در تیم مافیاست.
       roles.push({
         roomcode,
         userId: shuffledPlayers[index++].UserId,
@@ -429,7 +429,6 @@ export default async ({ req, res, log, error }) => {
         isRevealed: false
       });
 
-      // سایر اعضای مافیا
       for (let i = 1; i < mafiaCount; i++) {
         roles.push({
           roomcode,
@@ -439,7 +438,6 @@ export default async ({ req, res, log, error }) => {
         });
       }
 
-      // نقش مستقل
       for (let i = 0; i < independentCount; i++) {
         roles.push({
           roomcode,
@@ -449,7 +447,6 @@ export default async ({ req, res, log, error }) => {
         });
       }
 
-      // نقش‌های شهروندی ویژه در صورت وجود ظرفیت
       if (index < shuffledPlayers.length && players.length >= 6) {
         roles.push({
           roomcode,
@@ -519,7 +516,6 @@ export default async ({ req, res, log, error }) => {
       });
     }
 
-    // MY ROLE
     if (action === 'myRole') {
       const roles = await getRoles();
       const role = roles.find(r => r.userId === userId);
@@ -538,7 +534,6 @@ export default async ({ req, res, log, error }) => {
       });
     }
 
-    // MODERATOR ROLES
     if (action === 'moderatorRoles') {
       if (!isModerator(room, players)) {
         return json(res, {
@@ -558,7 +553,6 @@ export default async ({ req, res, log, error }) => {
       });
     }
 
-    // PAUSE / RESUME
     if (action === 'pauseGame') {
       if (!isModerator(room, players)) {
         return json(res, {
@@ -631,7 +625,6 @@ export default async ({ req, res, log, error }) => {
       });
     }
 
-    // NIGHT ACTION
     if (action === 'nightAction') {
       if (room.status !== 'active' || room.currentphase !== 'night') {
         return json(res, {
@@ -777,7 +770,6 @@ export default async ({ req, res, log, error }) => {
       });
     }
 
-    // ADVANCE PHASE
     if (action === 'advancePhase') {
       if (!isModerator(room, players)) {
         return json(res, {
@@ -829,7 +821,6 @@ export default async ({ req, res, log, error }) => {
 
       let nextPhase = '';
 
-      // NIGHT -> DISCUSSION
       if (room.currentphase === 'night') {
         const nightVotes = await getVotes('night');
 
@@ -866,12 +857,10 @@ export default async ({ req, res, log, error }) => {
         nextPhase = 'discussion';
       }
 
-      // DISCUSSION -> VOTING
       else if (room.currentphase === 'discussion') {
         nextPhase = 'voting';
       }
 
-      // VOTING -> DEFENSE OR NIGHT
       else if (room.currentphase === 'voting') {
         const votes = await getVotes('voting');
 
@@ -921,7 +910,6 @@ export default async ({ req, res, log, error }) => {
         }
       }
 
-      // DEFENSE -> FINAL VOTING
       else if (room.currentphase === 'defense') {
         const defenseRows = await getVotes('defense');
 
@@ -940,7 +928,6 @@ export default async ({ req, res, log, error }) => {
         nextPhase = 'finalVoting';
       }
 
-      // FINAL VOTING -> EXIT OR NIGHT
       else if (room.currentphase === 'finalVoting') {
         const defenseRows = await getVotes('defense');
 
@@ -958,7 +945,6 @@ export default async ({ req, res, log, error }) => {
 
         const candidate = players.find(p => p.UserId === marker.targetId);
         const finalVotes = await getVotes('finalVoting');
-
         const alivePlayers = players.filter(p => p.isAlive !== false);
 
         const validVoterIds = new Set(
@@ -967,7 +953,6 @@ export default async ({ req, res, log, error }) => {
             .map(p => p.UserId)
         );
 
-        // هر بازیکن فقط یک رأی معتبر دارد.
         const exitVoterIds = new Set(
           finalVotes
             .filter(v =>
@@ -977,7 +962,6 @@ export default async ({ req, res, log, error }) => {
             .map(v => v.voterId)
         );
 
-        // حداقل نصف بازیکنان زنده باید به خروج رأی داده باشند.
         const requiredVotes = Math.ceil(alivePlayers.length / 2);
 
         if (
@@ -1006,7 +990,9 @@ export default async ({ req, res, log, error }) => {
         }
 
         nextPhase = 'night';
-      } else {
+      }
+
+      else {
         return json(res, {
           success: false,
           message: 'مرحله فعلی معتبر نیست.'
