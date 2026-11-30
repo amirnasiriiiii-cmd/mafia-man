@@ -2122,11 +2122,17 @@ function updateVoiceButton(){
 async function startPushToTalk(event){
  if(event)event.preventDefault();
 
+ const canSpeak=
+  currentPhase==='lobby'||
+  (
+   currentPhase==='discussion'&&
+   currentSpeakerId===userId
+  );
+
  if(
   !voiceRoomClient||
   !voiceCanPublish||
-  currentSpeakerId!==userId||
-  currentPhase!=='discussion'||
+  !canSpeak||
   isPaused||
   pttHeld||
   pttStarting
@@ -2144,12 +2150,18 @@ async function startPushToTalk(event){
  try{
   await room.localParticipant.setMicrophoneEnabled(true);
 
+  const stillAllowed=
+   currentPhase==='lobby'||
+   (
+    currentPhase==='discussion'&&
+    currentSpeakerId===userId
+   );
+
   if(
    !pttHeld||
    room!==voiceRoomClient||
-   currentPhase!=='discussion'||
-   isPaused||
-   currentSpeakerId!==userId
+   !stillAllowed||
+   isPaused
   ){
    await room.localParticipant.setMicrophoneEnabled(false);
    return;
@@ -2159,16 +2171,15 @@ async function startPushToTalk(event){
 
  }catch(e){
   pttHeld=false;
-
-  voiceStatus(
-   'فعال‌سازی میکروفون ناموفق بود: '+e.message
-  );
+  voiceStatus('فعال‌سازی میکروفون ناموفق بود: '+e.message);
 
  }finally{
   pttStarting=false;
   updateVoiceButton();
  }
 }
+
+
 
 async function stopPushToTalk(event){
  if(event)event.preventDefault();
