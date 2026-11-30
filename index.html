@@ -7,6 +7,177 @@
 <title>MAFIA MAN</title>
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
+
+/* SUPER ADMIN PANEL */
+async function openAdminPanel(){
+  try{
+    const result=await callFunction(CFG.socialFunction,{
+      action:'adminDashboard'
+    });
+
+    if(!result.isOwner){
+      throw new Error('شما اجازه ورود به پنل مدیریت اصلی را ندارید.');
+    }
+
+    $('mainMenu').classList.add('hidden');
+    $('entry').classList.add('hidden');
+    $('game').classList.add('hidden');
+    $('adminPanel').classList.remove('hidden');
+
+    $('adminStatus').textContent='اتصال مدیر اصلی تأیید شد.';
+    $('adminModeratorCount').textContent=
+      result.moderatorCount??0;
+    $('adminRoomCount').textContent=
+      result.professionalRoomCount??0;
+    $('adminPlayerCount').textContent=
+      result.playerCount??0;
+
+    renderAdminModerators(result.moderators||[]);
+  }catch(e){
+    say('دسترسی مدیریت: '+e.message);
+  }
+}
+
+function renderAdminModerators(items){
+  const list=$('adminModeratorList');
+  list.innerHTML='';
+
+  if(!items.length){
+    list.textContent='هنوز گرداننده رسمی ثبت نشده است.';
+    return;
+  }
+
+  items.forEach(m=>{
+    const row=document.createElement('div');
+    row.className='admin-row';
+
+    const name=document.createElement('span');
+    name.textContent=m.name||m.userId;
+
+    const remove=document.createElement('button');
+    remove.className='danger';
+    remove.textContent='لغو دسترسی';
+    remove.onclick=()=>adminRevokeModerator(m.userId);
+
+    row.append(name,remove);
+    list.append(row);
+  });
+}
+
+async function adminGrantModerator(){
+  try{
+    const moderatorId=$('adminNewModeratorId').value.trim();
+    if(!moderatorId)throw new Error('شناسه کاربری را وارد کن.');
+
+    const result=await callFunction(CFG.socialFunction,{
+      action:'adminGrantModerator',
+      moderatorId
+    });
+
+    $('adminNewModeratorId').value='';
+    say(result.message||'گرداننده اضافه شد.');
+    await adminRefresh();
+  }catch(e){
+    say('افزودن گرداننده ناموفق بود: '+e.message);
+  }
+}
+
+async function adminRevokeModerator(moderatorId){
+  if(!confirm('دسترسی این گرداننده لغو شود؟'))return;
+
+  try{
+    const result=await callFunction(CFG.socialFunction,{
+      action:'adminRevokeModerator',
+      moderatorId
+    });
+    say(result.message||'دسترسی لغو شد.');
+    await adminRefresh();
+  }catch(e){
+    say('لغو دسترسی ناموفق بود: '+e.message);
+  }
+}
+
+async function adminRefresh(){
+  await openAdminPanel();
+}
+
+function closeAdminPanel(){
+  $('adminPanel').classList.add('hidden');
+  $('mainMenu').classList.remove('hidden');
+}
+
+/* MAFIA MAN - SUPER ADMIN PANEL */
+.admin-panel{
+  max-width:700px;
+  margin:15px auto;
+  padding:18px;
+  border:1px solid #b58a43;
+  border-radius:20px;
+  background:
+    radial-gradient(circle at top,#49351d66,transparent 45%),
+    linear-gradient(145deg,#201a12,#080808);
+  box-shadow:0 0 28px #c18b2b22;
+}
+.admin-hero{
+  text-align:center;
+  padding:22px 8px;
+  border-bottom:1px solid #765b2e;
+}
+.admin-crown{font-size:48px;color:#f0cc7b}
+.admin-title{
+  direction:ltr;
+  font:bold 27px Georgia;
+  letter-spacing:3px;
+  color:#f0cc7b;
+}
+.admin-subtitle{color:#b99a62;font-size:12px;margin-top:8px}
+.admin-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:16px 0;
+}
+.admin-card{
+  padding:17px 9px;
+  border:1px solid #765b2e;
+  border-radius:13px;
+  background:linear-gradient(145deg,#292116,#111);
+  text-align:center;
+}
+.admin-card strong{
+  display:block;
+  color:#f2d18a;
+  font-size:23px;
+  margin-bottom:8px;
+}
+.admin-card span{font-size:12px;color:#c9b58e}
+.admin-section{
+  margin:14px 0;
+  padding:15px;
+  border:1px solid #594629;
+  border-radius:13px;
+  background:#100e0b;
+}
+.admin-section h3{color:#edca80}
+.admin-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:10px;
+  margin:7px 0;
+  border:1px solid #51412a;
+  border-radius:9px;
+  background:#1c1914;
+}
+.admin-row button{padding:9px;font-size:11px}
+.admin-hidden{display:none!important}
+@media(max-width:420px){
+  .admin-grid{gap:7px}
+  .admin-card{padding:13px 5px}
+  .admin-title{font-size:23px}
+}
+
 <style>
 
 /* MAFIA MAN - LUXURY LOBBY */
@@ -531,6 +702,62 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   <button onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')"><b>♬</b>اعلان‌ها</button>
   <button onclick="logout()"><b>⇥</b>خروج</button>
  </div>
+</section>
+
+<section id="adminPanel" class="admin-panel hidden">
+  <button class="secondary wide" onclick="closeAdminPanel()">← بازگشت</button>
+
+  <div class="admin-hero">
+    <div class="admin-crown">♛</div>
+    <div class="admin-title">MAFIA MAN</div>
+    <h2>پنل مدیریت اصلی</h2>
+    <div class="admin-subtitle">SUPER ADMIN CONTROL CENTER</div>
+  </div>
+
+  <div class="admin-grid">
+    <div class="admin-card">
+      <strong id="adminModeratorCount">۰</strong>
+      <span>گردانندگان رسمی</span>
+    </div>
+    <div class="admin-card">
+      <strong id="adminRoomCount">۰</strong>
+      <span>اتاق‌های حرفه‌ای</span>
+    </div>
+    <div class="admin-card">
+      <strong id="adminPlayerCount">۰</strong>
+      <span>بازیکنان</span>
+    </div>
+    <div class="admin-card">
+      <strong>♛</strong>
+      <span>مدیر اصلی</span>
+    </div>
+  </div>
+
+  <div class="admin-section">
+    <h3>مدیریت گردانندگان رسمی</h3>
+    <label>شناسه کاربری گرداننده</label>
+    <input id="adminNewModeratorId"
+      dir="ltr" placeholder="Appwrite User ID">
+    <button class="wide" onclick="adminGrantModerator()">
+      + افزودن گرداننده رسمی
+    </button>
+    <div id="adminModeratorList" class="small">
+      در انتظار دریافت فهرست...
+    </div>
+  </div>
+
+  <div class="admin-section">
+    <h3>کنترل لابی حرفه‌ای</h3>
+    <p class="small">اجازه ساخت اتاق حرفه‌ای فقط برای گردانندگان رسمی و مدیر اصلی.</p>
+    <button class="wide" onclick="adminRefresh()">
+      بروزرسانی وضعیت
+    </button>
+  </div>
+
+  <div class="admin-section">
+    <h3>وضعیت پنل</h3>
+    <p id="adminStatus" class="small">در انتظار اتصال امن به سرور</p>
+  </div>
 </section>
 
 <section id="entry" class="hidden mafia-lobby">
