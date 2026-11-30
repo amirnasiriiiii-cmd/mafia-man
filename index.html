@@ -2,300 +2,145 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-  <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
-  let voiceRoomClient = null;
-let voiceConnecting = false;
-let voiceCanPublish = false;
-let voiceRoomCode = '';
-let pttHeld = false;
-let pttStarting = false;
-
-function voiceStatus(message) {
-  const el = $('voiceStatus');
-  if (el) el.textContent = message;
-}
-
-async function disconnectVoice() {
-  pttHeld = false;
-  pttStarting = false;
-
-  const button = $('pttButton');
-  if (button) {
-    button.disabled = true;
-    button.textContent = '🎙️ برای صحبت نگه دار';
-  }
-
-  const oldRoom = voiceRoomClient;
-  voiceRoomClient = null;
-  voiceCanPublish = false;
-  voiceRoomCode = '';
-
-  if (oldRoom) {
-    try {
-      await oldRoom.localParticipant.setMicrophoneEnabled(false);
-    } catch (e) {}
-
-    try {
-      await oldRoom.disconnect();
-    } catch (e) {}
-  }
-
-  const audio = $('voiceAudio');
-  if (audio) audio.innerHTML = '';
-}
-
-async function ensureVoiceConnection() {
-  if (!currentRoom ||
-      currentPhase !== 'discussion' ||
-      isPaused) {
-    if (voiceRoomClient) await disconnectVoice();
-
-    voiceStatus('صدا فقط در مرحله گفتگو فعال است.');
-    return;
-  }
-
-  if (!window.LivekitClient) {
-    voiceStatus('کتابخانه LiveKit بارگذاری نشده است.');
-    return;
-  }
-
-  const shouldPublish = currentSpeakerId === userId;
-
-  if (
-    voiceRoomClient &&
-    voiceRoomCode === currentRoom &&
-    voiceCanPublish === shouldPublish
-  ) {
-    updateVoiceButton();
-    return;
-  }
-
-  if (voiceConnecting) return;
-
-  voiceConnecting = true;
-
-  try {
-    await disconnectVoice();
-
-    voiceStatus('در حال اتصال به اتاق صوتی...');
-
-    const result = await callSocial('getVoiceToken');
-
-    if (!result.success || !result.url || !result.token) {
-      throw new Error('توکن صوتی دریافت نشد.');
-    }
-
-    if (!currentRoom || currentPhase !== 'discussion' || isPaused) {
-      throw new Error('مرحله گفتگو به پایان رسیده است.');
-    }
-
-    const room = new LivekitClient.Room({
-      adaptiveStream: true,
-      dynacast: true
-    });
-
-    room.on(
-      LivekitClient.RoomEvent.TrackSubscribed,
-      (track) => {
-        if (track.kind === LivekitClient.Track.Kind.Audio) {
-          const audio = track.attach();
-          audio.autoplay = true;
-          audio.playsInline = true;
-          $('voiceAudio').appendChild(audio);
-          audio.play().catch(() => {
-            voiceStatus('برای شنیدن صدا، دکمه فعال‌سازی پخش صدا را بزن.');
-          });
-        }
-      }
-    );
-
-    room.on(
-      LivekitClient.RoomEvent.TrackUnsubscribed,
-      (track) => {
-        track.detach().forEach(el => el.remove());
-      }
-    );
-
-    room.on(
-      LivekitClient.RoomEvent.Disconnected,
-      () => {
-        if (voiceRoomClient === room) {
-          voiceRoomClient = null;
-          voiceCanPublish = false;
-          updateVoiceButton();
-          voiceStatus('ارتباط صوتی قطع شد.');
-        }
-      }
-    );
-
-    await room.connect(result.url, result.token);
-
-    if (!currentRoom || currentPhase !== 'discussion' || isPaused) {
-      await room.disconnect();
-      return;
-    }
-
-    voiceRoomClient = room;
-    voiceRoomCode = currentRoom;
-    voiceCanPublish = result.canPublish === true;
-
-    await room.localParticipant.setMicrophoneEnabled(false);
-
-    voiceStatus(
-      voiceCanPublish
-        ? 'متصل شدی؛ برای صحبت دکمه میکروفون را نگه دار.'
-        : 'متصل شدی؛ در حال شنیدن صدای گوینده.'
-    );
-
-    updateVoiceButton();
-
-  } catch (e) {
-    console.error('LiveKit:', e);
-    voiceStatus('خطای اتصال صوتی: ' + e.message);
-  } finally {
-    voiceConnecting = false;
-  }
-}
-
-function updateVoiceButton() {
-  const button = $('pttButton');
-  if (!button) return;
-
-  const allowed =
-    !!voiceRoomClient &&
-    voiceCanPublish &&
-    currentSpeakerId === userId &&
-    currentPhase === 'discussion' &&
-    !isPaused;
-
-  button.disabled = !allowed;
-
-  if (!allowed) {
-    button.textContent = '🎙️ فقط گوینده فعلی می‌تواند صحبت کند';
-  } else if (pttHeld) {
-    button.textContent = '🔴 در حال ارسال صدا...';
-  } else {
-    button.textContent = '🎙️ برای صحبت نگه دار';
-  }
-}
-
-async function startPushToTalk(event) {
-  if (event) event.preventDefault();
-
-  if (
-    !voiceRoomClient ||
-    !voiceCanPublish ||
-    currentSpeakerId !== userId ||
-    currentPhase !== 'discussion' ||
-    isPaused ||
-    pttHeld ||
-    pttStarting
-  ) return;
-
-  pttHeld = true;
-  pttStarting = true;
-  updateVoiceButton();
-
-  try {
-    await voiceRoomClient.localParticipant.setMicrophoneEnabled(true);
-
-    if (!pttHeld) {
-      await voiceRoomClient.localParticipant.setMicrophoneEnabled(false);
-      return;
-    }
-
-    voiceStatus('میکروفون روشن است؛ صحبت کن.');
-
-  } catch (e) {
-    pttHeld = false;
-    voiceStatus('فعال‌سازی میکروفون ناموفق بود: ' + e.message);
-  } finally {
-    pttStarting = false;
-    updateVoiceButton();
-  }
-}
-
-async function stopPushToTalk(event) {
-  if (event) event.preventDefault();
-
-  if (!pttHeld) return;
-
-  pttHeld = false;
-  updateVoiceButton();
-
-  if (voiceRoomClient) {
-    try {
-      await voiceRoomClient.localParticipant.setMicrophoneEnabled(false);
-      voiceStatus('میکروفون خاموش شد.');
-    } catch (e) {
-      voiceStatus('قطع میکروفون ناموفق بود.');
-    }
-  }
-}
-
-$('pttButton').addEventListener('pointerdown', startPushToTalk);
-$('pttButton').addEventListener('pointerup', stopPushToTalk);
-$('pttButton').addEventListener('pointercancel', stopPushToTalk);
-$('pttButton').addEventListener('pointerleave', stopPushToTalk);
-$('pttButton').addEventListener('lostpointercapture', stopPushToTalk);
-$('pttButton').addEventListener('contextmenu', e => e.preventDefault());
-
-$('enableAudioButton').addEventListener('click', async () => {
-  try {
-    if (!voiceRoomClient) {
-      await ensureVoiceConnection();
-    }
-
-    if (voiceRoomClient) {
-      await voiceRoomClient.startAudio();
-      voiceStatus('پخش صدای بازیکنان فعال شد.');
-    }
-  } catch (e) {
-    voiceStatus('فعال‌سازی صدا ناموفق بود: ' + e.message);
-  }
-});
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0908">
 <title>MAFIA MAN</title>
+
+<script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
+
 <style>
-:root{--gold:#e8c477;--bg:#0b0908;--panel:#191713;--line:#765b2e}
+:root{
+ --gold:#e8c477;
+ --bg:#0b0908;
+ --panel:#191713;
+ --line:#765b2e;
+}
 *{box-sizing:border-box}
-body{margin:0;padding:12px;background:radial-gradient(ellipse at top,#49351e,#171419 42%,#08080b 85%);background-attachment:fixed;color:#f8f0df;font-family:Tahoma,Arial,sans-serif}
+body{
+ margin:0;
+ padding:12px;
+ background:radial-gradient(ellipse at top,#49351e,#171419 42%,#08080b 85%);
+ background-attachment:fixed;
+ color:#f8f0df;
+ font-family:Tahoma,Arial,sans-serif;
+}
 main{max-width:650px;margin:auto}
 .hidden{display:none!important}
 h1,h2,h3{color:var(--gold)}
-button{font-family:Tahoma;cursor:pointer;border:0;border-radius:10px;padding:13px;background:linear-gradient(120deg,#f2d58f,#b98528);color:#17120a;font-weight:bold}
+button{
+ font-family:Tahoma;
+ cursor:pointer;
+ border:0;
+ border-radius:10px;
+ padding:13px;
+ background:linear-gradient(120deg,#f2d58f,#b98528);
+ color:#17120a;
+ font-weight:bold;
+}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,select{width:100%;padding:13px;margin:6px 0 10px;border:1px solid #514638;border-radius:10px;background:#0d0e13;color:white;font:14px Tahoma}
-label{display:block;color:#d9c59e;font-size:12px;margin-top:10px}
+input,select{
+ width:100%;
+ padding:13px;
+ margin:6px 0 10px;
+ border:1px solid #514638;
+ border-radius:10px;
+ background:#0d0e13;
+ color:white;
+ font:14px Tahoma;
+}
+label{
+ display:block;
+ color:#d9c59e;
+ font-size:12px;
+ margin-top:10px;
+}
 .wide{width:100%;margin:5px 0}
 .secondary{background:#34313a;color:white}
-.panel,.welcome{background:linear-gradient(145deg,#252018,#14131a);border:1px solid var(--line);border-radius:17px;padding:17px;margin:13px 0;box-shadow:0 12px 35px #0008}
-.welcome{text-align:center;margin:5vh auto;max-width:480px;padding:25px}
+.panel,.welcome{
+ background:linear-gradient(145deg,#252018,#14131a);
+ border:1px solid var(--line);
+ border-radius:17px;
+ padding:17px;
+ margin:13px 0;
+ box-shadow:0 12px 35px #0008;
+}
+.welcome{
+ text-align:center;
+ margin:5vh auto;
+ max-width:480px;
+ padding:25px;
+}
 .logo{font-size:54px;color:var(--gold)}
-.brand{direction:ltr;font-size:34px;font-weight:bold;letter-spacing:3px;color:var(--gold)}
+.brand{
+ direction:ltr;
+ font-size:34px;
+ font-weight:bold;
+ letter-spacing:3px;
+ color:var(--gold);
+}
 .brand span{color:white}
 .small{font-size:12px;color:#b9ad99;line-height:2}
 .tabs{display:flex;gap:7px;margin:12px 0}
 .tabs button{flex:1;background:#34313a;color:white}
-.tabs button.active{background:linear-gradient(120deg,#f2d58f,#b98528);color:#17120a}
-.room-card,.player-card,.chat-message{padding:12px;margin:8px 0;border:1px solid #57452b;border-radius:10px;background:#24212a}
+.tabs button.active{
+ background:linear-gradient(120deg,#f2d58f,#b98528);
+ color:#17120a;
+}
+.room-card,.player-card,.chat-message{
+ padding:12px;
+ margin:8px 0;
+ border:1px solid #57452b;
+ border-radius:10px;
+ background:#24212a;
+}
 .room-card h4{color:var(--gold);margin:0 0 8px}
 #players,#publicRooms{padding:0;list-style:none}
 #message{white-space:pre-wrap;color:var(--gold);line-height:2}
-.chat-box{height:220px;overflow:auto;background:#0c0d12;padding:9px;border:1px solid #514638;border-radius:10px}
+.chat-box{
+ height:220px;
+ overflow:auto;
+ background:#0c0d12;
+ padding:9px;
+ border:1px solid #514638;
+ border-radius:10px;
+}
 .chat-message b{color:var(--gold)}
 .chat-input{display:flex;gap:7px}
 .chat-input input{min-width:0}
 .chat-input button{min-width:75px}
-.role-card{text-align:center;padding:20px;border:1px solid var(--gold);border-radius:13px;background:#302516;margin:12px 0}
+.role-card{
+ text-align:center;
+ padding:20px;
+ border:1px solid var(--gold);
+ border-radius:13px;
+ background:#302516;
+ margin:12px 0;
+}
 .role-name{font-size:27px;color:#f5d58c;margin:12px}
-.phase{padding:12px;background:#0c0b0d;border:1px solid var(--line);border-radius:10px;line-height:2}
-hr{border:0;border-top:1px solid #514638;margin:18px 0}
+.phase{
+ padding:12px;
+ background:#0c0b0d;
+ border:1px solid var(--line);
+ border-radius:10px;
+ line-height:2;
+}
+hr{
+ border:0;
+ border-top:1px solid #514638;
+ margin:18px 0;
+}
+#pttButton{
+ min-height:65px;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+}
+#voiceAudio audio{width:100%;margin:4px 0}
 </style>
 </head>
+
 <body>
 <main>
 
@@ -325,10 +170,12 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   <p class="small">بدون ساخت حساب دائمی وارد بازی شو.</p>
   <button class="wide" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
  </div>
+
  <p id="authMessage" class="small"></p>
 </section>
 
 <div id="app" class="hidden">
+
  <header class="panel" style="text-align:center">
   <div class="brand">MAFIA <span>MAN</span></div>
   <p class="small">قلمرو خانواده</p>
@@ -339,6 +186,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
  <section id="entry">
   <div class="panel">
    <h3>ساخت اتاق جدید</h3>
+
    <label>ظرفیت اتاق</label>
    <select id="maxPlayers">
     <option value="4">۴ بازیکن</option>
@@ -360,7 +208,9 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
    </select>
 
    <button class="wide" onclick="createRoom()">ساخت اتاق</button>
+
    <hr>
+
    <h3>ورود با کد اتاق</h3>
    <input id="roomCode" maxlength="20" placeholder="کد اتاق">
    <button class="wide secondary" onclick="joinRoom()">ورود به اتاق</button>
@@ -374,13 +224,16 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
  </section>
 
  <section id="game" class="hidden">
+
   <div class="panel">
    <h3>اتاق بازی</h3>
    <p>کد اتاق: <strong id="currentRoomLabel"></strong></p>
    <button class="secondary wide" onclick="copyRoomCode()">کپی کد اتاق</button>
    <p id="roomStatus" class="small"></p>
+
    <h3>بازیکنان</h3>
    <ul id="players"></ul>
+
    <button id="readyButton" class="wide" onclick="setReady()">اعلام آمادگی</button>
    <button id="startButton" class="wide hidden" onclick="startGame()">شروع بازی</button>
    <button class="secondary wide" onclick="leaveRoom()">خروج از اتاق</button>
@@ -388,6 +241,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 
   <div id="gamePanel" class="panel hidden">
    <h3>وضعیت بازی</h3>
+
    <div class="phase">
     <div>مرحله: <strong id="phaseName">لابی</strong></div>
     <div>زمان باقی‌مانده: <strong id="timer">۶۰</strong> ثانیه</div>
@@ -419,22 +273,23 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
    </div>
   </div>
 
- <div class="panel" id="voicePanel">
-  <h3>ارتباط صوتی زنده</h3>
-  <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
+  <div class="panel" id="voicePanel">
+   <h3>ارتباط صوتی زنده</h3>
+   <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
 
-  <button id="pttButton" class="wide" disabled
-    style="min-height:65px;touch-action:none;user-select:none">
+   <button id="pttButton" class="wide" disabled>
     🎙️ برای صحبت نگه دار
-  </button>
+   </button>
 
-  <button id="enableAudioButton" class="wide secondary">
+   <button id="enableAudioButton" class="wide secondary">
     فعال‌سازی پخش صدای بازیکنان
-  </button>
+   </button>
 
-  <div id="voiceAudio" class="hidden"></div>
+   <div id="voiceAudio" class="hidden"></div>
   </div>
+
  </section>
+
  <p id="message" class="small"></p>
 </div>
 </main>
@@ -442,10 +297,14 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 <script>
 'use strict';
 
+/* =========================
+   APPWRITE CONFIGURATION
+========================= */
+
 const CFG={
  endpoint:'https://fra.cloud.appwrite.io/v1',
  project:'6b07ab18000a7a4b0bcc',
- database:'6b07af6f000798319ab0',
+ database:'6b07af6f00798319ab0',
  rooms:'6b07af9d00191c9f315e',
  players:'6b07b22000258b36e472',
  messages:'6b07b4dd003d807c28e1',
@@ -454,29 +313,88 @@ const CFG={
 };
 
 let client,account,db,functions,sdkError='';
+
 try{
  if(!window.Appwrite)throw new Error('کتابخانه Appwrite بارگذاری نشده است.');
- client=new Appwrite.Client().setEndpoint(CFG.endpoint).setProject(CFG.project);
+
+ client=new Appwrite.Client()
+  .setEndpoint(CFG.endpoint)
+  .setProject(CFG.project);
+
  account=new Appwrite.Account(client);
  db=new Appwrite.TablesDB(client);
  functions=new Appwrite.Functions(client);
-}catch(e){sdkError=e.message;console.error(e);}
 
-let userId='',userName='',currentRoom='',currentHost='',myPlayerRow='';
-let roomPlayers=[],ready=false,currentPhase='lobby',currentSpeakerId='';
-let currentDefenseTargetId='',myRole='',isModerator=false,isPaused=false;
-let refreshInterval=null,timerInterval=null,secondsLeft=60;
-let advancingPhase=false,refreshing=false,lastPhase='';
+}catch(e){
+ sdkError=e.message;
+ console.error(e);
+}
+
+/* =========================
+   GAME STATE
+========================= */
+
+let userId='';
+let userName='';
+let currentRoom='';
+let currentHost='';
+let myPlayerRow='';
+
+let roomPlayers=[];
+let ready=false;
+let currentPhase='lobby';
+let currentSpeakerId='';
+let currentDefenseTargetId='';
+let myRole='';
+
+let isModerator=false;
+let isPaused=false;
+
+let refreshInterval=null;
+let timerInterval=null;
+let secondsLeft=60;
+
+let advancingPhase=false;
+let refreshing=false;
+let lastPhase='';
+
+/* =========================
+   VOICE STATE
+========================= */
+
+let voiceRoomClient=null;
+let voiceConnecting=false;
+let voiceCanPublish=false;
+let voiceRoomCode='';
+let voiceSpeakerId='';
+let pttHeld=false;
+let pttStarting=false;
+let voiceGeneration=0;
 
 const $=id=>document.getElementById(id);
 
+/* =========================
+   COMMON FUNCTIONS
+========================= */
+
 function requireSdk(){
  if(sdkError)throw new Error(sdkError);
- if(!account||!db||!functions)throw new Error('اتصال Appwrite برقرار نیست.');
+ if(!account||!db||!functions){
+  throw new Error('اتصال Appwrite برقرار نیست.');
+ }
 }
-function say(m){$('message').textContent=m||'';}
-function authSay(m){$('authMessage').textContent=m||'';}
-function getName(){return $('welcomeName').value.trim()||userName||'بازیکن';}
+
+function say(message){
+ $('message').textContent=message||'';
+}
+
+function authSay(message){
+ $('authMessage').textContent=message||'';
+}
+
+function getName(){
+ return $('welcomeName').value.trim()||userName||'بازیکن';
+}
 
 function showAuth(mode){
  $('emailMode').classList.toggle('hidden',mode!=='email');
@@ -487,12 +405,17 @@ function showAuth(mode){
 
 function phaseLabel(p){
  return({
-  lobby:'لابی',night:'شب',discussion:'گفتگو',
-  voting:'رأی‌گیری اولیه',defense:'دفاعیه',
-  finalVoting:'رأی خروج نهایی',finished:'پایان بازی',
+  lobby:'لابی',
+  night:'شب',
+  discussion:'گفتگو',
+  voting:'رأی‌گیری اولیه',
+  defense:'دفاعیه',
+  finalVoting:'رأی خروج نهایی',
+  finished:'پایان بازی',
   closed:'اتاق بسته شده'
  })[p]||p;
 }
+
 function roleLabel(r){
  return({
   godfather:'پدرخوانده',
@@ -504,78 +427,139 @@ function roleLabel(r){
  })[r]||r||'نامشخص';
 }
 
+/* =========================
+   AUTHENTICATION
+========================= */
+
 async function emailRegister(){
  try{
   requireSdk();
+
   const email=$('email').value.trim();
   const password=$('password').value;
   const name=getName();
-  if(!name||!email||!password)throw new Error('نام، ایمیل و رمز عبور را وارد کن.');
-  if(password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
-  await account.create({userId:Appwrite.ID.unique(),email,password,name});
+
+  if(!name||!email||!password){
+   throw new Error('نام، ایمیل و رمز عبور را وارد کن.');
+  }
+
+  if(password.length<8){
+   throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+  }
+
+  await account.create({
+   userId:Appwrite.ID.unique(),
+   email,
+   password,
+   name
+  });
+
   await account.createEmailPasswordSession({email,password});
   await enterApp();
- }catch(e){authSay(e.message);}
+
+ }catch(e){
+  authSay(e.message);
+ }
 }
 
 async function emailLogin(){
  try{
   requireSdk();
+
   const email=$('email').value.trim();
   const password=$('password').value;
-  if(!email||!password)throw new Error('ایمیل و رمز عبور را وارد کن.');
+
+  if(!email||!password){
+   throw new Error('ایمیل و رمز عبور را وارد کن.');
+  }
+
   await account.createEmailPasswordSession({email,password});
   await enterApp();
- }catch(e){authSay(e.message);}
+
+ }catch(e){
+  authSay(e.message);
+ }
 }
 
 async function guestLogin(){
  try{
   requireSdk();
+
   userName=getName();
-  if(!userName)throw new Error('نام بازیکن را وارد کن.');
+
+  if(!userName){
+   throw new Error('نام بازیکن را وارد کن.');
+  }
+
   await account.createAnonymousSession();
   await enterApp();
- }catch(e){authSay('ورود مهمان ناموفق بود: '+e.message);}
+
+ }catch(e){
+  authSay('ورود مهمان ناموفق بود: '+e.message);
+ }
 }
 
 async function ensureAuth(){
  try{
   requireSdk();
+
   const u=await account.get();
+
   userId=u.$id;
   userName=u.name||userName||'بازیکن';
+
   return u;
- }catch(e){return null;}
+
+ }catch(e){
+  return null;
+ }
 }
 
 async function enterApp(){
  requireSdk();
+
  const u=await account.get();
+
  userId=u.$id;
  userName=u.name||getName();
+
  $('welcome').classList.add('hidden');
  $('app').classList.remove('hidden');
  $('userLabel').textContent='بازیکن: '+userName;
+
  await loadPublicRooms();
 }
 
 async function logout(){
  try{
   requireSdk();
+
   if(currentRoom){
    const ok=await leaveRoom(false);
    if(!ok)return;
   }
+
+  await disconnectVoice();
   await account.deleteSession({sessionId:'current'});
-  userId='';userName='';
+
+  userId='';
+  userName='';
+
   $('app').classList.add('hidden');
   $('welcome').classList.remove('hidden');
- }catch(e){authSay('خروج ناموفق بود: '+e.message);}
+
+ }catch(e){
+  authSay('خروج ناموفق بود: '+e.message);
+ }
 }
+
+/* =========================
+   APPWRITE FUNCTIONS
+========================= */
 
 async function callFunction(functionId,data){
  requireSdk();
+
  const execution=await functions.createExecution({
   functionId,
   body:JSON.stringify(data),
@@ -583,32 +567,62 @@ async function callFunction(functionId,data){
   path:'/',
   method:'POST'
  });
+
  let output=execution.responseBody||'{}';
+
  if(typeof output==='string'){
-  try{output=JSON.parse(output);}
-  catch(e){throw new Error('پاسخ تابع قابل خواندن نیست: '+output);}
+  try{
+   output=JSON.parse(output);
+  }catch(e){
+   throw new Error('پاسخ تابع قابل خواندن نیست: '+output);
+  }
  }
+
  if(execution.statusCode&&execution.statusCode>=400){
   throw new Error(output.message||'خطای اجرای تابع: '+execution.statusCode);
  }
- if(output&&output.success===false)throw new Error(output.message||'عملیات ناموفق بود.');
+
+ if(output&&output.success===false){
+  throw new Error(output.message||'عملیات ناموفق بود.');
+ }
+
  return output;
 }
 
 async function callRole(action,data={}){
- return callFunction(CFG.roleFunction,{...data,action,roomcode:currentRoom});
+ return callFunction(
+  CFG.roleFunction,
+  {...data,action,roomcode:currentRoom}
+ );
 }
+
 async function callSocial(action,data={}){
- return callFunction(CFG.socialFunction,{...data,action,roomcode:currentRoom});
+ return callFunction(
+  CFG.socialFunction,
+  {...data,action,roomcode:currentRoom}
+ );
 }
+
+/* =========================
+   ROOM CREATION AND ENTRY
+========================= */
 
 async function createRoom(){
  try{
   requireSdk();
+
   if(!userId)throw new Error('ابتدا وارد حساب شو.');
-  const roomcode=Math.random().toString(36).substring(2,8).toUpperCase();
+
+  const roomcode=Math.random()
+   .toString(36)
+   .substring(2,8)
+   .toUpperCase();
+
   const maxplayers=Number($('maxPlayers').value);
-  if(maxplayers<4||maxplayers>12)throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+
+  if(maxplayers<4||maxplayers>12){
+   throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+  }
 
   await db.createRow({
    databaseId:CFG.database,
@@ -628,32 +642,55 @@ async function createRoom(){
     winner:''
    }
   });
+
   await enterRoom(roomcode);
- }catch(e){say('ساخت اتاق ناموفق بود: '+e.message);}
+
+ }catch(e){
+  say('ساخت اتاق ناموفق بود: '+e.message);
+ }
 }
 
 async function joinRoom(){
  const code=$('roomCode').value.trim().toUpperCase();
- if(!code){say('کد اتاق را وارد کن.');return;}
+
+ if(!code){
+  say('کد اتاق را وارد کن.');
+  return;
+ }
+
  await enterRoom(code);
 }
 
 async function enterRoom(code){
  try{
   requireSdk();
+
   if(!userId)throw new Error('ابتدا وارد حساب شو.');
-  if(currentRoom&&currentRoom!==code)throw new Error('ابتدا از اتاق فعلی خارج شو.');
+
+  if(currentRoom&&currentRoom!==code){
+   throw new Error('ابتدا از اتاق فعلی خارج شو.');
+  }
 
   const rooms=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(1)]
+   databaseId:CFG.database,
+   tableId:CFG.rooms,
+   queries:[
+    Appwrite.Query.equal('roomcode',code),
+    Appwrite.Query.limit(1)
+   ]
   });
+
   if(!rooms.rows.length)throw new Error('اتاق پیدا نشد.');
+
   const room=rooms.rows[0];
-  if(room.status==='closed')throw new Error('این اتاق بسته شده است.');
+
+  if(room.status==='closed'){
+   throw new Error('این اتاق بسته شده است.');
+  }
 
   const existing=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.players,
+   databaseId:CFG.database,
+   tableId:CFG.players,
    queries:[
     Appwrite.Query.equal('roomcode',code),
     Appwrite.Query.equal('UserId',userId),
@@ -662,25 +699,44 @@ async function enterRoom(code){
   });
 
   if(!existing.rows.length){
-   if(room.status!=='waiting')throw new Error('بازی شروع شده و ورود جدید ممکن نیست.');
+
+   if(room.status!=='waiting'){
+    throw new Error('بازی شروع شده و ورود جدید ممکن نیست.');
+   }
+
    const all=await db.listRows({
-    databaseId:CFG.database,tableId:CFG.players,
-    queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(100)]
+    databaseId:CFG.database,
+    tableId:CFG.players,
+    queries:[
+     Appwrite.Query.equal('roomcode',code),
+     Appwrite.Query.limit(100)
+    ]
    });
-   if(all.rows.length>=Number(room.maxplayers))throw new Error('ظرفیت اتاق تکمیل است.');
+
+   if(all.rows.length>=Number(room.maxplayers)){
+    throw new Error('ظرفیت اتاق تکمیل است.');
+   }
 
    const row=await db.createRow({
     databaseId:CFG.database,
     tableId:CFG.players,
     rowId:Appwrite.ID.unique(),
     data:{
-     roomcode:code,PlayerName:userName||getName(),UserId:userId,
-     isReady:false,isAlive:true,isSilenced:false,
-     canVote:true,hasSpoken:false,isModerator:false
+     roomcode:code,
+     PlayerName:userName||getName(),
+     UserId:userId,
+     isReady:false,
+     isAlive:true,
+     isSilenced:false,
+     canVote:true,
+     hasSpoken:false,
+     isModerator:false
     }
    });
+
    myPlayerRow=row.$id;
    ready=false;
+
   }else{
    myPlayerRow=existing.rows[0].$id;
    ready=!!existing.rows[0].isReady;
@@ -700,111 +756,231 @@ async function enterRoom(code){
   await refreshPlayers();
   await loadChat();
   await refreshGameState();
+
   startRoomLoops();
- }catch(e){say('ورود به اتاق ناموفق بود: '+e.message);}
+
+ }catch(e){
+  say('ورود به اتاق ناموفق بود: '+e.message);
+ }
 }
+
+/* =========================
+   PUBLIC ROOMS
+========================= */
 
 async function loadPublicRooms(){
  try{
   requireSdk();
+
   const result=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('status','waiting'),Appwrite.Query.limit(50)]
+   databaseId:CFG.database,
+   tableId:CFG.rooms,
+   queries:[
+    Appwrite.Query.equal('status','waiting'),
+    Appwrite.Query.limit(50)
+   ]
   });
+
   $('publicRooms').innerHTML='';
-  if(!result.rows.length){$('publicRooms').textContent='اتاق آماده‌ای وجود ندارد.';return;}
+
+  if(!result.rows.length){
+   $('publicRooms').textContent='اتاق آماده‌ای وجود ندارد.';
+   return;
+  }
 
   for(const room of result.rows){
-   const div=document.createElement('div');div.className='room-card';
-   const title=document.createElement('h4');title.textContent='اتاق '+room.roomcode;
-   const info=document.createElement('p');info.className='small';
+   const div=document.createElement('div');
+   div.className='room-card';
+
+   const title=document.createElement('h4');
+   title.textContent='اتاق '+room.roomcode;
+
+   const info=document.createElement('p');
+   info.className='small';
    info.textContent='ظرفیت: '+room.maxplayers+' نفر';
-   const btn=document.createElement('button');btn.className='wide';
-   btn.textContent='ورود به اتاق';btn.onclick=()=>enterRoom(room.roomcode);
-   div.append(title,info,btn);$('publicRooms').append(div);
+
+   const btn=document.createElement('button');
+   btn.className='wide';
+   btn.textContent='ورود به اتاق';
+   btn.onclick=()=>enterRoom(room.roomcode);
+
+   div.append(title,info,btn);
+   $('publicRooms').append(div);
   }
- }catch(e){$('publicRooms').textContent='خطا در دریافت اتاق‌ها: '+e.message;}
+
+ }catch(e){
+  $('publicRooms').textContent='خطا در دریافت اتاق‌ها: '+e.message;
+ }
 }
+
+/* =========================
+   PLAYERS
+========================= */
 
 async function refreshPlayers(){
  if(!currentRoom)return;
+
  try{
   const result=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.players,
-   queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]
+   databaseId:CFG.database,
+   tableId:CFG.players,
+   queries:[
+    Appwrite.Query.equal('roomcode',currentRoom),
+    Appwrite.Query.limit(100)
+   ]
   });
+
   roomPlayers=result.rows||[];
+
   const me=roomPlayers.find(p=>p.UserId===userId);
-  if(!me){say('عضویت شما در اتاق پیدا نشد.');return;}
-  myPlayerRow=me.$id;ready=!!me.isReady;
+
+  if(!me){
+   say('عضویت شما در اتاق پیدا نشد.');
+   return;
+  }
+
+  myPlayerRow=me.$id;
+  ready=!!me.isReady;
+
   $('players').innerHTML='';
 
   for(const p of roomPlayers){
-   const li=document.createElement('li');li.className='player-card';
-   const status=p.isAlive===false?'حذف‌شده':p.isReady?'آماده':'منتظر';
+   const li=document.createElement('li');
+   li.className='player-card';
+
+   const status=p.isAlive===false
+    ?'حذف‌شده'
+    :p.isReady?'آماده':'منتظر';
+
    li.textContent=(p.PlayerName||'بازیکن')+' — '+status;
+
    $('players').append(li);
   }
+
   $('readyButton').textContent=ready?'لغو آمادگی':'اعلام آمادگی';
- }catch(e){say('خطا در دریافت بازیکنان: '+e.message);}
+
+ }catch(e){
+  say('خطا در دریافت بازیکنان: '+e.message);
+ }
 }
 
 async function setReady(){
  try{
-  if(!myPlayerRow)throw new Error('اطلاعات بازیکن پیدا نشد.');
+  if(!myPlayerRow){
+   throw new Error('اطلاعات بازیکن پیدا نشد.');
+  }
+
   await db.updateRow({
-   databaseId:CFG.database,tableId:CFG.players,rowId:myPlayerRow,
+   databaseId:CFG.database,
+   tableId:CFG.players,
+   rowId:myPlayerRow,
    data:{isReady:!ready}
   });
+
   ready=!ready;
   await refreshPlayers();
- }catch(e){say('ثبت آمادگی ناموفق بود: '+e.message);}
+
+ }catch(e){
+  say('ثبت آمادگی ناموفق بود: '+e.message);
+ }
 }
 
 async function startGame(){
  try{
   const r=await callRole('startGame');
+
   say(r.message||'بازی شروع شد.');
+
   await refreshGameState();
- }catch(e){say('شروع بازی ناموفق بود: '+e.message);}
+
+ }catch(e){
+  say('شروع بازی ناموفق بود: '+e.message);
+ }
 }
+
+/* =========================
+   ROOM REFRESH AND TIMER
+========================= */
 
 function startRoomLoops(){
  stopRoomLoops();
+
  refreshInterval=setInterval(async()=>{
   if(!currentRoom||refreshing)return;
+
   refreshing=true;
+
   try{
    await refreshPlayers();
    await refreshGameState();
    await loadChat();
-  }finally{refreshing=false;}
+  }finally{
+   refreshing=false;
+  }
+
  },4000);
+
  timerInterval=setInterval(tickTimer,1000);
 }
 
 function stopRoomLoops(){
- if(refreshInterval){clearInterval(refreshInterval);refreshInterval=null;}
- if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+ if(refreshInterval){
+  clearInterval(refreshInterval);
+  refreshInterval=null;
+ }
+
+ if(timerInterval){
+  clearInterval(timerInterval);
+  timerInterval=null;
+ }
 }
 
 function tickTimer(){
- if(!currentRoom||currentPhase==='lobby'||currentPhase==='finished'||isPaused)return;
- if(secondsLeft>0){secondsLeft--;$('timer').textContent=secondsLeft;}
- if(secondsLeft<=0&&isModerator&&!advancingPhase)advancePhase();
+ if(
+  !currentRoom||
+  currentPhase==='lobby'||
+  currentPhase==='finished'||
+  currentPhase==='closed'||
+  isPaused
+ )return;
+
+ if(secondsLeft>0){
+  secondsLeft--;
+  $('timer').textContent=secondsLeft;
+ }
+
+ if(secondsLeft<=0&&isModerator&&!advancingPhase){
+  advancePhase();
+ }
 }
+
+/* =========================
+   GAME STATE
+========================= */
 
 async function refreshGameState(){
  if(!currentRoom)return;
+
  try{
   const result=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(1)]
+   databaseId:CFG.database,
+   tableId:CFG.rooms,
+   queries:[
+    Appwrite.Query.equal('roomcode',currentRoom),
+    Appwrite.Query.limit(1)
+   ]
   });
-  if(!result.rows.length)throw new Error('اطلاعات اتاق پیدا نشد.');
+
+  if(!result.rows.length){
+   throw new Error('اطلاعات اتاق پیدا نشد.');
+  }
+
   const room=result.rows[0];
 
-  if(room.status==='closed'){await resetRoomView('میزبان اتاق را بسته است.');return;}
+  if(room.status==='closed'){
+   await resetRoomView('میزبان اتاق را بسته است.');
+   return;
+  }
 
   currentHost=room.hostId||'';
   currentPhase=room.currentphase||'lobby';
@@ -812,22 +988,53 @@ async function refreshGameState(){
   isPaused=room.isPaused===true;
 
   const me=roomPlayers.find(p=>p.UserId===userId);
-  isModerator=currentHost===userId||room.assistantModeratorId===userId||me?.isModerator===true;
+
+  isModerator=
+   currentHost===userId||
+   room.assistantModeratorId===userId||
+   me?.isModerator===true;
 
   $('roomStatus').textContent='وضعیت: '+room.status;
   $('phaseName').textContent=phaseLabel(currentPhase);
-  $('gamePanel').classList.toggle('hidden',room.status!=='active');
-  $('startButton').classList.toggle('hidden',!isModerator||currentPhase!=='lobby'||room.status!=='waiting');
-  $('moderatorArea').classList.toggle('hidden',!isModerator||room.status!=='active');
-  $('pauseStatus').textContent=isPaused?'بازی متوقف شده است.':'';
+
+  $('gamePanel').classList.toggle(
+   'hidden',
+   room.status!=='active'
+  );
+
+  $('startButton').classList.toggle(
+   'hidden',
+   !isModerator||
+   currentPhase!=='lobby'||
+   room.status!=='waiting'
+  );
+
+  $('moderatorArea').classList.toggle(
+   'hidden',
+   !isModerator||room.status!=='active'
+  );
+
+  $('pauseStatus').textContent=
+   isPaused?'بازی متوقف شده است.':'';
 
   if(room.status==='active'){
+
    const duration=Number(room.phaseDuration||60);
    const started=Date.parse(room.phaseStartedAt||'');
-   if(isPaused)secondsLeft=duration;
-   else if(Number.isFinite(started))secondsLeft=Math.max(0,duration-Math.floor((Date.now()-started)/1000));
-   else secondsLeft=duration;
-   $('timer').textContent=isPaused?'متوقف':secondsLeft;
+
+   if(isPaused){
+    secondsLeft=duration;
+   }else if(Number.isFinite(started)){
+    secondsLeft=Math.max(
+     0,
+     duration-Math.floor((Date.now()-started)/1000)
+    );
+   }else{
+    secondsLeft=duration;
+   }
+
+   $('timer').textContent=
+    isPaused?'متوقف':secondsLeft;
 
    if(currentPhase!==lastPhase){
     lastPhase=currentPhase;
@@ -835,316 +1042,1075 @@ async function refreshGameState(){
     $('myRole').classList.add('hidden');
     await loadMyRole();
    }
+
    const state=await callRole('getState');
-   currentDefenseTargetId=state?.room?.defenseTargetId||'';
+
+   currentDefenseTargetId=
+    state?.room?.defenseTargetId||'';
+
   }else{
    secondsLeft=60;
    $('timer').textContent='۶۰';
   }
+
   renderActions();
- }catch(e){console.error(e);say('خطا در دریافت وضعیت بازی: '+e.message);}
+
+  if(currentPhase==='discussion'&&!isPaused){
+   await ensureVoiceConnection();
+  }else if(voiceRoomClient||pttHeld||voiceConnecting){
+   await disconnectVoice();
+   voiceStatus('ارتباط صوتی در این مرحله غیرفعال است.');
+  }
+
+  updateVoiceButton();
+
+ }catch(e){
+  console.error(e);
+  say('خطا در دریافت وضعیت بازی: '+e.message);
+ }
 }
 
 async function loadMyRole(){
  try{
   const r=await callRole('myRole');
+
   if(r&&r.role){
    myRole=r.role;
+
    $('myRole').classList.remove('hidden');
    $('roleName').textContent=roleLabel(myRole);
    $('roleDescription').textContent='نقش محرمانه شما در این بازی';
   }
- }catch(e){console.warn('Role:',e.message);}
+
+ }catch(e){
+  console.warn('Role:',e.message);
+ }
 }
 
+/* =========================
+   GAME ACTION UI
+========================= */
+
 function createPlayerSelect(id,players,placeholder){
- const s=document.createElement('select');s.id=id;
- const first=document.createElement('option');first.value='';first.textContent=placeholder;s.append(first);
+ const s=document.createElement('select');
+ s.id=id;
+
+ const first=document.createElement('option');
+ first.value='';
+ first.textContent=placeholder;
+ s.append(first);
+
  for(const p of players){
-  const o=document.createElement('option');o.value=p.UserId;o.textContent=p.PlayerName||'بازیکن';s.append(o);
+  const o=document.createElement('option');
+  o.value=p.UserId;
+  o.textContent=p.PlayerName||'بازیکن';
+  s.append(o);
  }
+
  return s;
 }
 
 function addActionButton(area,label,callback,secondary=false){
  const b=document.createElement('button');
+
  b.className='wide'+(secondary?' secondary':'');
- b.textContent=label;b.onclick=callback;area.append(b);return b;
+ b.textContent=label;
+ b.onclick=callback;
+
+ area.append(b);
+
+ return b;
 }
 
 function renderActions(){
- const area=$('actionArea');if(!area)return;
+ const area=$('actionArea');
+ if(!area)return;
+
  area.innerHTML='';
+
  const alive=roomPlayers.filter(p=>p.isAlive!==false);
  const targets=alive.filter(p=>p.UserId!==userId);
 
  if(currentPhase==='discussion'){
-  const speaker=roomPlayers.find(p=>p.UserId===currentSpeakerId);
-  const info=document.createElement('div');info.className='phase';
+
+  const speaker=roomPlayers.find(
+   p=>p.UserId===currentSpeakerId
+  );
+
+  const info=document.createElement('div');
+  info.className='phase';
   info.textContent='گوینده فعلی: '+(speaker?.PlayerName||'تعیین نشده');
   area.append(info);
-  area.append(createPlayerSelect('speakTarget',targets,'بازیکنی را انتخاب کن'));
-  addActionButton(area,'ارسال درخواست صحبت',requestSpeakFromUI);
-  const list=document.createElement('div');list.id='speakRequestsList';list.className='small';area.append(list);
+
+  area.append(
+   createPlayerSelect(
+    'speakTarget',
+    targets,
+    'بازیکنی را انتخاب کن'
+   )
+  );
+
+  addActionButton(
+   area,
+   'ارسال درخواست صحبت',
+   requestSpeakFromUI
+  );
+
+  const list=document.createElement('div');
+  list.id='speakRequestsList';
+  list.className='small';
+  area.append(list);
+
   if(isModerator){
-   area.append(createPlayerSelect('speakerTarget',alive,'تعیین گوینده'));
-   addActionButton(area,'تعیین گوینده',setSpeakerFromUI,true);
+   area.append(
+    createPlayerSelect(
+     'speakerTarget',
+     alive,
+     'تعیین گوینده'
+    )
+   );
+
+   addActionButton(
+    area,
+    'تعیین گوینده',
+    setSpeakerFromUI,
+    true
+   );
   }
+
   loadSpeakRequests();
+
  }else if(currentPhase==='night'){
-  area.append(createPlayerSelect('actionTarget',targets,'هدف عملیات شب را انتخاب کن'));
-  addActionButton(area,'ثبت اقدام شب',nightAction);
+
+  area.append(
+   createPlayerSelect(
+    'actionTarget',
+    targets,
+    'هدف عملیات شب را انتخاب کن'
+   )
+  );
+
+  addActionButton(
+   area,
+   'ثبت اقدام شب',
+   nightAction
+  );
+
  }else if(currentPhase==='voting'){
-  area.append(createPlayerSelect('actionTarget',targets,'بازیکن موردنظر برای رأی'));
-  addActionButton(area,'ثبت رأی خروج',submitVote);
-  const list=document.createElement('div');list.id='phaseVotesList';list.className='small';area.append(list);
+
+  area.append(
+   createPlayerSelect(
+    'actionTarget',
+    targets,
+    'بازیکن موردنظر برای رأی'
+   )
+  );
+
+  addActionButton(
+   area,
+   'ثبت رأی خروج',
+   submitVote
+  );
+
+  const list=document.createElement('div');
+  list.id='phaseVotesList';
+  list.className='small';
+  area.append(list);
+
   loadPhaseVotes();
+
  }else if(currentPhase==='defense'){
-  const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
-  area.textContent=(p?.PlayerName||'بازیکن انتخاب‌شده')+'؛ زمان دفاعیه یک دقیقه‌ای.';
+
+  const p=roomPlayers.find(
+   x=>x.UserId===currentDefenseTargetId
+  );
+
+  area.textContent=
+   (p?.PlayerName||'بازیکن انتخاب‌شده')+
+   '؛ زمان دفاعیه یک دقیقه‌ای.';
+
  }else if(currentPhase==='finalVoting'){
-  const p=roomPlayers.find(x=>x.UserId===currentDefenseTargetId);
-  const info=document.createElement('div');info.className='phase';
-  info.textContent='رأی خروج برای: '+(p?.PlayerName||'بازیکن انتخاب‌شده');
+
+  const p=roomPlayers.find(
+   x=>x.UserId===currentDefenseTargetId
+  );
+
+  const info=document.createElement('div');
+  info.className='phase';
+  info.textContent=
+   'رأی خروج برای: '+(p?.PlayerName||'بازیکن انتخاب‌شده');
+
   area.append(info);
-  addActionButton(area,'ثبت رأی خروج نهایی',submitFinalVote);
-  const list=document.createElement('div');list.id='phaseVotesList';list.className='small';area.append(list);
+
+  addActionButton(
+   area,
+   'ثبت رأی خروج نهایی',
+   submitFinalVote
+  );
+
+  const list=document.createElement('div');
+  list.id='phaseVotesList';
+  list.className='small';
+  area.append(list);
+
   loadPhaseVotes();
+
  }else if(currentPhase==='finished'){
+
   area.textContent='بازی به پایان رسیده است.';
+
  }else{
+
   area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
  }
 }
 
+/* =========================
+   SPEAK REQUESTS
+========================= */
+
 async function requestSpeakFromUI(){
  try{
   const targetId=$('speakTarget')?.value;
-  if(!targetId)throw new Error('بازیکن را انتخاب کن.');
-  const r=await callSocial('requestSpeak',{targetId});
+
+  if(!targetId){
+   throw new Error('بازیکن را انتخاب کن.');
+  }
+
+  const r=await callSocial(
+   'requestSpeak',
+   {targetId}
+  );
+
   say(r.message||'درخواست صحبت ارسال شد.');
+
   await loadSpeakRequests();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function loadSpeakRequests(){
  try{
   const r=await callSocial('listSpeakRequests');
-  const list=$('speakRequestsList');if(!list)return;
+
+  const list=$('speakRequestsList');
+  if(!list)return;
+
   list.innerHTML='';
+
   const requests=r.requests||[];
-  if(!requests.length){list.textContent='درخواستی وجود ندارد.';return;}
+
+  if(!requests.length){
+   list.textContent='درخواستی وجود ندارد.';
+   return;
+  }
+
   for(const q of requests){
-   const item=document.createElement('div');item.className='player-card';
+   const item=document.createElement('div');
+   item.className='player-card';
+
    const desc=document.createElement('div');
-   desc.textContent=q.senderName+' درخواست صحبت از '+q.targetName+' دارد. وضعیت: '+q.status;
+
+   desc.textContent=
+    q.senderName+' درخواست صحبت از '+
+    q.targetName+' دارد. وضعیت: '+q.status;
+
    item.append(desc);
+
    if(q.targetId===userId&&q.status==='pending'){
-    const a=document.createElement('button');a.className='wide';a.textContent='قبول درخواست';
+
+    const a=document.createElement('button');
+    a.className='wide';
+    a.textContent='قبول درخواست';
     a.onclick=()=>respondSpeakFromUI(q.id,'accepted');
-    const b=document.createElement('button');b.className='wide secondary';b.textContent='رد درخواست';
+
+    const b=document.createElement('button');
+    b.className='wide secondary';
+    b.textContent='رد درخواست';
     b.onclick=()=>respondSpeakFromUI(q.id,'rejected');
+
     item.append(a,b);
    }
+
    list.append(item);
   }
- }catch(e){console.warn('Speak requests:',e);}
+
+ }catch(e){
+  console.warn('Speak requests:',e);
+ }
 }
 
 async function respondSpeakFromUI(id,decision){
  try{
-  const r=await callSocial('respondSpeak',{requestId:id,decision});
-  if(r.currentSpeakerId)currentSpeakerId=r.currentSpeakerId;
+  const r=await callSocial(
+   'respondSpeak',
+   {requestId:id,decision}
+  );
+
+  if(r.currentSpeakerId){
+   currentSpeakerId=r.currentSpeakerId;
+  }
+
   say(r.message||'پاسخ ثبت شد.');
+
   await refreshGameState();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function setSpeakerFromUI(){
  try{
   const targetId=$('speakerTarget')?.value;
-  if(!targetId)throw new Error('بازیکن را انتخاب کن.');
-  const r=await callSocial('setSpeaker',{targetId});
+
+  if(!targetId){
+   throw new Error('بازیکن را انتخاب کن.');
+  }
+
+  const r=await callSocial(
+   'setSpeaker',
+   {targetId}
+  );
+
   currentSpeakerId=r.currentSpeakerId||targetId;
+
   say(r.message||'گوینده تعیین شد.');
+
   await refreshGameState();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
+
+/* =========================
+   VOTING
+========================= */
 
 async function loadPhaseVotes(){
  try{
   const r=await callSocial('listVotes');
-  const list=$('phaseVotesList');if(!list)return;
+
+  const list=$('phaseVotesList');
+  if(!list)return;
+
   list.innerHTML='';
+
   const votes=r.votes||[];
-  if(!votes.length){list.textContent='هنوز رأیی ثبت نشده است.';return;}
+
+  if(!votes.length){
+   list.textContent='هنوز رأیی ثبت نشده است.';
+   return;
+  }
+
   for(const v of votes){
-   const item=document.createElement('div');item.className='player-card';
-   item.textContent=(v.voterName||'بازیکن')+' ← '+(v.targetName||'نامشخص');
+   const item=document.createElement('div');
+   item.className='player-card';
+
+   item.textContent=
+    (v.voterName||'بازیکن')+
+    ' ← '+
+    (v.targetName||'نامشخص');
+
    list.append(item);
   }
- }catch(e){console.warn('Votes:',e);}
+
+ }catch(e){
+  console.warn('Votes:',e);
+ }
 }
 
 async function nightAction(){
  try{
   const targetUserId=$('actionTarget')?.value;
-  if(!targetUserId)throw new Error('بازیکن موردنظر را انتخاب کن.');
-  const r=await callRole('nightAction',{targetUserId});
+
+  if(!targetUserId){
+   throw new Error('بازیکن موردنظر را انتخاب کن.');
+  }
+
+  const r=await callRole(
+   'nightAction',
+   {targetUserId}
+  );
+
   say(r.message||'اقدام شب ثبت شد.');
+
   await refreshGameState();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function submitVote(){
  try{
   const targetId=$('actionTarget')?.value;
-  if(!targetId)throw new Error('بازیکن موردنظر را انتخاب کن.');
-  const r=await callSocial('submitVote',{targetId});
+
+  if(!targetId){
+   throw new Error('بازیکن موردنظر را انتخاب کن.');
+  }
+
+  const r=await callSocial(
+   'submitVote',
+   {targetId}
+  );
+
   say(r.message||'رأی ثبت شد.');
+
   await loadPhaseVotes();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function submitFinalVote(){
  try{
   const r=await callSocial('submitFinalVote');
+
   say(r.message||'رأی نهایی ثبت شد.');
+
   await loadPhaseVotes();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
+
+/* =========================
+   MODERATOR CONTROLS
+========================= */
 
 async function advancePhase(){
  if(advancingPhase||!currentRoom)return;
+
  advancingPhase=true;
+
  try{
   const r=await callRole('advancePhase');
+
   say(r.message||'مرحله تغییر کرد.');
+
   await refreshGameState();
- }catch(e){say(e.message);}
- finally{advancingPhase=false;}
+
+ }catch(e){
+  say(e.message);
+ }finally{
+  advancingPhase=false;
+ }
 }
 
 async function togglePause(){
  try{
   const r=await callRole('pauseGame');
+
   isPaused=!!r.isPaused;
+
+  if(isPaused){
+   await disconnectVoice();
+  }
+
   say(r.message||'وضعیت بازی تغییر کرد.');
+
   await refreshGameState();
- }catch(e){say(e.message);}
+
+ }catch(e){
+  say(e.message);
+ }
 }
 
 async function showModeratorRoles(){
  try{
   const r=await callRole('moderatorRoles');
   const roles=r.roles||[];
-  if(!roles.length){say('نقشی ثبت نشده است.');return;}
-  say(roles.map(x=>x.userId+': '+roleLabel(x.role)).join('\n'));
- }catch(e){say(e.message);}
+
+  if(!roles.length){
+   say('نقشی ثبت نشده است.');
+   return;
+  }
+
+  say(
+   roles.map(
+    x=>x.userId+': '+roleLabel(x.role)
+   ).join('\n')
+  );
+
+ }catch(e){
+  say(e.message);
+ }
 }
+
+/* =========================
+   CHAT
+========================= */
 
 async function sendChat(){
  const content=$('chatInput').value.trim();
+
  if(!content||!currentRoom)return;
+
  try{
   await db.createRow({
-   databaseId:CFG.database,tableId:CFG.messages,
+   databaseId:CFG.database,
+   tableId:CFG.messages,
    rowId:Appwrite.ID.unique(),
    data:{
-    roomcode:currentRoom,userId,PlayerName:userName,
-    content,phase:currentPhase,messageType:'chat',
-    targetUserId:'',isRead:false
+    roomcode:currentRoom,
+    userId,
+    PlayerName:userName,
+    content,
+    phase:currentPhase,
+    messageType:'chat',
+    targetUserId:'',
+    isRead:false
    }
   });
+
   $('chatInput').value='';
+
   await loadChat();
- }catch(e){say('ارسال پیام ناموفق بود: '+e.message);}
+
+ }catch(e){
+  say('ارسال پیام ناموفق بود: '+e.message);
+ }
 }
 
 async function loadChat(){
  if(!currentRoom)return;
+
  try{
   const r=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.messages,
+   databaseId:CFG.database,
+   tableId:CFG.messages,
    queries:[
     Appwrite.Query.equal('roomcode',currentRoom),
     Appwrite.Query.equal('messageType','chat'),
     Appwrite.Query.limit(100)
    ]
   });
+
   $('chatBox').innerHTML='';
+
   for(const m of r.rows){
-   const div=document.createElement('div');div.className='chat-message';
-   const name=document.createElement('b');name.textContent=(m.PlayerName||'بازیکن')+' : ';
-   const content=document.createElement('span');content.textContent=m.content||'';
-   div.append(name,content);$('chatBox').append(div);
+   const div=document.createElement('div');
+   div.className='chat-message';
+
+   const name=document.createElement('b');
+   name.textContent=(m.PlayerName||'بازیکن')+' : ';
+
+   const content=document.createElement('span');
+   content.textContent=m.content||'';
+
+   div.append(name,content);
+   $('chatBox').append(div);
   }
+
   $('chatBox').scrollTop=$('chatBox').scrollHeight;
- }catch(e){console.warn('Chat error:',e);}
+
+ }catch(e){
+  console.warn('Chat error:',e);
+ }
 }
+
+/* =========================
+   ROOM UTILITIES
+========================= */
 
 async function copyRoomCode(){
  try{
   await navigator.clipboard.writeText(currentRoom);
   say('کد اتاق کپی شد.');
- }catch(e){say('کد اتاق: '+currentRoom);}
+ }catch(e){
+  say('کد اتاق: '+currentRoom);
+ }
 }
 
 async function leaveRoom(showMessage=true){
  if(!currentRoom)return true;
+
  try{
+  await disconnectVoice();
+
   const r=await callSocial('leaveRoom');
-  if(!r||r.success!==true)throw new Error(r?.message||'خروج انجام نشد.');
+
+  if(!r||r.success!==true){
+   throw new Error(r?.message||'خروج انجام نشد.');
+  }
+
   stopRoomLoops();
-  currentRoom='';currentHost='';myPlayerRow='';myRole='';
-  ready=false;isModerator=false;roomPlayers=[];
-  currentSpeakerId='';currentDefenseTargetId='';
-  currentPhase='lobby';lastPhase='';
+
+  currentRoom='';
+  currentHost='';
+  myPlayerRow='';
+  myRole='';
+
+  ready=false;
+  isModerator=false;
+  roomPlayers=[];
+
+  currentSpeakerId='';
+  currentDefenseTargetId='';
+
+  currentPhase='lobby';
+  lastPhase='';
+
   $('game').classList.add('hidden');
   $('entry').classList.remove('hidden');
   $('gamePanel').classList.add('hidden');
   $('myRole').classList.add('hidden');
-  if(showMessage)say(r.message||'از اتاق خارج شدی.');
+
+  if(showMessage){
+   say(r.message||'از اتاق خارج شدی.');
+  }
+
   await loadPublicRooms();
+
   return true;
- }catch(e){say('خروج ناموفق بود: '+e.message);return false;}
+
+ }catch(e){
+  say('خروج ناموفق بود: '+e.message);
+  return false;
+ }
 }
 
 async function resetRoomView(message){
+ await disconnectVoice();
+
  stopRoomLoops();
- currentRoom='';currentHost='';myPlayerRow='';myRole='';
- ready=false;isModerator=false;roomPlayers=[];
- currentSpeakerId='';currentDefenseTargetId='';
- currentPhase='lobby';lastPhase='';
+
+ currentRoom='';
+ currentHost='';
+ myPlayerRow='';
+ myRole='';
+
+ ready=false;
+ isModerator=false;
+ roomPlayers=[];
+
+ currentSpeakerId='';
+ currentDefenseTargetId='';
+
+ currentPhase='lobby';
+ lastPhase='';
+
  $('game').classList.add('hidden');
  $('entry').classList.remove('hidden');
  $('gamePanel').classList.add('hidden');
  $('myRole').classList.add('hidden');
+
  say(message||'اتاق بسته شد.');
+
  await loadPublicRooms();
 }
 
-$('chatInput').addEventListener('keydown',e=>{
- if(e.key==='Enter')sendChat();
+/* =========================
+   LIVEKIT VOICE FUNCTIONS
+========================= */
+
+function voiceStatus(message){
+ const el=$('voiceStatus');
+ if(el)el.textContent=message;
+}
+
+async function disconnectVoice(){
+ voiceGeneration++;
+
+ pttHeld=false;
+ pttStarting=false;
+
+ const button=$('pttButton');
+
+ if(button){
+  button.disabled=true;
+  button.textContent='🎙️ برای صحبت نگه دار';
+ }
+
+ const oldRoom=voiceRoomClient;
+
+ voiceRoomClient=null;
+ voiceCanPublish=false;
+ voiceRoomCode='';
+ voiceSpeakerId='';
+
+ if(oldRoom){
+  try{
+   await oldRoom.localParticipant.setMicrophoneEnabled(false);
+  }catch(e){}
+
+  try{
+   await oldRoom.disconnect();
+  }catch(e){}
+ }
+
+ const audio=$('voiceAudio');
+
+ if(audio){
+  audio.innerHTML='';
+ }
+}
+
+async function ensureVoiceConnection(){
+ if(
+  !currentRoom||
+  currentPhase!=='discussion'||
+  isPaused||
+  !userId
+ ){
+  if(voiceRoomClient||pttHeld){
+   await disconnectVoice();
+  }
+
+  voiceStatus('صدا فقط در مرحله گفتگوی فعال قابل استفاده است.');
+  return;
+ }
+
+ if(!window.LivekitClient){
+  voiceStatus('کتابخانه LiveKit بارگذاری نشده است.');
+  return;
+ }
+
+ const expectedRoom=currentRoom;
+ const expectedSpeaker=currentSpeakerId;
+
+ const shouldPublish=expectedSpeaker===userId;
+
+ if(
+  voiceRoomClient&&
+  voiceRoomCode===expectedRoom&&
+  voiceSpeakerId===expectedSpeaker&&
+  voiceCanPublish===shouldPublish
+ ){
+  updateVoiceButton();
+  return;
+ }
+
+ if(voiceConnecting)return;
+
+ voiceConnecting=true;
+
+ try{
+  await disconnectVoice();
+
+  const myGeneration=voiceGeneration;
+
+  voiceStatus('در حال اتصال به اتاق صوتی...');
+
+  const result=await callSocial('getVoiceToken');
+
+  if(
+   !result||
+   !result.success||
+   !result.url||
+   !result.token
+  ){
+   throw new Error(
+    result?.message||'توکن صوتی دریافت نشد.'
+   );
+  }
+
+  if(
+   myGeneration!==voiceGeneration||
+   currentRoom!==expectedRoom||
+   currentPhase!=='discussion'||
+   isPaused
+  ){
+   return;
+  }
+
+  const room=new LivekitClient.Room({
+   adaptiveStream:true,
+   dynacast:true
+  });
+
+  room.on(
+   LivekitClient.RoomEvent.TrackSubscribed,
+   (track)=>{
+    if(track.kind!==LivekitClient.Track.Kind.Audio)return;
+
+    const audioElement=track.attach();
+
+    audioElement.autoplay=true;
+    audioElement.playsInline=true;
+
+    const container=$('voiceAudio');
+
+    if(container){
+     container.appendChild(audioElement);
+    }
+
+    audioElement.play().catch(()=>{
+     voiceStatus(
+      'برای شنیدن صدای بازیکنان، دکمه فعال‌سازی پخش صدا را بزن.'
+     );
+    });
+   }
+  );
+
+  room.on(
+   LivekitClient.RoomEvent.TrackUnsubscribed,
+   (track)=>{
+    track.detach().forEach(el=>el.remove());
+   }
+  );
+
+  room.on(
+   LivekitClient.RoomEvent.Disconnected,
+   ()=>{
+    if(voiceRoomClient===room){
+     voiceRoomClient=null;
+     voiceCanPublish=false;
+     voiceRoomCode='';
+     voiceSpeakerId='';
+     pttHeld=false;
+
+     updateVoiceButton();
+     voiceStatus('ارتباط صوتی قطع شد.');
+    }
+   }
+  );
+
+  await room.connect(result.url,result.token);
+
+  if(
+   myGeneration!==voiceGeneration||
+   currentRoom!==expectedRoom||
+   currentPhase!=='discussion'||
+   isPaused
+  ){
+   await room.disconnect();
+   return;
+  }
+
+  voiceRoomClient=room;
+  voiceRoomCode=expectedRoom;
+  voiceSpeakerId=expectedSpeaker;
+
+  voiceCanPublish=result.canPublish===true;
+
+  await room.localParticipant.setMicrophoneEnabled(false);
+
+  voiceStatus(
+   voiceCanPublish
+    ?'متصل شدی؛ برای صحبت دکمه میکروفون را نگه دار.'
+    :'متصل شدی؛ صدای گوینده را می‌شنوی.'
+  );
+
+  updateVoiceButton();
+
+ }catch(e){
+  console.error('LiveKit connection error:',e);
+
+  voiceStatus(
+   'خطای اتصال صوتی: '+(e.message||'خطای ناشناخته')
+  );
+
+ }finally{
+  voiceConnecting=false;
+ }
+}
+
+function updateVoiceButton(){
+ const button=$('pttButton');
+ if(!button)return;
+
+ const allowed=
+  !!voiceRoomClient&&
+  voiceCanPublish&&
+  currentSpeakerId===userId&&
+  currentPhase==='discussion'&&
+  !isPaused;
+
+ button.disabled=!allowed;
+
+ if(!allowed){
+  button.textContent='🎙️ فقط گوینده فعلی می‌تواند صحبت کند';
+ }else if(pttHeld){
+  button.textContent='🔴 در حال ارسال صدا...';
+ }else{
+  button.textContent='🎙️ برای صحبت نگه دار';
+ }
+}
+
+async function startPushToTalk(event){
+ if(event)event.preventDefault();
+
+ if(
+  !voiceRoomClient||
+  !voiceCanPublish||
+  currentSpeakerId!==userId||
+  currentPhase!=='discussion'||
+  isPaused||
+  pttHeld||
+  pttStarting
+ ){
+  return;
+ }
+
+ pttHeld=true;
+ pttStarting=true;
+
+ updateVoiceButton();
+
+ const room=voiceRoomClient;
+
+ try{
+  await room.localParticipant.setMicrophoneEnabled(true);
+
+  if(
+   !pttHeld||
+   room!==voiceRoomClient||
+   currentPhase!=='discussion'||
+   isPaused||
+   currentSpeakerId!==userId
+  ){
+   await room.localParticipant.setMicrophoneEnabled(false);
+   return;
+  }
+
+  voiceStatus('میکروفون روشن است؛ صحبت کن.');
+
+ }catch(e){
+  pttHeld=false;
+
+  voiceStatus(
+   'فعال‌سازی میکروفون ناموفق بود: '+e.message
+  );
+
+ }finally{
+  pttStarting=false;
+  updateVoiceButton();
+ }
+}
+
+async function stopPushToTalk(event){
+ if(event)event.preventDefault();
+
+ if(!pttHeld&&!pttStarting)return;
+
+ pttHeld=false;
+
+ updateVoiceButton();
+
+ const room=voiceRoomClient;
+
+ if(room){
+  try{
+   await room.localParticipant.setMicrophoneEnabled(false);
+   voiceStatus('میکروفون خاموش شد.');
+  }catch(e){
+   voiceStatus('قطع میکروفون ناموفق بود.');
+  }
+ }
+}
+
+function setupVoiceControls(){
+ const button=$('pttButton');
+ const audioButton=$('enableAudioButton');
+
+ if(button&&!button.dataset.voiceReady){
+  button.dataset.voiceReady='1';
+
+  button.addEventListener('pointerdown',event=>{
+   try{
+    button.setPointerCapture(event.pointerId);
+   }catch(e){}
+
+   startPushToTalk(event);
+  });
+
+  button.addEventListener('pointerup',stopPushToTalk);
+  button.addEventListener('pointercancel',stopPushToTalk);
+  button.addEventListener('pointerleave',stopPushToTalk);
+  button.addEventListener('lostpointercapture',stopPushToTalk);
+
+  button.addEventListener(
+   'contextmenu',
+   event=>event.preventDefault()
+  );
+ }
+
+ if(audioButton&&!audioButton.dataset.voiceReady){
+  audioButton.dataset.voiceReady='1';
+
+  audioButton.addEventListener('click',async()=>{
+   try{
+    if(!voiceRoomClient){
+     await ensureVoiceConnection();
+    }
+
+    if(voiceRoomClient){
+     await voiceRoomClient.startAudio();
+
+     voiceStatus('پخش صدای بازیکنان فعال شد.');
+    }
+
+   }catch(e){
+    voiceStatus(
+     'فعال‌سازی پخش صدا ناموفق بود: '+e.message
+    );
+   }
+  });
+ }
+}
+
+/* =========================
+   EVENT LISTENERS
+========================= */
+
+$('chatInput').addEventListener('keydown',event=>{
+ if(event.key==='Enter'){
+  sendChat();
+ }
 });
 
-window.addEventListener('error',e=>{
- console.error('JavaScript error:',e.message,e.filename,e.lineno);
+window.addEventListener('error',event=>{
+ console.error(
+  'JavaScript error:',
+  event.message,
+  event.filename,
+  event.lineno
+ );
 });
-window.addEventListener('unhandledrejection',e=>{
- console.error('Unhandled promise:',e.reason);
+
+window.addEventListener('unhandledrejection',event=>{
+ console.error('Unhandled promise:',event.reason);
 });
+
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&pttHeld){
+  stopPushToTalk();
+ }
+});
+
+/* =========================
+   STARTUP
+========================= */
+
+setupVoiceControls();
 
 (async()=>{
  try{
-  if(sdkError){authSay('خطای راه‌اندازی Appwrite: '+sdkError);return;}
+  if(sdkError){
+   authSay('خطای راه‌اندازی Appwrite: '+sdkError);
+   return;
+  }
+
   const u=await ensureAuth();
-  if(u)await enterApp();
+
+  if(u){
+   await enterApp();
+  }
+
  }catch(e){
   console.error('Startup error:',e);
+
   authSay('خطا در راه‌اندازی: '+e.message);
  }
 })();
 </script>
+
 </body>
 </html>
