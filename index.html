@@ -2458,19 +2458,32 @@ async function startGame(){
 }
 
 /* به‌روزرسانی و تایمر */
+
 function startRoomLoops(){
  stopRoomLoops();
+
  refreshInterval=setInterval(async()=>{
   if(!currentRoom||refreshing)return;
+
   refreshing=true;
+
   try{
    await refreshPlayers();
    await refreshGameState();
-   await loadChat();
-  }finally{refreshing=false}
+
+   if(currentPhase==='discussion'){
+    await refreshSpeakPanel();
+   }
+  }catch(e){
+   console.warn('Room refresh error:',e);
+  }finally{
+   refreshing=false;
+  }
  },4000);
+
  timerInterval=setInterval(tickTimer,1000);
 }
+
 
 function stopRoomLoops(){
  if(refreshInterval){clearInterval(refreshInterval);refreshInterval=null}
