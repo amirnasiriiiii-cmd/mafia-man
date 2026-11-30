@@ -1820,7 +1820,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 
     <footer class="royal-footer">
       ♛ &nbsp; MAFIA MAN &nbsp; ♛
-      <small>THE CITY NEVER SLEEPS</
+      <small>THE CITY NEVER SLEEPS</small>
     </footer>
 
   </div>
@@ -3403,22 +3403,28 @@ setupVoiceControls();
 
 <script>
 
-/* MAFIA MAN — SPEAKING TURN UI v2 */
+
+/* MAFIA MAN — SPEAKING & OPTIONAL CHALLENGE */
 (function () {
   const oldRefreshPlayers = window.refreshPlayers;
   const oldRenderActions = window.renderActions;
-window.refreshSpeakPanel = refreshSpeakPanel;
-  function decorateCards(requests = []) {
-    const cards = document.querySelectorAll('#players .royal-player-card');
 
-    cards.forEach((card, index) => {
+  let challengePanelOpen = false;
+
+  function decorateSpeaker() {
+    document.querySelectorAll(
+      '#players .royal-player-card'
+    ).forEach((card, index) => {
       const player = roomPlayers[index];
       if (!player) return;
 
-      card.querySelectorAll('.mafia-turn-badge,.mafia-request-badge')
+      card.querySelectorAll('.mafia-turn-badge')
         .forEach(el => el.remove());
 
-      card.classList.toggle('is-speaker', player.UserId === currentSpeakerId);
+      card.classList.toggle(
+        'is-speaker',
+        player.UserId === currentSpeakerId
+      );
 
       if (player.UserId === currentSpeakerId) {
         const badge = document.createElement('small');
@@ -3426,119 +3432,290 @@ window.refreshSpeakPanel = refreshSpeakPanel;
         badge.textContent = '🎙 نوبت صحبت';
         card.appendChild(badge);
       }
-
-      if (requests.some(q => q.senderId === player.UserId && q.status === 'pending')) {
-        const badge = document.createElement('small');
-        badge.className = 'mafia-request-badge';
-        badge.textContent = '✋ درخواست صحبت';
-        card.appendChild(badge);
-      }
     });
   }
 
-  async function refreshSpeakPanel() {
-    if (currentPhase !== 'discussion' || !currentRoom) return;
+  function makeButton(text, className, callback) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    if (className) button.className = className;
+    button.addEventListener('click', callback);
+    return button;
+  }
 
-    const tools = document.querySelector('#actionArea .mafia-discussion-tools');
-    if (!tools) return;
+  async function loadChallenges(container) {
+    if (!container || currentPhase !== 'discussion') return;
 
     try {
-      const response = await callSocial('listSpeakRequests');
-      const requests = response.requests || [];
-      decorateCards(requests);
+      const result = await callSocial('listChallenges');
+      const challenges = result.challenges || [];
 
-      const list = tools.querySelector('.mafia-request-list');
-      list.innerHTML = '';
+      container.innerHTML = '';
 
-      const pending = requests.filter(q => q.status === 'pending');
-
-      if (!pending.length) {
-        list.textContent = 'درخواست در انتظاری وجود ندارد.';
+      if (!challenges.length) {
+        container.textContent = 'هنوز چالشی ثبت نشده است.';
+        return;
       }
 
-      pending.forEach(q => {
+      challenges.forEach(challenge => {
         const row = document.createElement('div');
-        row.className = 'mafia-request-row';
+        row.className = 'mafia-challenge-row';
 
-        const label = document.createElement('span');
-        label.textContent = '✋ ' + q.senderName + ' درخواست نوبت صحبت دارد';
-        row.appendChild(label);
+        const title = document.createElement('strong');
+        title.textContent =
+          challenge.senderName + ' ← ' + challenge.targetName;
 
-        if (currentSpeakerId === userId && q.targetId === userId) {
-          const accept = document.createElement('button');
-          accept.textContent = 'انتخاب برای نوبت بعد';
+        const description = document.createElement('div');
+        description.textContent = challenge.description || '';
 
-          accept.onclick = async () => {
-            try {
-              const result = await callSocial('respondSpeak', {
-                requestId: q.id,
-                decision: 'accepted'
-              });
-              say(result.message || 'نوبت صحبت منتقل شد.');
-              await refreshGameState();
-              await refreshPlayers();
-              renderActions();
-            } catch (e) {
-              say(e.message);
-            }
-          };
+        const status = document.createElement('small');
+        status.textContent =
+          challenge.status === 'pending' ? 'در انتظار پاسخ' :
+          challenge.status === 'accepted' ? 'پذیرفته شد' :
+          challenge.status === 'rejected' ? 'رد شد' :
+          challenge.status;
 
-          const reject = document.createElement('button');
-          reject.textContent = 'رد درخواست';
+        row.append(title, description, status);
 
-          reject.onclick = async () => {
-            try {
-              await callSocial('respondSpeak', {
-                requestId: q.id,
-                decision: 'rejected'
-              });
-              await refreshSpeakPanel();
-            } catch (e) {
-              say(e.message);
-            }
-          };
+        if (
+          challenge.targetId === userId &&
+          challenge.status === 'pending'
+        ) {
+          const actions = document.createElement('div');
+          actions.className = 'mafia-challenge-actions';
 
-          row.append(accept, reject);
+          const accept = makeButton('پذیرفتن', 'primary', async () => {
+            await answerChallenge(challenge.id, 'accepted');
+          });
+
+          const reject = makeButton('رد کردن', 'secondary', async () => {
+            await answerChallenge(challenge.id, 'rejected');
+          });
+
+          actions.append(accept, reject);
+          row.appendChild(actions);
         }
 
-        list.appendChild(row);
+        container.appendChild(row);
       });
 
-      const reactions = await callSocial('listSpeechReactions');
-
-      tools.querySelector('.mafia-reaction-counts').textContent =
-        '👍 ' + (reactions.likes || 0) +
-        '   👎 ' + (reactions.dislikes || 0);
-
-      tools.querySelectorAll('[data-reaction]').forEach(button => {
-        button.classList.toggle(
-          'selected',
-          reactions.myReaction === button.dataset.reaction
-        );
-      });
-
-    } catch (e) {
-      console.warn('Discussion panel:', e);
+    } catch (error) {
+      console.warn('Challenge list:', error);
+      container.textContent = 'دریافت چالش‌ها ناموفق بود.';
     }
   }
 
-  window.refreshPlayers = async function () {
-    if (oldRefreshPlayers) await oldRefreshPlayers.apply(this, arguments);
+  async function answerChallenge(challengeId, decision) {
+    try {
+      const result = await callSocial('respondChallenge', {
+        challengeId,
+        decision
+      });
+
+      say(result.message || 'پاسخ چالش ثبت شد.');
+
+      const list = document.getElementById('mafiaChallengeList');
+      await loadChallenges(list);
+
+    } catch (error) {
+      say(error.message || 'ثبت پاسخ ناموفق بود.');
+    }
+  }
+
+  function buildChallengeDock() {
+    const game = document.getElementById('game');
+    if (!game) return;
+
+    let dock = document.getElementById('mafiaChallengeDock');
+
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.id = 'mafiaChallengeDock';
+      dock.className = 'mafia-challenge-dock';
+      game.appendChild(dock);
+    }
+
+    dock.innerHTML = '';
+
+    // فقط گوینده فعلی که گرداننده نیست، دکمه چالش دارد.
+    if (
+      currentPhase !== 'discussion' ||
+      currentSpeakerId !== userId ||
+      isModerator ||
+      isPaused
+    ) {
+      dock.hidden = true;
+      challengePanelOpen = false;
+      return;
+    }
+
+    dock.hidden = false;
+
+    const toggle = makeButton(
+      '⚑',
+      'mafia-challenge-icon',
+      () => {
+        challengePanelOpen = !challengePanelOpen;
+        buildChallengeDock();
+      }
+    );
+
+    toggle.title = 'ارسال چالش اختیاری';
+    toggle.setAttribute('aria-label', 'ارسال چالش');
+
+    dock.appendChild(toggle);
+
+    if (!challengePanelOpen) return;
+
+    const panel = document.createElement('section');
+    panel.className = 'mafia-challenge-panel';
+
+    const heading = document.createElement('strong');
+    heading.textContent = 'ارسال چالش';
+
+    const help = document.createElement('p');
+    help.textContent = 'بازیکن موردنظرت را انتخاب کن و متن چالش را بنویس.';
+
+    const select = document.createElement('select');
+    select.id = 'mafiaChallengeTarget';
+
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = 'انتخاب بازیکن';
+    select.appendChild(first);
+
+    roomPlayers
+      .filter(p =>
+        p.UserId !== userId &&
+        p.isAlive !== false
+      )
+      .forEach(player => {
+        const option = document.createElement('option');
+        option.value = player.UserId;
+        option.textContent = player.PlayerName || 'بازیکن';
+        select.appendChild(option);
+      });
+
+    const description = document.createElement('textarea');
+    description.id = 'mafiaChallengeDescription';
+    description.maxLength = 500;
+    description.placeholder = 'متن یا موضوع چالش را بنویس...';
+
+    const send = makeButton(
+      'ارسال چالش',
+      'primary',
+      async () => {
+        const targetId = select.value;
+        const text = description.value.trim();
+
+        if (!targetId) {
+          say('ابتدا بازیکن هدف را انتخاب کن.');
+          return;
+        }
+
+        if (!text) {
+          say('متن چالش را وارد کن.');
+          return;
+        }
+
+        send.disabled = true;
+
+        try {
+          const result = await callSocial('createChallenge', {
+            targetId,
+            title: 'چالش صحبت',
+            description: text
+          });
+
+          say(result.message || 'چالش ارسال شد.');
+
+          challengePanelOpen = false;
+          buildChallengeDock();
+
+          const list = document.getElementById('mafiaChallengeList');
+          await loadChallenges(list);
+
+        } catch (error) {
+          say(error.message || 'ارسال چالش ناموفق بود.');
+          send.disabled = false;
+        }
+      }
+    );
+
+    const close = makeButton(
+      'بستن',
+      'secondary',
+      () => {
+        challengePanelOpen = false;
+        buildChallengeDock();
+      }
+    );
+
+    panel.append(
+      heading,
+      help,
+      select,
+      description,
+      send,
+      close
+    );
+
+    dock.appendChild(panel);
+  }
+
+  async function refreshDiscussionPanel() {
+    if (currentPhase !== 'discussion') return;
 
     try {
-      const result = currentPhase === 'discussion'
-        ? await callSocial('listSpeakRequests')
-        : { requests: [] };
+      const result = await callSocial('listSpeechReactions');
 
-      decorateCards(result.requests || []);
-    } catch (e) {
-      console.warn(e);
+      const counts = document.getElementById('mafiaReactionCounts');
+
+      if (counts) {
+        counts.textContent =
+          '👍 ' + (result.likes || 0) +
+          '     👎 ' + (result.dislikes || 0);
+      }
+
+      document.querySelectorAll('[data-mafia-reaction]')
+        .forEach(button => {
+          button.classList.toggle(
+            'selected',
+            result.myReaction === button.dataset.mafiaReaction
+          );
+        });
+
+    } catch (error) {
+      console.warn('Speech reactions:', error);
     }
+
+    await loadChallenges(
+      document.getElementById('mafiaChallengeList')
+    );
+
+    buildChallengeDock();
+  }
+
+  window.refreshSpeakPanel = refreshDiscussionPanel;
+
+  window.refreshPlayers = async function () {
+    if (oldRefreshPlayers) {
+      await oldRefreshPlayers.apply(this, arguments);
+    }
+    decorateSpeaker();
   };
 
   window.renderActions = function () {
     if (currentPhase !== 'discussion') {
-      return oldRenderActions.apply(this, arguments);
+      if (oldRenderActions) {
+        oldRenderActions.apply(this, arguments);
+      }
+
+      const dock = document.getElementById('mafiaChallengeDock');
+      if (dock) dock.hidden = true;
+
+      return;
     }
 
     const area = document.getElementById('actionArea');
@@ -3546,116 +3723,215 @@ window.refreshSpeakPanel = refreshSpeakPanel;
 
     area.innerHTML = '';
 
-    const speaker = roomPlayers.find(p => p.UserId === currentSpeakerId);
-    const tools = document.createElement('section');
-    tools.className = 'mafia-discussion-tools';
+    const speaker = roomPlayers.find(
+      p => p.UserId === currentSpeakerId
+    );
+
+    const panel = document.createElement('section');
+    panel.className = 'mafia-discussion-tools';
 
     const heading = document.createElement('div');
     heading.className = 'speech-tools-title';
-    heading.textContent = 'میز نوبت صحبت';
+    heading.textContent = 'نوبت صحبت';
 
     const current = document.createElement('div');
     current.className = 'mafia-current-speaker';
-    current.textContent = 'گوینده فعلی: ' +
-      (speaker?.PlayerName || 'تعیین نشده');
-
-    const help = document.createElement('div');
-    help.textContent =
-      'درخواست نوبت بدهید؛ گوینده فعلی نفر بعدی را انتخاب می‌کند.';
-
-    const request = document.createElement('button');
-    request.className = 'primary wide';
-    request.textContent = '♛ درخواست نوبت صحبت';
-    request.disabled = !currentSpeakerId || currentSpeakerId === userId;
-
-    request.onclick = async () => {
-      try {
-        const result = await callSocial('requestSpeak', {
-          targetId: currentSpeakerId
-        });
-        say(result.message || 'درخواست ثبت شد.');
-        await refreshSpeakPanel();
-      } catch (e) {
-        say(e.message);
-      }
-    };
-
-    const requestTitle = document.createElement('div');
-    requestTitle.className = 'mafia-subheading';
-    requestTitle.textContent = 'درخواست‌های صحبت';
-
-    const requestList = document.createElement('div');
-    requestList.className = 'mafia-request-list';
+    current.textContent =
+      'گوینده فعلی: ' + (speaker?.PlayerName || 'تعیین نشده');
 
     const reactionTitle = document.createElement('div');
     reactionTitle.className = 'mafia-subheading';
-    reactionTitle.textContent = 'واکنش به صحبت گوینده';
+    reactionTitle.textContent = 'امتیاز صحبت';
 
     const counts = document.createElement('div');
+    counts.id = 'mafiaReactionCounts';
     counts.className = 'mafia-reaction-counts';
-    counts.textContent = 'در حال دریافت واکنش‌ها...';
+    counts.textContent = 'در حال دریافت امتیازها...';
 
-    const reactionButtons = document.createElement('div');
-    reactionButtons.className = 'mafia-reaction-buttons';
+    const reactions = document.createElement('div');
+    reactions.className = 'mafia-reaction-buttons';
 
     ['like', 'dislike'].forEach(type => {
-      const button = document.createElement('button');
-      button.dataset.reaction = type;
-      button.textContent = type === 'like' ? '👍 لایک' : '👎 دیس‌لایک';
-      button.disabled = !currentSpeakerId || currentSpeakerId === userId;
+      const button = makeButton(
+        type === 'like' ? '👍 لایک' : '👎 دیس‌لایک',
+        '',
+        async () => {
+          try {
+            const result = await callSocial('reactToSpeech', {
+              reaction: type
+            });
 
-      button.onclick = async () => {
-        try {
-          const result = await callSocial('reactToSpeech', {
-            reaction: type
-          });
-          say(result.message || 'واکنش ثبت شد.');
-          await refreshSpeakPanel();
-        } catch (e) {
-          say(e.message);
+            say(result.message || 'واکنش ثبت شد.');
+            await refreshDiscussionPanel();
+
+          } catch (error) {
+            say(error.message || 'ثبت واکنش ناموفق بود.');
+          }
         }
-      };
+      );
 
-      reactionButtons.appendChild(button);
+      button.dataset.mafiaReaction = type;
+      button.disabled =
+        !currentSpeakerId ||
+        currentSpeakerId === userId ||
+        isPaused;
+
+      reactions.appendChild(button);
     });
 
-    tools.append(
+    const challengeTitle = document.createElement('div');
+    challengeTitle.className = 'mafia-subheading';
+    challengeTitle.textContent = 'چالش‌های اتاق';
+
+    const challengeList = document.createElement('div');
+    challengeList.id = 'mafiaChallengeList';
+    challengeList.className = 'mafia-challenge-list';
+    challengeList.textContent = 'در حال دریافت چالش‌ها...';
+
+    panel.append(
       heading,
       current,
-      help,
-      request,
-      requestTitle,
-      requestList,
       reactionTitle,
       counts,
-      reactionButtons
+      reactions,
+      challengeTitle,
+      challengeList
     );
 
-    if (currentSpeakerId === userId) {
-      const skip = document.createElement('button');
-      skip.className = 'secondary wide';
-      skip.textContent = 'ادامه صحبت من؛ رد همه درخواست‌ها';
+    area.appendChild(panel);
 
-      skip.onclick = async () => {
-        try {
-          const result = await callSocial('skipSpeakRequests');
-          say(result.message || 'درخواست‌ها رد شدند.');
-          await refreshSpeakPanel();
-        } catch (e) {
-          say(e.message);
-        }
-      };
-
-      tools.appendChild(skip);
-    }
-
-    area.appendChild(tools);
-        refreshSpeakPanel();
+    decorateSpeaker();
+    buildChallengeDock();
+    refreshDiscussionPanel();
   };
 })();
+
 </script>
 
 <style>
+
+/* MAFIA MAN — OPTIONAL CHALLENGE UI */
+
+#game .mafia-challenge-dock {
+  position: fixed;
+  right: 12px;
+  bottom: 135px;
+  z-index: 9999;
+  direction: rtl;
+}
+
+#game .mafia-challenge-dock[hidden] {
+  display: none !important;
+}
+
+#game .mafia-challenge-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid #e3bd70;
+  background: linear-gradient(145deg,#f3d28b,#8d6427);
+  color: #171006;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 4px 18px #0009;
+}
+
+#game .mafia-challenge-panel {
+  width: min(290px, calc(100vw - 28px));
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid #bd9148;
+  border-radius: 15px;
+  background: linear-gradient(145deg,#241b0e,#080808);
+  color: #f5dfb2;
+  box-shadow: 0 8px 30px #000b;
+}
+
+#game .mafia-challenge-panel strong {
+  display: block;
+  color: #f5d58e;
+  margin-bottom: 8px;
+}
+
+#game .mafia-challenge-panel p {
+  font-size: 12px;
+  line-height: 1.8;
+}
+
+#game .mafia-challenge-panel select,
+#game .mafia-challenge-panel textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #8e6c37;
+  border-radius: 9px;
+  background: #100d08;
+  color: #fff0cf;
+  font-family: inherit;
+}
+
+#game .mafia-challenge-panel textarea {
+  min-height: 75px;
+  resize: vertical;
+}
+
+#game .mafia-challenge-panel button {
+  margin: 4px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid #bd9148;
+  background: #241a0b;
+  color: #f5dfb2;
+  font-family: inherit;
+}
+
+#game .mafia-challenge-panel button.primary {
+  background: linear-gradient(110deg,#f4dfb2,#bd8c3e);
+  color: #211606;
+}
+
+#game .mafia-challenge-row {
+  margin-top: 9px;
+  padding: 10px;
+  border: 1px solid #70552d;
+  border-radius: 10px;
+  background: #100d08;
+  line-height: 1.8;
+}
+
+#game .mafia-challenge-row strong,
+#game .mafia-challenge-row small {
+  display: block;
+}
+
+#game .mafia-challenge-row small {
+  color: #e4bd76;
+  margin-top: 5px;
+}
+
+#game .mafia-challenge-actions {
+  display: flex;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+#game .mafia-challenge-actions button {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #a98242;
+  border-radius: 8px;
+  background: #241a0b;
+  color: #f5dfb2;
+  font-family: inherit;
+}
+
+#game .mafia-challenge-actions button.primary {
+  background: #bd9148;
+  color: #171006;
+}
+
 /* MAFIA MAN — SPEAKING PANEL FIX */
 
 #game .mafia-discussion-tools {
