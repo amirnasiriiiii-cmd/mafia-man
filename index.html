@@ -566,25 +566,27 @@ async function ensureAuth(){
  try{requireSdk();const u=await account.get();userId=u.$id;userName=u.name||userName||'بازیکن';return u}
  catch(e){return null}
 }
+
 async function enterApp(){
- requireSdk();const u=await account.get();
- userId=u.$id;userName=u.name||
-$('welcome').classList.add('hidden');
-$('app').classList.remove('hidden');
-$('userLabel').textContent='بازیکن: '+userName;
-$('menuUserName').textContent=userName;
-$('mainMenu').classList.remove('hidden');
-$('entry').classList.add('hidden');
-$('game').classList.add('hidden');
-await loadPublicRooms();
-async function logout(){
- try{
-  requireSdk();
-  if(currentRoom&&!await leaveRoom(false))return;
-  await disconnectVoice();await account.deleteSession({sessionId:'current'});
-  userId='';userName='';$('app').classList.add('hidden');$('welcome').classList.remove('hidden');
- }catch(e){authSay('خروج ناموفق بود: '+e.message)}
+ requireSdk();
+ const u=await account.get();
+
+ userId=u.$id;
+ userName=u.name||getName();
+
+ $('welcome').classList.add('hidden');
+ $('app').classList.remove('hidden');
+
+ $('userLabel').textContent='بازیکن: '+userName;
+ $('menuUserName').textContent=userName;
+
+ $('mainMenu').classList.remove('hidden');
+ $('entry').classList.add('hidden');
+ $('game').classList.add('hidden');
+
+ await loadPublicRooms();
 }
+
 
 /* توابع سرور */
 async function callFunction(functionId,data){
