@@ -2103,13 +2103,7 @@ async function emailLogin(){
   await enterApp();
  }catch(e){authSay(e.message)}
 }
-async function guestLogin(){
- try{
-  requireSdk();userName=getName();
-  if(!userName)throw new Error('نام بازیکن را وارد کن.');
-  await account.createAnonymousSession();await enterApp();
- }catch(e){authSay('ورود مهمان ناموفق بود: '+e.message)}
-}
+
 async function ensureAuth(){
  try{requireSdk();const u=await account.get();userId=u.$id;userName=u.name||userName||'بازیکن';return u}
  catch(e){return null}
