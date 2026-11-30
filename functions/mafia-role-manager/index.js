@@ -811,15 +811,7 @@ if (
         phase: 'night',
         voteType
       });
-if (voteType === 'doctor_save' && targetId === userId) {
-  await createRow(CONFIG.votesTable, {
-    roomcode,
-    voterId: userId,
-    targetId: userId,
-    phase: 'doctorHistory',
-    voteType: 'doctor_self_save'
-  });
-}
+
       return json(res, {
         success: true,
         message: voteType === 'night_kill'
@@ -897,6 +889,19 @@ if (voteType === 'doctor_save' && targetId === userId) {
             });
           }
         }
+        const doctorSelfSave = saveVotes.find(
+  v => v.targetId === v.voterId
+);
+
+if (doctorSelfSave) {
+  await createRow(CONFIG.votesTable, {
+    roomcode,
+    voterId: doctorSelfSave.voterId,
+    targetId: doctorSelfSave.targetId,
+    phase: 'doctorHistory',
+    voteType: 'doctor_self_save'
+  });
+}
 await createRow(CONFIG.votesTable, {
   roomcode,
   voterId: 'SYSTEM_NIGHT',
