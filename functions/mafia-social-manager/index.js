@@ -983,18 +983,28 @@ if (!roomcode && !adminActions.includes(action)) {
 }
 
       let result;
-case 'adminDashboard':
-  result = await adminDashboard(userId);
-  break;
+      let result;
 
-case 'adminGrantModerator':
-  result = await adminGrantModerator(
-    userId,
-    clean(body.targetUserId, 100)
-  );
-  break;
-let result;
+      switch (action) {
+        case 'adminDashboard':
+          result = await adminDashboard(userId);
+          break;
 
+        case 'adminGrantModerator':
+          result = await adminGrantModerator(
+            userId,
+            clean(body.targetUserId, 100)
+          );
+          break;
+
+        case 'adminRevokeModerator':
+          result = await adminRevokeModerator(
+            userId,
+            clean(body.targetUserId, 100)
+          );
+          break;
+
+        case 'leaveRoom':
 switch (action) {
   case 'adminDashboard':
     result = await adminDashboard(userId);
