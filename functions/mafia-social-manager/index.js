@@ -993,7 +993,26 @@ case 'adminGrantModerator':
     clean(body.targetUserId, 100)
   );
   break;
+let result;
 
+switch (action) {
+  case 'adminDashboard':
+    result = await adminDashboard(userId);
+    break;
+
+  case 'adminGrantModerator':
+    result = await adminGrantModerator(
+      userId,
+      clean(body.targetUserId, 100)
+    );
+    break;
+
+  case 'adminRevokeModerator':
+    result = await adminRevokeModerator(
+      userId,
+      clean(body.targetUserId, 100)
+    );
+    break;
 case 'adminRevokeModerator':
   result = await adminRevokeModerator(
     userId,
