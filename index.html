@@ -2217,9 +2217,23 @@ async function enterRoom(code){
     }
    });
    myPlayerRow=row.$id;ready=false;
+ 
   }else{
-   myPlayerRow=er.rows[0].$id;
-   ready=!!er.rows[0].isReady;
+   const existingPlayer=er.rows[0];
+   myPlayerRow=existingPlayer.$id;
+   ready=!!existingPlayer.isReady;
+
+   // اصلاح نام بازیکن‌های قدیمی یا مهمان
+   const correctName=(userName||getName()||'بازیکن').trim();
+
+   if(existingPlayer.PlayerName!==correctName){
+    await db.updateRow({
+     databaseId:CFG.database,
+     tableId:CFG.players,
+     rowId:myPlayerRow,
+     data:{PlayerName:correctName}
+    });
+   }
   }
 
   currentRoom=code;
