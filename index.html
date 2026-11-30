@@ -274,6 +274,68 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
  </header>
 
  <section id="entry">
+  
+<section id="mainMenu">
+ <div class="menu-top">
+  <div class="menu-profile">
+   <div class="menu-avatar">♟</div>
+   <div>
+    <strong id="menuUserName">بازیکن</strong>
+    <div class="small">🟢 آنلاین</div>
+   </div>
+  </div>
+  <div class="menu-icons">
+   <button onclick="showMenuSection('تنظیمات','تنظیمات بازی به‌زودی فعال می‌شود.')">⚙</button>
+   <button onclick="showMenuSection('رتبه‌بندی','بخش رتبه‌بندی در مرحله بعد متصل می‌شود.')">🏆</button>
+   <button onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')">♧</button>
+  </div>
+ </div>
+
+ <div class="menu-hero">
+  <div class="menu-crown">♛</div>
+  <div class="menu-title">MAFIA MAN</div>
+  <div class="menu-subtitle">THE CITY NEVER SLEEPS</div>
+  <button class="menu-start" onclick="openGameEntry()">▶　شروع بازی</button>
+ </div>
+
+ <div class="menu-side">
+  <div class="menu-seal">
+   ♛<br>
+   <strong>THE SECRET FAMILY</strong><br>
+   خانواده مخفی مافیا
+  </div>
+  <div class="menu-promo">
+   <strong>نوآوری در لحظه</strong>
+   <div class="small">قلمرو شب، قلمرو توست</div>
+   <div style="font-size:25px">♜　♞　♛</div>
+  </div>
+ </div>
+
+ <div class="menu-columns">
+  <button class="menu-tile" onclick="openGameEntry()"><span>♟</span>اتاق‌های بازی</button>
+  <button class="menu-tile" onclick="showMenuSection('انجمن مافیا','بخش انجمن در مرحله بعد به سیستم گفتگو متصل می‌شود.')"><span>☏</span>انجمن مافیا</button>
+  <button class="menu-tile" onclick="showMenuSection('رتبه‌بندی','جدول رتبه‌بندی در مرحله بعد فعال می‌شود.')"><span>🏆</span>رتبه‌بندی</button>
+  <button class="menu-tile" onclick="showMenuSection('پروفایل من','بازیکن: '+userName)"><span>♙</span>پروفایل من</button>
+ </div>
+
+ <div id="menuInfo" class="menu-modal hidden">
+  <h3 id="menuInfoTitle"></h3>
+  <p id="menuInfoText" class="small"></p>
+  <button class="wide secondary" onclick="closeMenuSection()">بازگشت</button>
+ </div>
+
+ <div class="menu-bottom">
+  <button onclick="showMenuSection('پشتیبانی','برای پشتیبانی از گفتگوی داخل بازی استفاده کن.')"><b>♧</b>پشتیبانی</button>
+  <button onclick="showMenuSection('جوایز روزانه','جوایز روزانه در مرحله بعد فعال می‌شود.')"><b>🎁</b>جوایز روزانه</button>
+  <button onclick="showMenuSection('قوانین بازی','قوانین سناریوها در صفحه بازی نمایش داده می‌شوند.')"><b>♢</b>قوانین بازی</button>
+  <button onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')"><b>♬</b>اعلان‌ها</button>
+  <button onclick="logout()"><b>⇥</b>خروج</button>
+ </div>
+</section>
+
+<section id="entry" class="hidden">
+ <button class="secondary wide menu-back" onclick="backToMainMenu()">← بازگشت به منوی اصلی</button>
+
   <div class="panel">
    <h3>ساخت اتاق جدید</h3>
    <label>ظرفیت اتاق</label>
@@ -449,6 +511,29 @@ function scenarioHint(){
   :'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
 }
 
+function openGameEntry(){
+ $('mainMenu').classList.add('hidden');
+ $('entry').classList.remove('hidden');
+ $('game').classList.add('hidden');
+ loadPublicRooms();
+}
+
+function backToMainMenu(){
+ $('game').classList.add('hidden');
+ $('entry').classList.add('hidden');
+ $('mainMenu').classList.remove('hidden');
+}
+
+function showMenuSection(title,message){
+ $('menuInfoTitle').textContent=title;
+ $('menuInfoText').textContent=message;
+ $('menuInfo').classList.remove('hidden');
+}
+
+function closeMenuSection(){
+ $('menuInfo').classList.add('hidden');
+}
+
 /* ورود و حساب */
 async function emailRegister(){
  try{
@@ -483,11 +568,15 @@ async function ensureAuth(){
 }
 async function enterApp(){
  requireSdk();const u=await account.get();
- userId=u.$id;userName=u.name||getName();
- $('welcome').classList.add('hidden');$('app').classList.remove('hidden');
- $('userLabel').textContent='بازیکن: '+userName;
- await loadPublicRooms();
-}
+ userId=u.$id;userName=u.name||
+$('welcome').classList.add('hidden');
+$('app').classList.remove('hidden');
+$('userLabel').textContent='بازیکن: '+userName;
+$('menuUserName').textContent=userName;
+$('mainMenu').classList.remove('hidden');
+$('entry').classList.add('hidden');
+$('game').classList.add('hidden');
+await loadPublicRooms();
 async function logout(){
  try{
   requireSdk();
