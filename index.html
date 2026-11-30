@@ -1055,7 +1055,7 @@ async function refreshGameState(){
 
   renderActions();
 
-  if(currentPhase==='discussion'&&!isPaused){
+  if((currentPhase==='lobby'||currentPhase==='discussion')&&!isPaused){
    await ensureVoiceConnection();
   }else if(voiceRoomClient||pttHeld||voiceConnecting){
    await disconnectVoice();
