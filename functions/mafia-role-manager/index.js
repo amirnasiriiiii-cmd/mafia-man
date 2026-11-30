@@ -261,30 +261,53 @@ export default async ({ req, res, log, error }) => {
       roles = await getRoles();
     }
 
-    async function phase(next) {
-      const duration =
-        next === 'night'
-          ? Number(room.nightDuration || C.night)
-          : next === 'discussion'
-            ? Number(room.discussionDuration || C.discussion)
-            : next === 'defense'
-              ? C.defense
-              : Number(room.votingDuration || C.voting);
+    
+async function phase(next) {
+  const duration =
+    next === 'night'
+      ? Number(room.nightDuration || C.night)
+      : next === 'discussion'
+        ? Number(room.discussionDuration || C.discussion)
+        : next === 'defense'
+          ? C.defense
+          : Number(room.votingDuration || C.voting);
 
-      await update(C.rooms, room.$id, {
-        currentphase: next,
-        phaseDuration: duration,
-        phaseStartedAt: new Date().toISOString(),
-        isPaused: false
-      });
+  const changes = {
+    currentphase: next,
+    phaseDuration: duration,
+    phaseStartedAt: new Date().toISOString(),
+    isPaused: false
+  };
 
-      room.currentphase = next;
-      room.phaseDuration = duration;
-      room.phaseStartedAt = new Date().toISOString();
-      room.isPaused = false;
+  // هنگام ورود به بحث، اگر گوینده فعلی زنده نیست،
+  // اولین بازیکن زنده گوینده می‌شود.
+  if (next === 'discussion') {
+    const currentSpeakerIsAlive = players.some(
+      p =>
+        p.UserId === room.currentSpeakerId &&
+        p.isAlive !== false
+    );
 
-      return duration;
+    if (!currentSpeakerIsAlive) {
+      const firstAlive = players.find(
+        p => p.isAlive !== false
+      );
+
+      changes.currentSpeakerId = firstAlive?.UserId || '';
+      room.currentSpeakerId = changes.currentSpeakerId;
     }
+  }
+
+  await update(C.rooms, room.$id, changes);
+
+  room.currentphase = next;
+  room.phaseDuration = duration;
+  room.phaseStartedAt = changes.phaseStartedAt;
+  room.isPaused = false;
+
+  return duration;
+}
+
 
     function countVotes(rows) {
       const counts = {};
