@@ -1753,17 +1753,20 @@ async function disconnectVoice(){
 }
 
 async function ensureVoiceConnection(){
+ const allowedPhase =
+  currentPhase === 'lobby' ||
+  currentPhase === 'discussion';
+
  if(
   !currentRoom||
-  currentPhase!=='discussion'||
+  !allowedPhase||
   isPaused||
   !userId
  ){
   if(voiceRoomClient||pttHeld){
    await disconnectVoice();
   }
-
-  voiceStatus('صدا فقط در مرحله گفتگوی فعال قابل استفاده است.');
+  voiceStatus('ارتباط صوتی در این مرحله فعال نیست.');
   return;
  }
 
@@ -1773,9 +1776,12 @@ async function ensureVoiceConnection(){
  }
 
  const expectedRoom=currentRoom;
+ const expectedPhase=currentPhase;
  const expectedSpeaker=currentSpeakerId;
 
- const shouldPublish=expectedSpeaker===userId;
+ const shouldPublish =
+  expectedPhase === 'lobby' ||
+  expectedSpeaker === userId;
 
  if(
   voiceRoomClient&&
@@ -1783,6 +1789,120 @@ async function ensureVoiceConnection(){
   voiceSpeakerId===expectedSpeaker&&
   voiceCanPublish===shouldPublish
  ){
+  updateVoiceButton();
+  return;
+ }
+
+ if(voiceConnecting)return;
+
+ voiceConnecting=true;
+
+ try{
+  await disconnectVoice();
+
+  const myGeneration=voiceGeneration;
+
+  voiceStatus('در حال اتصال به اتاق صوتی...');
+
+  const result=await callSocial('getVoiceToken');
+
+  if(!result||!result.token||!result.url){
+   throw new Error('توکن ارتباط صوتی دریافت نشد.');
+  }
+
+  if(
+   myGeneration!==voiceGeneration||
+   currentRoom!==expectedRoom||
+   currentPhase!==expectedPhase||
+   isPaused
+  ){
+   return;
+  }
+
+  const room=new LivekitClient.Room({
+   adaptiveStream:true,
+   dynacast:true
+  });
+
+  room.on(
+   LivekitClient.RoomEvent.TrackSubscribed,
+   (track)=>{
+    if(track.kind!==LivekitClient.Track.Kind.Audio)return;
+
+    const audioElement=track.attach();
+    audioElement.autoplay=true;
+    audioElement.playsInline=true;
+
+    const container=$('voiceAudio');
+
+    if(container){
+     container.appendChild(audioElement);
+    }
+
+    audioElement.play().catch(()=>{
+     voiceStatus('برای شنیدن صدا، دکمه فعال‌سازی پخش صدا را بزن.');
+    });
+   }
+  );
+
+  room.on(
+   LivekitClient.RoomEvent.TrackUnsubscribed,
+   (track)=>{
+    track.detach().forEach(el=>el.remove());
+   }
+  );
+
+  room.on(
+   LivekitClient.RoomEvent.Disconnected,
+   ()=>{
+    if(voiceRoomClient===room){
+     voiceRoomClient=null;
+     voiceCanPublish=false;
+     voiceRoomCode='';
+     voiceSpeakerId='';
+     pttHeld=false;
+     updateVoiceButton();
+     voiceStatus('ارتباط صوتی قطع شد.');
+    }
+   }
+  );
+
+  await room.connect(result.url,result.token);
+
+  if(
+   myGeneration!==voiceGeneration||
+   currentRoom!==expectedRoom||
+   currentPhase!==expectedPhase||
+   isPaused
+  ){
+   await room.disconnect();
+   return;
+  }
+
+  voiceRoomClient=room;
+  voiceRoomCode=expectedRoom;
+  voiceSpeakerId=expectedSpeaker;
+  voiceCanPublish=result.canPublish===true;
+
+  await room.localParticipant.setMicrophoneEnabled(false);
+
+  voiceStatus(
+   voiceCanPublish
+    ?'متصل شدی؛ برای صحبت دکمه میکروفون را نگه دار.'
+    :'متصل شدی؛ صدای بازیکنان را می‌شنوی.'
+  );
+
+  updateVoiceButton();
+
+ }catch(e){
+  console.error('LiveKit connection error:',e);
+  voiceStatus('خطای اتصال صوتی: '+(e.message||'نامشخص'));
+ }finally{
+  voiceConnecting=false;
+ }
+}
+
+
   updateVoiceButton();
   return;
  }
