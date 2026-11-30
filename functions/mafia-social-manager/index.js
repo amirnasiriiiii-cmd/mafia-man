@@ -9,7 +9,7 @@ const requestContext = new AsyncLocalStorage();
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
-  databaseId: '6b07af6f000798319ab0'
+  databaseId: '6b07af6f000798319ab0',
 
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
@@ -807,6 +807,68 @@ async function leaveRoom(userId, roomcode) {
   };
 }
 
+async function getVoiceToken(userId, roomcode) {
+  const livekitUrl = process.env.LIVEKIT_URL;
+  const livekitKey = process.env.LIVEKIT_API_KEY;
+  const livekitSecret = process.env.LIVEKIT_API_SECRET;
+
+  if (!livekitUrl || !livekitKey || !livekitSecret) {
+    throw new Error('تنظیمات LiveKit کامل نیست.');
+  }
+
+  const room = await getRoom(roomcode);
+
+  if (!room || room.status !== 'active') {
+    throw new Error('اتاق فعال نیست.');
+  }
+
+  if (!isDiscussionPhase(room)) {
+    throw new Error('صدا فقط در مرحله بحث فعال است.');
+  }
+
+  if (room.isPaused === true) {
+    throw new Error('بازی متوقف است.');
+  }
+
+  const { me } = await checkMembership(roomcode, userId);
+
+  if (!isAlive(me)) {
+    throw new Error('بازیکن حذف‌شده اجازه صحبت ندارد.');
+  }
+
+  if (room.currentSpeakerId !== userId) {
+    throw new Error('هنوز نوبت صحبت شما نیست.');
+  }
+
+  const voiceRoom = 'mafia-' + roomcode.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  const token = new AccessToken(
+    livekitKey,
+    livekitSecret,
+    {
+      identity: userId,
+      name: clean(me.PlayerName || 'بازیکن', 80),
+      ttl: '5m'
+    }
+  );
+
+  token.addGrant({
+    roomJoin: true,
+    room: voiceRoom,
+    canSubscribe: true,
+    canPublish: true,
+    canPublishSources: [TrackSource.MICROPHONE]
+  });
+
+  return {
+    success: true,
+    url: livekitUrl,
+    token: await token.toJwt(),
+    room: voiceRoom,
+    identity: userId
+  };
+}
+
 // ------------------------------------------
 // MAIN
 // ------------------------------------------
@@ -864,7 +926,9 @@ module.exports = async (context) => {
           case 'leaveRoom':
             result = await leaveRoom(userId, roomcode);
             break;
-
+case 'getVoiceToken':
+  result = await getVoiceToken(userId, roomcode);
+  break;
           case 'requestSpeak':
             result = await requestSpeak(
               userId,
