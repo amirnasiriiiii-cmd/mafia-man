@@ -1123,7 +1123,12 @@ const SCENARIO_INFO = {
 function scenarioHint(){
   const value = $('scenario').value;
   const info = SCENARIO_INFO[value] || SCENARIO_INFO.classic;
-
+$('scenarioInfo').textContent =
+  value === 'negotiation'
+    ? 'سناریوی مذاکره: پدرخوانده، مافیا، مذاکره‌کننده، دکتر، کارآگاه، تک‌تیرانداز، خبرنگار، زره‌پوش و شهروند.'
+    : value === 'commando'
+    ? 'سناریوی تکاور: پدرخوانده، ناتو، گروگان‌گیر، تکاور، کارآگاه، دکتر، نگهبان، تفنگدار و شهروند.'
+    : 'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
 
   const image = $('scenarioPreviewImage');
   const label = $('scenarioPreviewLabel');
