@@ -301,7 +301,14 @@ async function setSpeaker(userId, roomcode, targetId) {
 async function listSpeakRequests(userId, roomcode) {
   const room = await getRoom(roomcode);
   if (!room) throw new Error('اتاق پیدا نشد.');
-
+  const requests = room.currentSpeakerId
+    ? await listRows(CONFIG.challengesTable, [
+        equalQuery('roomcode', roomcode),
+        equalQuery('title', 'SPEAK_REQUEST'),
+        equalQuery('targetId', room.currentSpeakerId),
+        equalQuery('status', 'pending')
+      ])
+    : [];
   const { players } = await checkMembership(roomcode, userId);
 
   const requests = await listRows(CONFIG.challengesTable, [
