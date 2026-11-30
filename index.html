@@ -3404,11 +3404,10 @@ setupVoiceControls();
 <script>
 
 /* MAFIA MAN — SPEAKING TURN UI v2 */
-window.refreshSpeakPanel = refreshSpeakPanel;
 (function () {
   const oldRefreshPlayers = window.refreshPlayers;
   const oldRenderActions = window.renderActions;
-
+window.refreshSpeakPanel = refreshSpeakPanel;
   function decorateCards(requests = []) {
     const cards = document.querySelectorAll('#players .royal-player-card');
 
