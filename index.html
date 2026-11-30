@@ -648,7 +648,21 @@
   }
 }
 
+#game .royal-player-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
 
+#game .moderator-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
 
 /* FINAL SIGNATURE */
 
@@ -2500,7 +2514,34 @@ async function loadPublicRooms(){
   }
 }
 
+// نمایش عکس پروفایل بازیکن
+function renderPlayerAvatar(element, fileId, fallback) {
+  if (!element) return;
 
+  element.textContent = fallback || '♟';
+
+  if (!fileId || !storage) return;
+
+  try {
+    const url = storage.getFileView({
+      bucketId: AVATAR_BUCKET,
+      fileId: fileId
+    });
+
+    const img = document.createElement('img');
+    img.alt = 'عکس پروفایل';
+    img.src = String(url);
+
+    img.onerror = function () {
+      element.textContent = fallback || '♟';
+    };
+
+    element.replaceChildren(img);
+  } catch (error) {
+    console.error('Avatar display error:', error);
+    element.textContent = fallback || '♟';
+  }
+}
 /* بازیکنان و آمادگی */
 
 async function refreshPlayers(){
@@ -2602,7 +2643,133 @@ async function refreshPlayers(){
   say('خطا در دریافت بازیکنان: '+e.message);
  }
 }
+async function refreshPlayers(){
+ if(!currentRoom)return;
 
+ try{
+  const r=await db.listRows({
+   databaseId:CFG.database,
+   tableId:CFG.players,
+   queries:[
+    Appwrite.Query.equal('roomcode',currentRoom),
+    Appwrite.Query.limit(100)
+   ]
+  });
+
+  roomPlayers=r.rows||[];
+
+  const me=roomPlayers.find(p=>p.UserId===userId);
+  if(!me){
+   say('عضویت شما در اتاق پیدا نشد.');
+   return;
+  }
+
+  myPlayerRow=me.$id;
+  ready=!!me.isReady;
+
+  const list=$('players');
+
+  if(list){
+   list.innerHTML='';
+
+   roomPlayers.forEach((p,index)=>{
+    const name=p.PlayerName||'بازیکن';
+    const initial=Array.from(name.trim())[0]||'♟';
+    const alive=p.isAlive===false;
+    const isHost=p.UserId===currentHost;
+
+    const li=document.createElement('li');
+    li.className='royal-player-card';
+
+    if(isHost)li.classList.add('is-host');
+    if(alive)li.classList.add('is-out');
+
+    const avatar=document.createElement('div');
+    avatar.className='royal-player-avatar';
+
+    renderPlayerAvatar(
+     avatar,
+     p.avatarFileId,
+     initial
+    );
+
+    const info=document.createElement('div');
+    info.className='royal-player-info';
+
+    const playerName=document.createElement('span');
+    playerName.className='royal-player-name';
+    playerName.textContent=name+(isHost?' ♛':'');
+
+    const state=document.createElement('span');
+    state.className='royal-player-state';
+
+    if(alive){
+     state.textContent='حذف‌شده';
+    }else if(p.isReady){
+     state.textContent='آماده ورود به بازی';
+    }else{
+     state.textContent='در انتظار آمادگی';
+    }
+
+    const number=document.createElement('span');
+    number.className='royal-player-number';
+    number.textContent=String(index+1).padStart(2,'0');
+
+    info.append(playerName,state);
+    li.append(avatar,info,number);
+    list.append(li);
+   });
+  }
+
+  // نمایش عکس گرداننده
+  const host=roomPlayers.find(p=>p.UserId===currentHost);
+  const moderatorName=$('moderatorName');
+  const moderatorAvatar=$('moderatorAvatar');
+
+  if(host){
+   const name=host.PlayerName||'گرداننده';
+
+   if(moderatorName){
+    moderatorName.textContent=name;
+   }
+
+   if(moderatorAvatar){
+    renderPlayerAvatar(
+     moderatorAvatar,
+     host.avatarFileId,
+     Array.from(name.trim())[0]||'♛'
+    );
+   }
+
+  }else{
+   if(moderatorName){
+    moderatorName.textContent='در انتظار گرداننده';
+   }
+
+   if(moderatorAvatar){
+    moderatorAvatar.textContent='♛';
+   }
+  }
+
+  const count=document.querySelector('#game .royal-player-count');
+
+  if(count){
+   count.textContent=roomPlayers.length+' / ۱۲ بازیکن';
+  }
+
+  const readyButton=$('readyButton');
+
+  if(readyButton){
+   readyButton.textContent=ready
+    ?'✓ آمادگی شما ثبت شده'
+    :'♛ اعلام آمادگی';
+  }
+
+ }catch(e){
+  console.error('Refresh players error:',e);
+  say('خطا در دریافت بازیکنان: '+e.message);
+ }
+}
 async function setReady(){
  try{
   if(!myPlayerRow)throw new Error('اطلاعات بازیکن پیدا نشد.');
