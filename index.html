@@ -3329,93 +3329,258 @@ setupVoiceControls();
 </style>
 
 <script>
-/* MAFIA MAN — SPEAKING TURN UI */
 
+/* MAFIA MAN — SPEAKING TURN UI v2 */
 (function () {
   const oldRefreshPlayers = window.refreshPlayers;
   const oldRenderActions = window.renderActions;
 
-  window.refreshPlayers = async function () {
-    await oldRefreshPlayers.apply(this, arguments);
+  function decorateCards(requests = []) {
+    const cards = document.querySelectorAll('#players .royal-player-card');
 
-    const list = document.getElementById('players');
-    if (!list) return;
-
-    list.querySelectorAll('.royal-player-card').forEach((card, index) => {
-      const player = window.roomPlayers?.[index];
+    cards.forEach((card, index) => {
+      const player = roomPlayers[index];
       if (!player) return;
 
-      card.classList.toggle(
-        'is-speaker',
-        player.UserId === window.currentSpeakerId
-      );
+      card.querySelectorAll('.mafia-turn-badge,.mafia-request-badge')
+        .forEach(el => el.remove());
 
-      if (player.UserId === window.currentSpeakerId) {
-        const mark = document.createElement('small');
-        mark.textContent = '🎙 نوبت صحبت';
-        mark.style.color = '#f3d38e';
-        mark.style.fontWeight = 'bold';
-        card.appendChild(mark);
+      card.classList.toggle('is-speaker', player.UserId === currentSpeakerId);
+
+      if (player.UserId === currentSpeakerId) {
+        const badge = document.createElement('small');
+        badge.className = 'mafia-turn-badge';
+        badge.textContent = '🎙 نوبت صحبت';
+        card.appendChild(badge);
+      }
+
+      if (requests.some(q => q.senderId === player.UserId && q.status === 'pending')) {
+        const badge = document.createElement('small');
+        badge.className = 'mafia-request-badge';
+        badge.textContent = '✋ درخواست صحبت';
+        card.appendChild(badge);
       }
     });
+  }
+
+  async function refreshSpeakPanel() {
+    if (currentPhase !== 'discussion' || !currentRoom) return;
+
+    const tools = document.querySelector('#actionArea .mafia-discussion-tools');
+    if (!tools) return;
+
+    try {
+      const response = await callSocial('listSpeakRequests');
+      const requests = response.requests || [];
+      decorateCards(requests);
+
+      const list = tools.querySelector('.mafia-request-list');
+      list.innerHTML = '';
+
+      const pending = requests.filter(q => q.status === 'pending');
+
+      if (!pending.length) {
+        list.textContent = 'درخواست در انتظاری وجود ندارد.';
+      }
+
+      pending.forEach(q => {
+        const row = document.createElement('div');
+        row.className = 'mafia-request-row';
+
+        const label = document.createElement('span');
+        label.textContent = '✋ ' + q.senderName + ' درخواست نوبت صحبت دارد';
+        row.appendChild(label);
+
+        if (currentSpeakerId === userId && q.targetId === userId) {
+          const accept = document.createElement('button');
+          accept.textContent = 'انتخاب برای نوبت بعد';
+
+          accept.onclick = async () => {
+            try {
+              const result = await callSocial('respondSpeak', {
+                requestId: q.id,
+                decision: 'accepted'
+              });
+              say(result.message || 'نوبت صحبت منتقل شد.');
+              await refreshGameState();
+              await refreshPlayers();
+              renderActions();
+            } catch (e) {
+              say(e.message);
+            }
+          };
+
+          const reject = document.createElement('button');
+          reject.textContent = 'رد درخواست';
+
+          reject.onclick = async () => {
+            try {
+              await callSocial('respondSpeak', {
+                requestId: q.id,
+                decision: 'rejected'
+              });
+              await refreshSpeakPanel();
+            } catch (e) {
+              say(e.message);
+            }
+          };
+
+          row.append(accept, reject);
+        }
+
+        list.appendChild(row);
+      });
+
+      const reactions = await callSocial('listSpeechReactions');
+
+      tools.querySelector('.mafia-reaction-counts').textContent =
+        '👍 ' + (reactions.likes || 0) +
+        '   👎 ' + (reactions.dislikes || 0);
+
+      tools.querySelectorAll('[data-reaction]').forEach(button => {
+        button.classList.toggle(
+          'selected',
+          reactions.myReaction === button.dataset.reaction
+        );
+      });
+
+    } catch (e) {
+      console.warn('Discussion panel:', e);
+    }
+  }
+
+  window.refreshPlayers = async function () {
+    if (oldRefreshPlayers) await oldRefreshPlayers.apply(this, arguments);
+
+    try {
+      const result = currentPhase === 'discussion'
+        ? await callSocial('listSpeakRequests')
+        : { requests: [] };
+
+      decorateCards(result.requests || []);
+    } catch (e) {
+      console.warn(e);
+    }
   };
 
   window.renderActions = function () {
-    oldRenderActions.apply(this, arguments);
-
-    if (window.currentPhase !== 'discussion') return;
+    if (currentPhase !== 'discussion') {
+      return oldRenderActions.apply(this, arguments);
+    }
 
     const area = document.getElementById('actionArea');
-    if (!area || area.querySelector('.speech-tools')) return;
+    if (!area) return;
 
-    const tools = document.createElement('div');
-    tools.className = 'speech-tools';
+    area.innerHTML = '';
 
-    const title = document.createElement('div');
-    title.className = 'speech-tools-title';
-    title.textContent = 'میز نوبت صحبت';
+    const speaker = roomPlayers.find(p => p.UserId === currentSpeakerId);
+    const tools = document.createElement('section');
+    tools.className = 'mafia-discussion-tools';
 
-    const info = document.createElement('div');
-    info.className = 'small';
-    info.textContent = 'برای درخواست نوبت صحبت، دکمه زیر را بزنید. گوینده فعلی درخواست‌ها را انتخاب می‌کند.';
+    const heading = document.createElement('div');
+    heading.className = 'speech-tools-title';
+    heading.textContent = 'میز نوبت صحبت';
+
+    const current = document.createElement('div');
+    current.className = 'mafia-current-speaker';
+    current.textContent = 'گوینده فعلی: ' +
+      (speaker?.PlayerName || 'تعیین نشده');
+
+    const help = document.createElement('div');
+    help.textContent =
+      'درخواست نوبت بدهید؛ گوینده فعلی نفر بعدی را انتخاب می‌کند.';
 
     const request = document.createElement('button');
-    request.className = 'primary';
+    request.className = 'primary wide';
     request.textContent = '♛ درخواست نوبت صحبت';
-    request.onclick = async function () {
+    request.disabled = !currentSpeakerId || currentSpeakerId === userId;
+
+    request.onclick = async () => {
       try {
-        if (!window.currentSpeakerId) {
-          throw new Error('هنوز گوینده‌ای تعیین نشده است.');
-        }
-        const result = await window.callSocial('requestSpeak', {
-          targetId: window.currentSpeakerId
+        const result = await callSocial('requestSpeak', {
+          targetId: currentSpeakerId
         });
-        window.say(result.message || 'درخواست صحبت ثبت شد.');
-        await window.loadSpeakRequests();
+        say(result.message || 'درخواست ثبت شد.');
+        await refreshSpeakPanel();
       } catch (e) {
-        window.say(e.message || 'ثبت درخواست ناموفق بود.');
+        say(e.message);
       }
     };
 
-    const requests = document.createElement('div');
-    requests.id = 'newSpeakRequests';
+    const requestTitle = document.createElement('div');
+    requestTitle.className = 'mafia-subheading';
+    requestTitle.textContent = 'درخواست‌های صحبت';
 
-    const reactions = document.createElement('div');
-    reactions.className = 'speech-reactions';
+    const requestList = document.createElement('div');
+    requestList.className = 'mafia-request-list';
 
-    const like = document.createElement('button');
-    like.textContent = '👍 لایک';
-    like.onclick = () => window.sendSpeechReaction?.('like');
+    const reactionTitle = document.createElement('div');
+    reactionTitle.className = 'mafia-subheading';
+    reactionTitle.textContent = 'واکنش به صحبت گوینده';
 
-    const dislike = document.createElement('button');
-    dislike.textContent = '👎 دیس‌لایک';
-    dislike.onclick = () => window.sendSpeechReaction?.('dislike');
+    const counts = document.createElement('div');
+    counts.className = 'mafia-reaction-counts';
+    counts.textContent = 'در حال دریافت واکنش‌ها...';
 
-    reactions.append(like, dislike);
-    tools.append(title, info, request, requests, reactions);
-    area.append(tools);
+    const reactionButtons = document.createElement('div');
+    reactionButtons.className = 'mafia-reaction-buttons';
 
-    window.loadSpeakRequests();
+    ['like', 'dislike'].forEach(type => {
+      const button = document.createElement('button');
+      button.dataset.reaction = type;
+      button.textContent = type === 'like' ? '👍 لایک' : '👎 دیس‌لایک';
+      button.disabled = !currentSpeakerId || currentSpeakerId === userId;
+
+      button.onclick = async () => {
+        try {
+          const result = await callSocial('reactToSpeech', {
+            reaction: type
+          });
+          say(result.message || 'واکنش ثبت شد.');
+          await refreshSpeakPanel();
+        } catch (e) {
+          say(e.message);
+        }
+      };
+
+      reactionButtons.appendChild(button);
+    });
+
+    tools.append(
+      heading,
+      current,
+      help,
+      request,
+      requestTitle,
+      requestList,
+      reactionTitle,
+      counts,
+      reactionButtons
+    );
+
+    if (currentSpeakerId === userId) {
+      const skip = document.createElement('button');
+      skip.className = 'secondary wide';
+      skip.textContent = 'ادامه صحبت من؛ رد همه درخواست‌ها';
+
+      skip.onclick = async () => {
+        try {
+          const result = await callSocial('skipSpeakRequests');
+          say(result.message || 'درخواست‌ها رد شدند.');
+          await refreshSpeakPanel();
+        } catch (e) {
+          say(e.message);
+        }
+      };
+
+      tools.appendChild(skip);
+    }
+
+    area.appendChild(tools);
+    refreshSpeakPanel();
+  };
+})();
+
   };
 })();
 </script>
