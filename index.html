@@ -10,6 +10,67 @@
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
 <style>
 
+#game .royal-chat-area {
+  display: none !important;
+}
+
+#game .royal-voice-area {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+#game .mafia-turn-badge,
+#game .mafia-request-badge {
+  display: block;
+  width: max-content;
+  margin-top: 6px;
+  padding: 4px 8px;
+  border: 1px solid #b68b45;
+  border-radius: 999px;
+  color: #f5d99b;
+  background: #261b0c;
+  font-size: 11px;
+}
+
+#game .mafia-discussion-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #8b6936;
+  border-radius: 14px;
+  background: linear-gradient(145deg,#1b160e,#090909);
+}
+
+#game .mafia-current-speaker,
+#game .mafia-subheading {
+  color: #f0cf8a;
+  font-weight: 700;
+}
+
+#game .mafia-request-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 8px;
+  margin: 6px 0;
+  border: 1px solid #554124;
+  border-radius: 10px;
+  background: #100d09;
+}
+
+#game .mafia-reaction-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#game .mafia-reaction-buttons button.selected {
+  background: #8a642b;
+  color: white;
+  border-color: #f0cf8a;
+}
+
 /* =====================================
    MAFIA MAN - ROYAL GAME ROOM
 ===================================== */
@@ -2097,7 +2158,6 @@ async function enterRoom(code){
   $('roomStatus').textContent='وضعیت: '+room.status;
 
   await refreshPlayers();
-  await loadChat();
   await refreshGameState();
   startRoomLoops();
  }catch(e){say('ورود به اتاق ناموفق بود: '+e.message)}
