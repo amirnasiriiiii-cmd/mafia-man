@@ -1169,6 +1169,21 @@ if (!roomcode && !adminActions.includes(action)) {
           break;
 
         case 'listSpeakRequests':
+                case 'skipSpeakRequests':
+          result = await skipSpeakRequests(userId, roomcode);
+          break;
+
+        case 'reactToSpeech':
+          result = await reactToSpeech(
+            userId,
+            roomcode,
+            clean(body.reaction, 20)
+          );
+          break;
+
+        case 'listSpeechReactions':
+          result = await listSpeechReactions(userId, roomcode);
+          break;
           result = await listSpeakRequests(userId, roomcode);
           break;
 
