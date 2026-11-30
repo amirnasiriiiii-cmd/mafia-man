@@ -807,27 +807,41 @@ async function leaveRoom(userId, roomcode) {
   };
 }
 
+
 async function getVoiceToken(userId, roomcode) {
   const livekitUrl = process.env.LIVEKIT_URL;
   const livekitKey = process.env.LIVEKIT_API_KEY;
   const livekitSecret = process.env.LIVEKIT_API_SECRET;
 
   if (!livekitUrl || !livekitKey || !livekitSecret) {
-    throw new Error('تنظیمات LiveKit کامل نیست.');
+    throw new Error('تنظیمات LiveKit کامل نیست. سه متغیر LIVEKIT_URL، LIVEKIT_API_KEY و LIVEKIT_API_SECRET را بررسی کن.');
   }
 
   const room = await getRoom(roomcode);
 
-  if (!room || room.status !== 'active') {
-    throw new Error('اتاق فعال نیست.');
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
   }
 
-  if (!isDiscussionPhase(room)) {
-    throw new Error('صدا فقط در مرحله بحث فعال است.');
+  const phase = String(room.currentphase || '').toLowerCase();
+
+  const isLobby = phase === 'lobby';
+  const isDiscussion = phase === 'discussion';
+
+  if (!isLobby && !isDiscussion) {
+    throw new Error('ارتباط صوتی فقط در لابی و مرحله بحث فعال است.');
   }
 
   if (room.isPaused === true) {
     throw new Error('بازی متوقف است.');
+  }
+
+  if (isLobby && room.status !== 'waiting') {
+    throw new Error('وضعیت اتاق برای ارتباط صوتی در لابی معتبر نیست.');
+  }
+
+  if (isDiscussion && room.status !== 'active') {
+    throw new Error('بازی فعال نیست.');
   }
 
   const { me } = await checkMembership(roomcode, userId);
@@ -837,7 +851,10 @@ async function getVoiceToken(userId, roomcode) {
   }
 
   const isSpeaker = room.currentSpeakerId === userId;
-  const voiceRoom = 'mafia-' + roomcode.replace(/[^a-zA-Z0-9_-]/g, '');
+  const canSpeak = isLobby || isSpeaker;
+
+  const voiceRoom =
+    'mafia-' + roomcode.replace(/[^a-zA-Z0-9_-]/g, '');
 
   const token = new AccessToken(
     livekitKey,
@@ -853,8 +870,8 @@ async function getVoiceToken(userId, roomcode) {
     roomJoin: true,
     room: voiceRoom,
     canSubscribe: true,
-    canPublish: isSpeaker,
-    ...(isSpeaker
+    canPublish: canSpeak,
+    ...(canSpeak
       ? { canPublishSources: [TrackSource.MICROPHONE] }
       : {})
   });
@@ -865,9 +882,10 @@ async function getVoiceToken(userId, roomcode) {
     token: await token.toJwt(),
     room: voiceRoom,
     identity: userId,
-    canPublish: isSpeaker
+    canPublish: canSpeak
   };
 }
+
 
 // ------------------------------------------
 // MAIN
