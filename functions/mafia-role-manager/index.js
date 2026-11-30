@@ -39,6 +39,87 @@ const shuffle = array => {
   return a;
 };
 
+
+async function leaveRoom(userId, roomcode) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+
+  const players = await getPlayers(roomcode);
+  const me = players.find(p => p.UserId === userId);
+
+  if (!me) throw new Error('شما عضو این اتاق نیستید.');
+
+  // با خروج میزبان، اتاق بسته می‌شود.
+  if (room.hostId === userId) {
+    await updateRow(CONFIG.roomsTable, room.$id, {
+      hostId: '',
+      assistantModeratorId: '',
+      currentSpeakerId: '',
+      status: 'closed',
+      currentphase: 'closed',
+      isPaused: true
+    });
+
+    for (const player of players) {
+      await deleteRow(CONFIG.playersTable, player.$id);
+    }
+
+    return {
+      success: true,
+      roomClosed: true,
+      message: 'میزبان خارج شد و اتاق بسته شد.'
+    };
+  }
+
+  const roomChanges = {};
+
+  if (room.assistantModeratorId === userId) {
+    roomChanges.assistantModeratorId = '';
+  }
+
+  // اگر گوینده فعلی خارج شد، نوبت به بازیکن زنده بعدی برسد.
+  if (room.currentSpeakerId === userId) {
+    const oldIndex = players.findIndex(
+      p => p.UserId === userId
+    );
+
+    let nextSpeaker = null;
+
+    for (let step = 1; step < players.length; step++) {
+      const candidate =
+        players[(oldIndex + step) % players.length];
+
+      if (
+        candidate &&
+        candidate.UserId !== userId &&
+        candidate.isAlive !== false
+      ) {
+        nextSpeaker = candidate;
+        break;
+      }
+    }
+
+    roomChanges.currentSpeakerId =
+      nextSpeaker?.UserId || '';
+  }
+
+  if (Object.keys(roomChanges).length) {
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      roomChanges
+    );
+  }
+
+  await deleteRow(CONFIG.playersTable, me.$id);
+
+  return {
+    success: true,
+    roomClosed: false,
+    message: 'با موفقیت از اتاق خارج شدی.'
+  };
+}
+
 function mafiaCount(n) {
   if (n <= 5) return 1;
   if (n <= 8) return 2;
