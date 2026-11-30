@@ -10,792 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/appwrite@20.0.0"></script>
 <style>
 
-/* =========================================
-   MAFIA MAN - SECRET ROYAL CLUB
-   PRIVATE WAITING ROOM DESIGN
-========================================= */
-
-#game.mafia-pregame {
-  --club-gold: #d6ad62;
-  --club-light: #f4dfad;
-  --club-muted: #a99572;
-  --club-dark: #080808;
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 12px 8px 35px;
-  color: #f3e7d0;
-  font-family: inherit;
-  position: relative;
-}
-
-#game.mafia-pregame * {
-  box-sizing: border-box;
-}
-
-#game.mafia-pregame button {
-  font-family: inherit;
-  cursor: pointer;
-}
-
-/* MAIN ENTRANCE */
-
-#game .club-entrance {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  text-align: center;
-  padding: 18px 17px 23px;
-  border: 1px solid #98733c;
-  border-radius: 23px;
-  background:
-    radial-gradient(ellipse at 50% 8%, #75511d55, transparent 39%),
-    radial-gradient(ellipse at 50% 100%, #9b70252a, transparent 43%),
-    linear-gradient(160deg, #19140e 0%, #0b0b0c 48%, #050506 100%);
-  box-shadow:
-    0 20px 55px #000e,
-    inset 0 0 45px #d3a34a12,
-    0 0 1px 1px #d6ad6233;
-}
-
-#game .club-entrance:before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 9px;
-  border: 1px solid #b58b4a55;
-  border-radius: 17px;
-  pointer-events: none;
-}
-
-#game .club-entrance:after {
-  content: "♛";
-  position: absolute;
-  z-index: -1;
-  left: -30px;
-  bottom: -75px;
-  font-size: 210px;
-  line-height: 1;
-  color: #d5a94d;
-  opacity: .035;
-  transform: rotate(-12deg);
-  pointer-events: none;
-}
-
-#game .club-topline {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  direction: ltr;
-  color: #9e845a;
-  font-size: 8px;
-  letter-spacing: 2px;
-  padding: 0 5px;
-}
-
-#game .club-emblem {
-  display: flex;
-  justify-content: center;
-  margin: 24px auto 12px;
-}
-
-#game .emblem-ring {
-  width: 105px;
-  height: 105px;
-  border: 1px solid #c49a50;
-  border-radius: 50%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-  background:
-    radial-gradient(circle, #3a2a14 0%, #100d09 68%);
-  box-shadow:
-    0 0 0 5px #d2a44b0b,
-    0 0 0 6px #a47b3d77,
-    0 0 32px #c18d3940,
-    inset 0 0 20px #d6ad6222;
-}
-
-#game .emblem-ring:before,
-#game .emblem-ring:after {
-  content: "";
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  border: 1px solid #d7b46e;
-  transform: rotate(45deg);
-  background: #171108;
-}
-
-#game .emblem-ring:before { top: 9px; }
-#game .emblem-ring:after { bottom: 9px; }
-
-#game .emblem-crown {
-  color: #f4d48e;
-  font-size: 39px;
-  line-height: 1;
-  text-shadow: 0 0 20px #e7bd6a99;
-}
-
-#game .emblem-letters {
-  direction: ltr;
-  color: #c9a15c;
-  font: bold 10px Georgia, serif;
-  letter-spacing: 5px;
-  margin-top: 5px;
-  padding-left: 5px;
-}
-
-#game .club-brand {
-  direction: ltr;
-  color: #f3dfb5;
-  font: 900 32px Georgia, "Times New Roman", serif;
-  letter-spacing: 5px;
-  text-shadow: 0 3px 20px #d3a34a55;
-}
-
-#game .club-brand span {
-  color: #c79b50;
-}
-
-#game .club-subbrand {
-  direction: ltr;
-  color: #ad8a51;
-  font-size: 9px;
-  letter-spacing: 5px;
-  margin-top: 7px;
-}
-
-#game .club-gold-rule {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin: 20px auto;
-}
-
-#game .club-gold-rule i {
-  width: 65px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #d2a75f);
-}
-
-#game .club-gold-rule i:last-child {
-  transform: rotate(180deg);
-}
-
-#game .club-gold-rule b {
-  color: #e8c77f;
-  font-size: 14px;
-}
-
-#game .club-title > span {
-  color: #b79b6a;
-  font-size: 11px;
-}
-
-#game .club-title h2 {
-  color: #f2d9a5;
-  font-size: 23px;
-  font-weight: 900;
-  margin: 8px 0;
-  text-shadow: 0 2px 16px #d5a64a33;
-}
-
-#game .club-title p {
-  color: #a99a80;
-  font-size: 10px;
-  line-height: 2;
-  margin: 0;
-}
-
-/* ROOM INVITATION TICKET */
-
-#game .club-room-ticket {
-  margin: 23px 1px 0;
-  padding: 14px 14px 10px;
-  border: 1px solid #8d6b37;
-  border-radius: 13px;
-  background:
-    linear-gradient(120deg, #d4a6530b, transparent 50%),
-    #070707d9;
-  box-shadow: inset 0 0 22px #d3a34a0b, 0 8px 20px #0008;
-  text-align: right;
-}
-
-#game .ticket-label,
-#game .ticket-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-#game .ticket-label {
-  direction: ltr;
-  color: #c29a58;
-  font-size: 8px;
-  letter-spacing: 2px;
-}
-
-#game .ticket-lock {
-  direction: rtl;
-  letter-spacing: 0;
-  color: #a99777;
-}
-
-#game .ticket-code-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 13px 0;
-}
-
-#game .ticket-code {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  min-width: 0;
-}
-
-#game .ticket-code small {
-  color: #a99777;
-  font-size: 10px;
-}
-
-#game .ticket-code strong {
-  direction: ltr;
-  text-align: right;
-  color: #ffe4a7;
-  font: bold 25px Georgia, serif;
-  letter-spacing: 4px;
-  overflow-wrap: anywhere;
-  text-shadow: 0 0 16px #e4b95e55;
-}
-
-#game .club-copy-button {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #b28a47;
-  border-radius: 10px;
-  color: #f3d69a;
-  background: linear-gradient(145deg, #382713, #100d09);
-  font-size: 20px;
-  box-shadow: inset 0 0 12px #d6ad621c;
-}
-
-#game .club-copy-button:active {
-  transform: scale(.94);
-}
-
-#game .ticket-footer {
-  direction: ltr;
-  padding-top: 9px;
-  border-top: 1px dashed #74572f;
-  color: #8f7448;
-  font-size: 7px;
-  letter-spacing: 2px;
-}
-
-#game .ticket-footer span:nth-child(2) {
-  color: #d2a75f;
-  font-size: 13px;
-}
-
-#game .club-room-status {
-  display: inline-block;
-  max-width: 100%;
-  margin-top: 14px;
-  padding: 7px 17px;
-  border: 1px solid #776039;
-  border-radius: 30px;
-  background: #17130c;
-  color: #e0c58f;
-  font-size: 10px;
-  box-shadow: 0 0 16px #c89a4820;
-}
-
-#game .club-bottom-decoration {
-  display: flex;
-  justify-content: center;
-  gap: 19px;
-  margin-top: 20px;
-  color: #a78245;
-  font-size: 13px;
-  opacity: .8;
-}
-
-/* SECTION HEADINGS */
-
-#game .club-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 26px 5px 13px;
-}
-
-#game .section-number {
-  flex: 0 0 39px;
-  width: 39px;
-  height: 39px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #9d793f;
-  border-radius: 11px;
-  background: linear-gradient(145deg, #302213, #0d0b08);
-  color: #e8c47b;
-  font: bold 12px Georgia, serif;
-  box-shadow: 0 0 16px #b78a3a18;
-}
-
-#game .section-en {
-  display: block;
-  direction: ltr;
-  color: #a98850;
-  font-size: 8px;
-  letter-spacing: 2px;
-  margin-bottom: 4px;
-}
-
-#game .club-section-heading h3 {
-  color: #f1d8a6;
-  font-size: 17px;
-  margin: 0;
-}
-
-#game .club-section-heading p {
-  color: #9d9079;
-  font-size: 10px;
-  margin: 5px 0 0;
-}
-
-#game .section-crown {
-  margin-right: auto;
-  color: #c29a56;
-  font-size: 24px;
-  text-shadow: 0 0 15px #c99b4b44;
-}
-
-/* FAMILY MEMBERS PANEL */
-
-#game .club-members-panel {
-  position: relative;
-  overflow: hidden;
-  padding: 15px;
-  border: 1px solid #876637;
-  border-radius: 17px;
-  background:
-    radial-gradient(ellipse at 50% 0%, #8c642326, transparent 65%),
-    linear-gradient(150deg, #1b160f, #09090a 75%);
-  box-shadow: 0 15px 35px #000a, inset 0 0 25px #c18d3410;
-}
-
-#game .members-panel-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
-#game .members-panel-header > div:first-child {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-#game .members-overline {
-  direction: ltr;
-  color: #a98951;
-  font-size: 8px;
-  letter-spacing: 2px;
-}
-
-#game .members-panel-header strong {
-  color: #f0d8a8;
-  font-size: 14px;
-}
-
-#game .members-capacity {
-  border: 1px solid #72552e;
-  border-radius: 30px;
-  background: #100d09;
-  color: #bba477;
-  padding: 6px 9px;
-  font-size: 9px;
-  white-space: nowrap;
-}
-
-#game .members-capacity b {
-  color: #f0d18e;
-  font-size: 14px;
-  margin: 0 3px;
-}
-
-#game .members-gold-line {
-  height: 1px;
-  margin: 13px 0;
-  background: linear-gradient(90deg, transparent, #a98042, transparent);
-}
-
-#game #players.club-player-list {
-  counter-reset: club-seat;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-#game #players.club-player-list .player-card {
-  counter-increment: club-seat;
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 72px;
-  margin: 0;
-  padding: 11px 9px;
-  padding-left: 29px;
-  overflow-wrap: anywhere;
-  border: 1px solid #5f4929;
-  border-radius: 12px;
-  background:
-    linear-gradient(120deg, #2a2012, #11100e 65%, #0b0b0c);
-  color: #e9d9b9;
-  font-size: 11px;
-  line-height: 1.8;
-  box-shadow: inset 0 0 16px #c99b4610, 0 5px 12px #0006;
-}
-
-#game #players.club-player-list .player-card:before {
-  content: counter(club-seat, decimal-leading-zero);
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 25px;
-  height: 25px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #a17b40;
-  border-radius: 50%;
-  background: #100d08;
-  color: #e8c77e;
-  font: bold 9px Georgia, serif;
-  direction: ltr;
-}
-
-#game #players.club-player-list .player-card:after {
-  content: "♟";
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #b08a4c;
-  font-size: 17px;
-  opacity: .85;
-}
-
-#game #players.club-player-list .player-card:nth-child(1) {
-  border-color: #b28c4d;
-  background: linear-gradient(120deg, #382817, #171109);
-}
-
-#game .members-footer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 11px;
-  border-top: 1px solid #5c4629;
-  margin-top: 14px;
-  padding-top: 12px;
-  direction: ltr;
-  color: #a98a54;
-  font-size: 8px;
-  letter-spacing: 2px;
-}
-
-#game .members-footer span {
-  color: #e2bd70;
-}
-
-/* COMMAND PANEL */
-
-#game .club-command-panel {
-  position: relative;
-  margin: 16px 0;
-  padding: 17px;
-  border: 1px solid #a17a3d;
-  border-radius: 17px;
-  background:
-    radial-gradient(circle at 0 0, #a77b302e, transparent 45%),
-    linear-gradient(145deg, #21190f, #0b0a09 70%);
-  box-shadow: 0 15px 32px #000a, inset 0 0 24px #c18d3410;
-}
-
-#game .command-top {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-#game .command-icon {
-  flex: 0 0 48px;
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #a78349;
-  border-radius: 13px;
-  color: #f0cf87;
-  background: linear-gradient(145deg, #3a2915, #110e09);
-  font-size: 26px;
-  box-shadow: 0 0 20px #c79a4820;
-}
-
-#game .command-top > div:last-child {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-#game .command-overline {
-  direction: ltr;
-  color: #b18a4d;
-  font-size: 8px;
-  letter-spacing: 2px;
-}
-
-#game .command-top strong {
-  color: #f3dfb7;
-  font-size: 14px;
-}
-
-#game .command-top p {
-  color: #a99a81;
-  font-size: 10px;
-  margin: 0;
-}
-
-#game .club-ready-button,
-#game .club-start-button {
-  min-height: 53px;
-  margin-top: 17px;
-  border: 1px solid #ffe4a5;
-  border-radius: 11px;
-  background: linear-gradient(110deg, #f5e0ae 0%, #d2a24d 48%, #956321 100%) !important;
-  color: #1b1207 !important;
-  font-weight: 900;
-  font-size: 15px;
-  letter-spacing: .2px;
-  box-shadow: 0 7px 22px #bd8b3b44, inset 0 1px 0 #fff9;
-  transition: transform .15s, filter .15s;
-}
-
-#game .club-ready-button span,
-#game .club-start-button span {
-  margin-left: 8px;
-  font-size: 19px;
-}
-
-#game .club-ready-button:active,
-#game .club-start-button:active {
-  transform: scale(.98);
-  filter: brightness(1.1);
-}
-
-#game .club-start-button {
-  background: linear-gradient(110deg, #fff0c8, #e0b65e 48%, #a66c25) !important;
-  font-size: 17px;
-  box-shadow: 0 0 25px #d5a34b55, inset 0 1px #fff;
-}
-
-#game .command-bottom {
-  display: flex;
-  justify-content: space-between;
-  direction: ltr;
-  margin-top: 13px;
-  padding-top: 11px;
-  border-top: 1px solid #59452b;
-  color: #94764a;
-  font-size: 7px;
-  letter-spacing: 2px;
-}
-
-#game .club-leave-button {
-  display: block;
-  margin: 13px auto 0;
-  padding: 8px 16px;
-  border: 1px solid #59452d;
-  border-radius: 8px;
-  background: #0c0b0a;
-  color: #ad9876;
-  font-size: 10px;
-}
-
-/* GAME PANEL */
-
-#game .club-game-panel {
-  padding: 14px;
-  border: 1px solid #9c7841;
-  border-radius: 17px;
-  background: linear-gradient(145deg, #20180f, #09090a);
-  box-shadow: 0 12px 28px #0009;
-}
-
-#game .club-game-panel .club-section-heading {
-  margin-top: 2px;
-}
-
-#game .club-game-inner {
-  padding: 13px;
-  border: 1px solid #5e482b;
-  border-radius: 12px;
-  background: #0b0a09;
-}
-
-#game .club-phase-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-#game .club-phase-row > div {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-#game .club-phase-row small {
-  color: #a68b5d;
-  font-size: 10px;
-}
-
-#game .club-phase-row strong {
-  color: #f1d9a7;
-  font-size: 16px;
-}
-
-#game .club-timer {
-  text-align: left;
-}
-
-#game .club-timer strong {
-  color: #eac779;
-  direction: rtl;
-}
-
-#game .club-role-card {
-  border: 1px solid #96723d;
-  background: #1b150d;
-  border-radius: 12px;
-}
-
-#game .club-operation-title {
-  color: #e5c787;
-  font-size: 13px;
-  margin: 16px 0 10px;
-}
-
-#game .club-moderator-area {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #59452d;
-}
-
-/* CHAT AND VOICE */
-
-#game .club-social-panel {
-  margin: 15px 0;
-  padding: 14px;
-  border: 1px solid #71562f;
-  border-radius: 16px;
-  background:
-    radial-gradient(ellipse at 100% 0%, #8b64201c, transparent 50%),
-    linear-gradient(145deg, #1b160f, #09090b);
-  box-shadow: 0 10px 25px #0008;
-}
-
-#game .club-social-panel .club-section-heading {
-  margin: 0 0 13px;
-}
-
-#game .club-chat-box {
-  min-height: 110px;
-  max-height: 260px;
-  overflow-y: auto;
-  border: 1px solid #5a462a;
-  border-radius: 11px;
-  background: #080808;
-}
-
-#game .club-chat-box .chat-message {
-  border: 1px solid #4c3a22;
-  border-radius: 9px;
-  background: #17130e;
-  color: #e4d2ad;
-}
-
-#game .club-chat-input {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-#game .club-chat-input input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  padding: 10px;
-  border: 1px solid #6b512d;
-  border-radius: 9px;
-  outline: none;
-  background: #090909;
-  color: #f1e2c5;
-  font-family: inherit;
-  font-size: 12px;
-}
-
-#game .club-chat-input input:focus {
-  border-color: #d1a65d;
-  box-shadow: 0 0 12px #bd8d3b22;
-}
-
-#game .club-chat-input button {
-  min-width: 67px;
-  border: 1px solid #e4c17a;
-  border-radius: 9px;
-  background: linear-gradient(110deg, #efd69e, #b98435);
-  color: #1b1207;
-  font-weight: bold;
-}
-
-#game .club-ptt-button {
-  min-height: 57px;
-  margin-top: 10px;
-  border: 1px solid #e6c77f;
-  border-radius: 11px;
-  background: linear-gradient(110deg, #f0d99f, #b78030);
-  color: #1b1207;
-  font-weight: bold;
-}
-
-#game .club-audio-button {
-  min-height: 44px;
-  margin-top: 9px;
-  border: 1px solid #70552e;
-  border-radius: 10px;
-  background: #17120c;
-  color: #e5c989;
-}
-
-#game #voiceStatus {
-  color: #bba77f;
+hbba77f;
   font-size: 11px;
   line-height: 1.8;
 }
@@ -1847,216 +1062,136 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   </div>
 </section>
 
+
 <section id="game" class="hidden mafia-pregame">
 
-  <!-- PRIVATE CLUB ENTRANCE -->
-  <div class="club-entrance">
+  <!-- سالن اصلی و جایگاه گرداننده -->
+  <div class="royal-room">
 
-    <div class="club-topline">
-      <span>EST. 2026</span>
-      <span>PRIVATE MEMBERS ONLY</span>
-    </div>
-
-    <div class="club-emblem">
-      <div class="emblem-ring">
-        <span class="emblem-crown">♛</span>
-        <span class="emblem-letters">M M</span>
+    <header class="royal-header">
+      <div class="royal-brand">MAFIA <span>MAN</span></div>
+      <div class="royal-subtitle">THE SECRET FAMILY</div>
+      <div class="royal-room-code">
+        <span>کد اتاق</span>
+        <strong id="currentRoomLabel"></strong>
+        <button onclick="copyRoomCode()" aria-label="کپی کد">▣</button>
       </div>
-    </div>
+    </header>
 
-    <div class="club-brand">MAFIA <span>MAN</span></div>
-    <div class="club-subbrand">THE SECRET FAMILY</div>
+    <div class="royal-stage">
 
-    <div class="club-gold-rule">
-      <i></i><b>✦</b><i></i>
-    </div>
+      <div class="stage-decoration">✦ &nbsp; THE MASTER OF THE GAME &nbsp; ✦</div>
 
-    <div class="club-title">
-      <span>به قلمرو خانواده خوش آمدی</span>
-      <h2>باشگاه مخفی مافیا</h2>
-      <p>اعتماد، قدرت و خیانت؛ همه‌چیز از اینجا آغاز می‌شود</p>
-    </div>
+      <div class="moderator-seat">
+        <div class="moderator-crown">♛</div>
+        <div class="moderator-label">گرداننده</div>
 
-    <div class="club-room-ticket">
-      <div class="ticket-label">
-        <span>PRIVATE ROOM</span>
-        <span class="ticket-lock">♜ محفوظ و اختصاصی</span>
-      </div>
+        <div class="moderator-avatar" id="moderatorAvatar">♛</div>
+        <div class="moderator-name" id="moderatorName">در انتظار گرداننده</div>
+        <div class="moderator-caption">MASTER OF CEREMONY</div>
 
-      <div class="ticket-code-row">
-        <div class="ticket-code">
-          <small>کد ورود به خانواده</small>
-          <strong id="currentRoomLabel"></strong>
+        <div class="moderator-controls">
+          <div class="moderator-timer">
+            <span>زمان باقی‌مانده</span>
+            <strong><b id="timer">۶۰</b> <small>ثانیه</small></strong>
+          </div>
+          <div class="moderator-phase">
+            <span>مرحله بازی</span>
+            <strong id="phaseName">لابی انتظار</strong>
+          </div>
         </div>
-        <button class="club-copy-button" onclick="copyRoomCode()" aria-label="کپی کد اتاق">▣</button>
+
+        <div id="roomStatus" class="royal-room-status">در انتظار بازیکنان</div>
       </div>
 
-      <div class="ticket-footer">
-        <span>MAFIA MAN CLUB</span>
-        <span>♛</span>
-        <span>INVITATION ONLY</span>
+      <div class="royal-divider">
+        <span></span><b>♛</b><span></span>
       </div>
-    </div>
 
-    <div id="roomStatus" class="club-room-status">در انتظار بازیکنان</div>
-
-    <div class="club-bottom-decoration">
-      <span>♠</span><span>♦</span><span>♣</span><span>♥</span>
-    </div>
-  </div>
-
-  <!-- MEMBERS -->
-  <div class="club-section-heading">
-    <div class="section-number">01</div>
-    <div>
-      <span class="section-en">THE FAMILY MEMBERS</span>
-      <h3>اعضای خانواده</h3>
-      <p>جایگاه اختصاصی اعضای حاضر در این اتاق</p>
-    </div>
-    <div class="section-crown">♛</div>
-  </div>
-
-  <div class="club-members-panel">
-    <div class="members-panel-header">
-      <div>
-        <span class="members-overline">THE INNER CIRCLE</span>
-        <strong>میز اعضای خانواده</strong>
-      </div>
-      <div class="members-capacity">حداکثر <b>۱۲</b> نفر</div>
-    </div>
-
-    <div class="members-gold-line"></div>
-
-    <ul id="players" class="club-player-list"></ul>
-
-    <div class="members-footer">
-      <span>✦</span>
-      <span>LOYALTY IS EVERYTHING</span>
-      <span>✦</span>
-    </div>
-  </div>
-
-  <!-- READY AND START -->
-  <div class="club-command-panel">
-
-    <div class="command-top">
-      <div class="command-icon">♜</div>
-      <div>
-        <span class="command-overline">YOUR NEXT MOVE</span>
-        <strong>آماده ورود به بازی هستی؟</strong>
-        <p>جایگاهت را در خانواده تأیید کن</p>
-      </div>
-    </div>
-
-    <button id="readyButton" class="wide club-ready-button" onclick="setReady()">
-      <span>♛</span> اعلام آمادگی
-    </button>
-
-    <button id="startButton" class="wide club-start-button hidden" onclick="startGame()">
-      <span>♛</span> آغاز بازی
-    </button>
-
-    <div class="command-bottom">
-      <span>THE NIGHT IS WAITING</span>
-      <span>MAFIA MAN</span>
-    </div>
-
-    <button class="club-leave-button" onclick="leaveRoom()">
-      خروج از باشگاه
-    </button>
-  </div>
-
-  <!-- GAME STATE -->
-  <div id="gamePanel" class="panel hidden club-game-panel">
-    <div class="club-section-heading">
-      <div class="section-number">02</div>
-      <div>
-        <span class="section-en">GAME CONTROL</span>
-        <h3>میز فرماندهی بازی</h3>
-      </div>
-    </div>
-
-    <div class="club-game-inner">
-      <div class="club-phase-row">
+      <!-- فهرست عمودی بازیکنان -->
+      <div class="royal-players-heading">
         <div>
-          <small>مرحله فعلی</small>
-          <strong id="phaseName">لابی</strong>
+          <small>THE PLAYERS</small>
+          <h3>بازیکنان اتاق</h3>
         </div>
-        <div class="club-timer">
-          <small>زمان باقی‌مانده</small>
-          <strong><span id="timer">۶۰</span> ثانیه</strong>
+        <span class="royal-player-count">۱۲ صندلی</span>
+      </div>
+
+      <div class="royal-players-frame">
+        <ul id="players" class="royal-player-list"></ul>
+      </div>
+
+      <!-- آماده سازی و شروع -->
+      <div class="royal-ready-panel">
+        <div class="royal-ready-title">جایگاه خود را تأیید کن</div>
+        <button id="readyButton" class="royal-ready-button" onclick="setReady()">
+          ♛ &nbsp; اعلام آمادگی
+        </button>
+        <button id="startButton" class="royal-start-button hidden" onclick="startGame()">
+          شروع بازی
+        </button>
+        <button class="royal-leave-button" onclick="leaveRoom()">خروج از اتاق</button>
+      </div>
+
+      <!-- بخش عملیات بازی -->
+      <div id="gamePanel" class="hidden royal-game-panel">
+        <div class="royal-panel-heading">میز عملیات بازی</div>
+
+        <div id="pauseStatus" class="small"></div>
+
+        <div id="myRole" class="hidden royal-role-card">
+          <div>نقش محرمانه شما</div>
+          <strong id="roleName">نامشخص</strong>
+          <div id="roleDescription" class="small"></div>
+        </div>
+
+        <div id="actionArea"></div>
+
+        <div id="moderatorArea" class="hidden royal-moderator-actions">
+          <button class="wide" onclick="advancePhase()">مرحله بعد</button>
+          <button class="wide secondary" onclick="togglePause()">توقف / ادامه بازی</button>
+          <button class="wide secondary" onclick="showModeratorRoles()">مشاهده نقش‌ها</button>
         </div>
       </div>
 
-      <div id="pauseStatus" class="small"></div>
-
-      <div id="myRole" class="role-card hidden club-role-card">
-        <div>نقش محرمانه شما</div>
-        <div id="roleName" class="role-name">نامشخص</div>
-        <div id="roleDescription" class="small"></div>
-      </div>
-
-      <div class="club-operation-title">عملیات بازی</div>
-      <div id="actionArea"></div>
-
-      <div id="moderatorArea" class="hidden club-moderator-area">
-        <button class="wide" onclick="advancePhase()">مرحله بعد</button>
-        <button class="wide secondary" onclick="togglePause()">توقف / ادامه بازی</button>
-        <button class="wide secondary" onclick="showModeratorRoles()">مشاهده نقش‌ها</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- FAMILY CHAT -->
-  <div class="club-social-panel pregame-chat-panel">
-    <div class="club-section-heading">
-      <div class="section-number">03</div>
-      <div>
-        <span class="section-en">PRIVATE CONVERSATION</span>
-        <h3>گفتگوی خانواده</h3>
-        <p>ارتباط اعضای حاضر در اتاق</p>
-      </div>
-      <div class="section-crown">✉</div>
     </div>
 
-    <div id="chatBox" class="chat-box club-chat-box"></div>
+    <!-- نوار ارتباط پایین صفحه -->
+    <div class="royal-bottom-bar">
 
-    <div class="club-chat-input">
-      <input id="chatInput" maxlength="2000" placeholder="پیام خود را برای اعضای خانواده بنویس...">
-      <button onclick="sendChat()">ارسال</button>
-    </div>
-  </div>
+      <div class="royal-chat-area">
+        <div class="royal-chat-title">گفتگوی اتاق</div>
+        <div id="chatBox" class="royal-chat-messages"></div>
 
-  <!-- PRIVATE VOICE -->
-  <div class="club-social-panel pregame-voice-panel" id="voicePanel">
-    <div class="club-section-heading">
-      <div class="section-number">04</div>
-      <div>
-        <span class="section-en">PRIVATE VOICE CHANNEL</span>
-        <h3>ارتباط صوتی زنده</h3>
-        <p>صدای اعضای خانواده</p>
+        <div class="royal-chat-compose">
+          <input id="chatInput" maxlength="2000" placeholder="پیام بنویس...">
+          <button onclick="sendChat()" aria-label="ارسال پیام">➤</button>
+        </div>
       </div>
-      <div class="section-crown">♫</div>
+
+      <div id="voicePanel" class="royal-voice-area">
+        <div class="royal-voice-title">ارتباط صوتی</div>
+        <button id="pttButton" class="royal-ptt-button" disabled
+          aria-label="برای صحبت نگه دار">🎙</button>
+        <div id="voiceStatus" class="royal-voice-status">
+          برای صحبت دکمه را نگه دار
+        </div>
+        <button id="enableAudioButton" class="royal-audio-enable">
+          فعال‌سازی صدا
+        </button>
+        <div id="voiceAudio" class="hidden"></div>
+      </div>
+
     </div>
 
-    <p id="voiceStatus" class="small">در انتظار شروع مرحله گفتگو...</p>
+    <footer class="royal-footer">
+      ♛ &nbsp; MAFIA MAN &nbsp; ♛
+      <small>THE CITY NEVER SLEEPS</small>
+    </footer>
 
-    <button id="pttButton" class="wide club-ptt-button" disabled>
-      🎙️ برای صحبت نگه دار
-    </button>
-
-    <button id="enableAudioButton" class="wide secondary club-audio-button">
-      فعال‌سازی پخش صدای بازیکنان
-    </button>
-
-    <div id="voiceAudio" class="hidden"></div>
   </div>
+</section>
 
-  <div class="club-final-signature">
-    <span>♛</span>
-    <div>MAFIA MAN</div>
-    <small>THE CITY NEVER SLEEPS</small>
-  </div>
 
 </section>
 
@@ -2578,27 +1713,107 @@ async function loadPublicRooms(){
 
 
 /* بازیکنان و آمادگی */
+
 async function refreshPlayers(){
  if(!currentRoom)return;
+
  try{
   const r=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.players,
-   queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(100)]
+   databaseId:CFG.database,
+   tableId:CFG.players,
+   queries:[
+    Appwrite.Query.equal('roomcode',currentRoom),
+    Appwrite.Query.limit(100)
+   ]
   });
+
   roomPlayers=r.rows||[];
+
   const me=roomPlayers.find(p=>p.UserId===userId);
-  if(!me){say('عضویت شما در اتاق پیدا نشد.');return}
-  myPlayerRow=me.$id;ready=!!me.isReady;
-  $('players').innerHTML='';
-  for(const p of roomPlayers){
-   const li=document.createElement('li');li.className='player-card';
-   const alive=p.isAlive===false?'حذف‌شده':p.isReady?'آماده':'منتظر آمادگی';
-   li.textContent=(p.PlayerName||'بازیکن')+' — '+alive;
-   $('players').append(li);
+  if(!me){
+   say('عضویت شما در اتاق پیدا نشد.');
+   return;
   }
-  $('readyButton').textContent=ready?'لغو آمادگی':'اعلام آمادگی';
- }catch(e){say('خطا در دریافت بازیکنان: '+e.message)}
+
+  myPlayerRow=me.$id;
+  ready=!!me.isReady;
+
+  const list=$('players');
+  if(list){
+   list.innerHTML='';
+
+   roomPlayers.forEach((p,index)=>{
+    const name=p.PlayerName||'بازیکن';
+    const initial=Array.from(name.trim())[0]||'♟';
+    const alive=p.isAlive===false;
+    const isHost=p.UserId===currentHost;
+
+    const li=document.createElement('li');
+    li.className='royal-player-card';
+    if(isHost)li.classList.add('is-host');
+    if(alive)li.classList.add('is-out');
+
+    const avatar=document.createElement('div');
+    avatar.className='royal-player-avatar';
+    avatar.textContent=initial;
+
+    const info=document.createElement('div');
+    info.className='royal-player-info';
+
+    const playerName=document.createElement('span');
+    playerName.className='royal-player-name';
+    playerName.textContent=name+(isHost?' ♛':'');
+
+    const state=document.createElement('span');
+    state.className='royal-player-state';
+
+    if(alive){
+     state.textContent='حذف‌شده';
+    }else if(p.isReady){
+     state.textContent='آماده ورود به بازی';
+    }else{
+     state.textContent='در انتظار آمادگی';
+    }
+
+    const number=document.createElement('span');
+    number.className='royal-player-number';
+    number.textContent=String(index+1).padStart(2,'0');
+
+    info.append(playerName,state);
+    li.append(avatar,info,number);
+    list.append(li);
+   });
+  }
+
+  // نمایش گرداننده در جایگاه سلطنتی
+  const host=roomPlayers.find(p=>p.UserId===currentHost);
+  const moderatorName=$('moderatorName');
+  const moderatorAvatar=$('moderatorAvatar');
+
+  if(host){
+   const name=host.PlayerName||'گرداننده';
+   if(moderatorName)moderatorName.textContent=name;
+   if(moderatorAvatar){
+    moderatorAvatar.textContent=Array.from(name.trim())[0]||'♛';
+   }
+  }else{
+   if(moderatorName)moderatorName.textContent='در انتظار گرداننده';
+   if(moderatorAvatar)moderatorAvatar.textContent='♛';
+  }
+
+  const count=document.querySelector('#game .royal-player-count');
+  if(count)count.textContent=roomPlayers.length+' / ۱۲ بازیکن';
+
+  const readyButton=$('readyButton');
+  if(readyButton){
+   readyButton.textContent=ready?'✓ آمادگی شما ثبت شده':'♛ اعلام آمادگی';
+  }
+
+ }catch(e){
+  say('خطا در دریافت بازیکنان: '+e.message);
+ }
 }
+
 async function setReady(){
  try{
   if(!myPlayerRow)throw new Error('اطلاعات بازیکن پیدا نشد.');
