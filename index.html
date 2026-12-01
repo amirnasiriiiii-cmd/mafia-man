@@ -2191,7 +2191,7 @@ function authSay(m){
  el.style.display=m?'block':'none';
  el.style.color=m?'#f0c878':'';
 }
-async function guestLogin(){
+async function guestLogin() {
   
 async function guestLogin() {
   const button = $('guestMode')?.querySelector('button');
@@ -2517,15 +2517,36 @@ async function emailRegister() {
   }
 }
 
-async function emailLogin(){
- try{
-  requireSdk();
-  const email=$('email').value.trim(),password=$('password').value;
-  if(!email||!password)throw new Error('ایمیل و رمز عبور را وارد کن.');
-  await account.createEmailPasswordSession({email,password});
-  await enterApp();
- }catch(e){authSay(e.message)}
+
+async function emailLogin() {
+  try {
+    requireSdk();
+
+    const email = $('email').value.trim();
+    const password = $('password').value;
+
+    if (!email || !password) {
+      throw new Error('ایمیل و رمز عبور را وارد کن.');
+    }
+
+    try {
+      await account.get();
+    } catch (error) {
+      await account.createEmailPasswordSession({
+        email,
+        password
+      });
+    }
+
+    await saveRequiredProfile();
+    await enterApp();
+
+  } catch (error) {
+    console.error('Login error:', error);
+    authSay(error.message);
+  }
 }
+
 
 async function ensureAuth(){
  try{requireSdk();const u=await account.get();userId=u.$id;userName=u.name||userName||'بازیکن';return u}
@@ -2536,7 +2557,7 @@ async function enterApp(){
  requireSdk();
  const u=await account.get();
  userId=u.$id;
- userName=u.name||getName();
+ userName=getName()||u.name||'بازیکن';
 await loadSavedAvatar();
  $('welcome').classList.add('hidden');
  $('app').classList.remove('hidden');
