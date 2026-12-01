@@ -2463,7 +2463,20 @@ async function enterRoom(code){
    ready=!!existingPlayer.isReady;
 
    // اصلاح نام بازیکن‌های قدیمی یا مهمان
-   
+      // اصلاح نام بازیکن‌های قدیمی یا مهمان
+   const correctName = (userName || getName() || 'بازیکن').trim();
+
+   if (existingPlayer.PlayerName !== correctName) {
+     await db.updateRow({
+       databaseId: CFG.database,
+       tableId: CFG.players,
+       rowId: myPlayerRow,
+       data: {
+         PlayerName: correctName
+       }
+     });
+   }
+  }
 const AVATAR_BUCKET='6b0e0531001ffb14b30e';
 
 async function uploadPlayerAvatar(file){
