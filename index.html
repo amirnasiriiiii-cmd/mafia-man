@@ -4174,40 +4174,7 @@ async function enterRoom(code) {
 
 
    
-      // اصلاح نام بازیکن‌های قدیمی یا مهمان
-   const correctName = (userName || getName() || 'بازیکن').trim();
-
-   if (existingPlayer.PlayerName !== correctName) {
-     await db.updateRow({
-       databaseId: CFG.database,
-       tableId: CFG.players,
-       rowId: myPlayerRow,
-       data: {
-         PlayerName: correctName
-       }
-     });
-  currentRoom=code;
-  currentHost=room.hostId||'';
-  isModerator=currentHost===userId;
-  currentPhase=room.currentphase||'lobby';
-  currentSpeakerId=room.currentSpeakerId||'';
-
-  $('entry').classList.add('hidden');
-  $('game').classList.remove('hidden');
-  $('currentRoomLabel').textContent=code;
-  $('roomStatus').textContent='وضعیت: '+room.status;
-
-  await refreshPlayers();
-await refreshGameState();
-
-if (!['finished', 'closed'].includes(currentPhase)) {
-  startRoomLoops();
-}
- }catch(e){say('ورود به اتاق ناموفق بود: '+e.message)}
-}
-
-
-
+      // اصلاح نام بازیکن‌های قدیمی یا 
   const container = $('publicRooms');
   if(!container) return;
 
@@ -4215,7 +4182,7 @@ if (!['finished', 'closed'].includes(currentPhase)) {
     requireSdk();
 
     container.textContent = 'در حال دریافت اتاق‌های خانواده...';
-
+async function loadPublicRooms(){
     const result = await db.listRows({
       databaseId: CFG.database,
       tableId: CFG.rooms,
