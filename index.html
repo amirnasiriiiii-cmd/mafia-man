@@ -3171,12 +3171,14 @@ async function openPlayerProfile() {
 
     $('menuInfo').classList.remove('hidden');
 
-  } catch (error) {
+    } catch (error) {
     console.error('Profile error:', error);
+
+    $('menuInfo').classList.remove('hidden');
+
     message.textContent =
       'دریافت پروفایل ناموفق بود: ' + error.message;
   }
-}
 
 async function saveProfileChanges() {
   const message = $('profileMessage');
