@@ -4452,8 +4452,13 @@ royalRoom.classList.remove(
   isModerator=currentHost===userId||room.assistantModeratorId===userId||me?.isModerator===true;
 
   $('roomStatus').textContent='وضعیت: '+room.status;
-  $('phaseName').textContent=phaseLabel(currentPhase);
-  renderVictoryPanel(room);
+$('phaseName').textContent=phaseLabel(currentPhase);
+
+if (room.status === 'finished') {
+  await refreshPlayers();
+}
+
+renderVictoryPanel(room);
 $('gamePanel').classList.toggle(
   'hidden',
   !['active', 'finished'].includes(room.status)
