@@ -4298,36 +4298,28 @@ async function startGame(){
 
 /* به‌روزرسانی و تایمر */
 
-function startRoomLoops(){
- stopRoomLoops();
 
- refreshInterval=setInterval(async()=>{
-  if(!currentRoom||refreshing)return;
+function startRoomLoops() {
+  stopRoomLoops();
 
-  refreshing=true;
+  refreshInterval = setInterval(async () => {
+    if (!currentRoom || refreshing) return;
 
-  
-try {
-  await refreshPlayers();
-  await refreshGameState();
-  await loadChat();
-} catch(e) {
-  console.warn('Room refresh error:', e);
-} finally {
-  refreshing = false;
+    refreshing = true;
+
+    try {
+      await refreshPlayers();
+      await refreshGameState();
+      await loadChat();
+    } catch (e) {
+      console.warn('Room refresh error:', e);
+    } finally {
+      refreshing = false;
+    }
+  }, 4000);
+
+  timerInterval = setInterval(tickTimer, 1000);
 }
-
-   
-  }catch(e){
-   console.warn('Room refresh error:',e);
-  }finally{
-   refreshing=false;
-  }
- },4000);
-
- timerInterval=setInterval(tickTimer,1000);
-}
-
 
 function stopRoomLoops(){
  if(refreshInterval){clearInterval(refreshInterval);refreshInterval=null}
