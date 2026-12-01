@@ -3902,13 +3902,15 @@ async function loadStoreTransactions() {
 }
 
 /* SUPER ADMIN PANEL */
-/* ساخت و ورود به اتاق */
+
+/* ساخت اتاق */
 async function createRoom() {
   if (window.__mafiaCreatingRoom) return;
 
   const button = document.querySelector('button[onclick="createRoom()"]');
-  window.__mafiaCreatingRoom = true;
   const oldText = button?.textContent || 'ساخت اتاق';
+
+  window.__mafiaCreatingRoom = true;
 
   if (button) {
     button.disabled = true;
@@ -3919,18 +3921,24 @@ async function createRoom() {
 
   try {
     requireSdk();
-    if (!userId) throw new Error('ابتدا وارد حساب شو.');
+
+    if (!userId) {
+      throw new Error('ابتدا وارد حساب شو.');
+    }
 
     const mode = window.mafiaLobbyMode || 'friendly';
-    const roomcode = (mode === 'professional' ? 'P-' : 'F-') +
+    const roomcode =
+      (mode === 'professional' ? 'P-' : 'F-') +
       Math.random().toString(36).substring(2, 8).toUpperCase();
 
     const maxplayers = Number($('maxPlayers').value);
+
     if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
       throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
     }
 
     const scenario = $('scenario').value;
+
     if (scenario !== 'classic' && maxplayers < 10) {
       throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
     }
@@ -3955,6 +3963,7 @@ async function createRoom() {
     });
 
     roomId = created.$id;
+
     const joined = await enterRoom(roomcode);
 
     if (!joined) {
@@ -3965,7 +3974,8 @@ async function createRoom() {
           rowId: roomId
         });
       } catch (deleteError) {
-        console.error(deleteError);
+        console.error('Room cleanup error:', deleteError);
+
         await db.updateRow({
           databaseId: CFG.database,
           tableId: CFG.rooms,
@@ -3974,19 +3984,194 @@ async function createRoom() {
         });
       }
 
-      throw new Error('ورود ناموفق بود؛ اتاق پاک‌سازی شد.');
+      throw new Error('ورود به اتاق انجام نشد؛ اتاق بسته شد.');
     }
 
+    say('اتاق با موفقیت ساخته شد. کد اتاق: ' + roomcode);
+
   } catch (error) {
-    console.error(error);
-    say('ساخت اتاق ناموفق بود: ' + error.message);
+    console.error('Create room error:', error);
+    say('ساخت اتاق ناموفق بود: ' + (error?.message || 'خطای نامشخص'));
   } finally {
     window.__mafiaCreatingRoom = false;
+
     if (button) {
       button.disabled = false;
       button.textContent = oldText;
     }
   }
+}
+
+/* ورود با کد اتاق */
+async function joinRoom() {
+  const input = $('roomCode');
+  const code = input ? input.value.trim().toUpperCase() : '';
+
+  if (!code) {
+    say('کد اتاق را وارد کن.');
+    return;
+  }
+
+  await enterRoom(code);
+}
+
+/* ورود به اتاق */
+async function enterRoom(code) {
+  try {
+    requireSdk();
+
+    if (!userId) {
+      throw new Error('ابتدا وارد حساب شو.');
+    }
+
+    code = String(code || '').trim().toUpperCase();
+
+    if (!code) {
+      throw new Error('کد اتاق معتبر نیست.');
+    }
+
+    if (currentRoom && currentRoom !== code) {
+      throw new Error('ابتدا از اتاق فعلی خارج شو.');
+    }
+
+    const roomResult = await db.listRows({
+      databaseId: CFG.database,
+      tableId: CFG.rooms,
+      queries: [
+        Appwrite.Query.equal('roomcode', code),
+        Appwrite.Query.limit(1)
+      ]
+    });
+
+    if (!roomResult.rows.length) {
+      throw new Error('اتاق پیدا نشد.');
+    }
+
+    const room = roomResult.rows[0];
+
+    if (room.status === 'closed' || room.status === 'finished') {
+      throw new Error('این اتاق بسته شده است.');
+    }
+
+    const existingResult = await db.listRows({
+      databaseId: CFG.database,
+      tableId: CFG.players,
+      queries: [
+        Appwrite.Query.equal('roomcode', code),
+        Appwrite.Query.equal('UserId', userId),
+        Appwrite.Query.limit(1)
+      ]
+    });
+
+    let playerRowId = '';
+    let playerReady = false;
+
+    if (!existingResult.rows.length) {
+      if (room.status !== 'waiting') {
+        throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
+      }
+
+      const playersResult = await db.listRows({
+        databaseId: CFG.database,
+        tableId: CFG.players,
+        queries: [
+          Appwrite.Query.equal('roomcode', code),
+          Appwrite.Query.limit(100)
+        ]
+      });
+
+      const maxPlayers = Number(room.maxplayers) || 10;
+
+      if (playersResult.rows.length >= maxPlayers) {
+        throw new Error('ظرفیت اتاق تکمیل است.');
+      }
+
+      const playerName = (userName || getName() || 'بازیکن').trim();
+
+      const playerRow = await db.createRow({
+        databaseId: CFG.database,
+        tableId: CFG.players,
+        rowId: Appwrite.ID.unique(),
+        data: {
+          roomcode: code,
+          PlayerName: playerName,
+          UserId: userId,
+          avatarFileId: savedAvatarRef || '',
+          isReady: false,
+          isAlive: true,
+          isSilenced: false,
+          canVote: true,
+          hasSpoken: false,
+          isModerator: false
+        }
+      });
+
+      playerRowId = playerRow.$id;
+      playerReady = false;
+
+    } else {
+      const existingPlayer = existingResult.rows[0];
+
+      playerRowId = existingPlayer.$id;
+      playerReady = !!existingPlayer.isReady;
+
+      const updates = {};
+      const correctName = (userName || getName() || 'بازیکن').trim();
+
+      if (existingPlayer.PlayerName !== correctName) {
+        updates.PlayerName = correctName;
+      }
+
+      if (
+        savedAvatarRef &&
+        existingPlayer.avatarFileId !== savedAvatarRef
+      ) {
+        updates.avatarFileId = savedAvatarRef;
+      }
+
+      if (Object.keys(updates).length) {
+        await db.updateRow({
+          databaseId: CFG.database,
+          tableId: CFG.players,
+          rowId: playerRowId,
+          data: updates
+        });
+      }
+    }
+
+    myPlayerRow = playerRowId;
+    ready = playerReady;
+
+    currentRoom = code;
+    currentHost = room.hostId || '';
+    isModerator = currentHost === userId;
+    currentPhase = room.currentphase || 'lobby';
+    currentSpeakerId = room.currentSpeakerId || '';
+
+    $('entry').classList.add('hidden');
+    $('game').classList.remove('hidden');
+
+    $('currentRoomLabel').textContent = code;
+    $('roomStatus').textContent = 'وضعیت: ' + room.status;
+
+    await refreshPlayers();
+    await refreshGameState();
+
+    if (!['finished', 'closed'].includes(currentPhase)) {
+      startRoomLoops();
+    }
+
+    return true;
+
+  } catch (error) {
+    console.error('Enter room error:', error);
+
+    say('ورود به اتاق ناموفق بود: ' + (error?.message || 'خطای نامشخص'));
+
+    return false;
+  }
+}
+
 async function joinRoom(){
  const c=$('roomCode').value.trim().toUpperCase();
  if(!c){say('کد اتاق را وارد کن.');return}
