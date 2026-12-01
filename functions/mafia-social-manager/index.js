@@ -11,10 +11,18 @@ const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
   databaseId: '6b07af6f000798319ab0',
+
   roomsTable: '6b07af9d00191c9f315e',
-  playersTable: '6b07b22000258b36e472',
+  playersTable: '6b07b220003258b36e472',
   votesTable: '6b0b64e800311c669e35',
-  challengesTable: '6b0b65be0036f46d3263'
+  challengesTable: '6b0b65be0036f46d3263',
+
+  walletsTable: 'شناسه_جدول_store_wallets',
+  itemsTable: 'شناسه_جدول_store_items',
+  inventoryTable: 'شناسه_جدول_store_inventory',
+  transactionsTable: 'شناسه_جدول_store_transactions'
+};
+
 };
 
 function makeId() {
