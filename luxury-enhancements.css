@@ -512,3 +512,118 @@ img, video, canvas {
     font-size: 12px;
   }
 }
+/* MAFIA MAN — LUXURY VICTORY PANEL */
+
+#game .royal-victory-panel {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 18px 0;
+  padding: 24px 16px;
+  direction: rtl;
+  text-align: center;
+  color: #f5e7c5;
+  background:
+    radial-gradient(ellipse at top, rgba(174,130,55,.20), transparent 65%),
+    linear-gradient(145deg, #21190e, #090909 72%);
+  border: 1px solid #a98545;
+  border-radius: 20px;
+  box-shadow: 0 12px 35px rgba(0,0,0,.45);
+}
+
+#game .royal-victory-panel .victory-crown {
+  color: #e5bd70;
+  font-size: 42px;
+  margin-bottom: 8px;
+  text-shadow: 0 0 20px rgba(229,189,112,.35);
+}
+
+#game .royal-victory-panel .victory-eyebrow {
+  color: #c9a45e;
+  font-size: 10px;
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+}
+
+#game .royal-victory-panel h2 {
+  color: #f4d28d;
+  font-size: 23px;
+  margin: 8px 0;
+}
+
+#game .royal-victory-panel p {
+  color: #d7c7a6;
+  line-height: 1.9;
+}
+
+#game .victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 22px 0;
+}
+
+#game .victory-stats > div {
+  padding: 13px 5px;
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(201,164,94,.35);
+  border-radius: 12px;
+}
+
+#game .victory-stats strong {
+  display: block;
+  color: #f2cf83;
+  font-size: 23px;
+  margin-bottom: 6px;
+}
+
+#game .victory-stats span {
+  color: #c9b994;
+  font-size: 11px;
+}
+
+#game .victory-section-title {
+  color: #e4c27e;
+  font-weight: 700;
+  margin: 18px 0 12px;
+}
+
+#game .victory-player-list {
+  display: grid;
+  gap: 8px;
+}
+
+#game .victory-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  background: rgba(255,255,255,.04);
+  border: 1px solid rgba(201,164,94,.22);
+  border-radius: 10px;
+  color: #eee1c6;
+  text-align: right;
+}
+
+#game .victory-player strong {
+  color: #d9b66d;
+  font-size: 12px;
+}
+
+@media (max-width: 380px) {
+  #game .royal-victory-panel {
+    padding: 18px 10px;
+  }
+
+  #game .victory-stats {
+    gap: 5px;
+  }
+
+  #game .victory-stats strong {
+    font-size: 19px;
+  }
+
+  #game .victory-stats span {
+    font-size: 10px;
+  }
+}
