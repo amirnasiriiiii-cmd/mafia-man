@@ -1491,3 +1491,130 @@ hr,
     font-size: 11px;
   }
 }
+
+/* =========================================
+   MAFIA MAN — CINEMATIC NIGHT & DAY
+========================================= */
+
+/* حالت شب */
+#game .royal-room.royal-night {
+  border-color: #9d3939 !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #8c171744, transparent 48%),
+    radial-gradient(ellipse at 50% 70%, #4b101033, transparent 65%),
+    linear-gradient(180deg,#19090b,#080506 75%) !important;
+  box-shadow:
+    0 18px 50px #000d,
+    0 0 35px #a51d2830,
+    inset 0 0 55px #b51c2512 !important;
+}
+
+#game .royal-room.royal-night .royal-header {
+  border-color: #853638;
+}
+
+#game .royal-room.royal-night .royal-brand {
+  color: #ffcfbf !important;
+  text-shadow: 0 0 22px #b72b3d88;
+}
+
+#game .royal-room.royal-night .stage-decoration {
+  color: #d98787 !important;
+}
+
+#game .royal-room.royal-night .moderator-seat {
+  border-color: #9e4545 !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#8d252544,transparent 65%),
+    linear-gradient(145deg,#241011,#090607) !important;
+  box-shadow: 0 0 24px #a3233030 !important;
+}
+
+#game .royal-room.royal-night .moderator-crown {
+  color: #e58b83 !important;
+  text-shadow: 0 0 20px #c52e4088;
+}
+
+#game .royal-room.royal-night .royal-divider b {
+  color: #e57b79 !important;
+}
+
+/* حالت روز */
+#game .royal-room.royal-day {
+  border-color: #d5ad63 !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#d4a84e35,transparent 48%),
+    radial-gradient(ellipse at 50% 70%,#96702b18,transparent 65%),
+    linear-gradient(180deg,#21190e,#090806 75%) !important;
+  box-shadow:
+    0 18px 50px #000b,
+    0 0 35px #d4a84e22,
+    inset 0 0 50px #d5a44812 !important;
+}
+
+#game .royal-room.royal-day .royal-brand {
+  color: #ffe6ae !important;
+  text-shadow: 0 0 24px #e4b85c99;
+}
+
+#game .royal-room.royal-day .stage-decoration {
+  color: #f0d18e !important;
+}
+
+/* رأی‌گیری */
+#game .royal-room.royal-voting {
+  border-color: #c59a50 !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#a979303b,transparent 50%),
+    linear-gradient(180deg,#1d150b,#080706 80%) !important;
+}
+
+#game .royal-room.royal-voting .moderator-timer {
+  border-color: #e2bd76 !important;
+  box-shadow: 0 0 20px #d5a44835;
+}
+
+/* دفاعیه */
+#game .royal-room.royal-defense {
+  border-color: #a68bcb !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#60438a40,transparent 50%),
+    linear-gradient(180deg,#171020,#080609 80%) !important;
+}
+
+#game .royal-room.royal-defense .royal-brand {
+  color: #dfcaff !important;
+  text-shadow: 0 0 20px #9474d988;
+}
+
+/* لابی */
+#game .royal-room.royal-lobby {
+  border-color: #a98243 !important;
+}
+
+/* انتقال نرم بین جلوه‌ها */
+#game .royal-room,
+#game .royal-room .royal-header,
+#game .royal-room .moderator-seat {
+  transition:
+    background .45s ease,
+    border-color .45s ease,
+    box-shadow .45s ease;
+}
+
+/* موبایل */
+@media(max-width:520px) {
+  #game .royal-room.royal-night,
+  #game .royal-room.royal-day,
+  #game .royal-room.royal-voting,
+  #game .royal-room.royal-defense {
+    background-size: auto, auto, auto;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  #game .royal-room,
+  #game .royal-room * {
+    transition: none !important;
+  }
+}
