@@ -1461,3 +1461,243 @@ async function giftStoreItem(userId, targetUserId, itemId, quantity = 1) {
     message: 'هدیه با موفقیت ارسال شد.'
   };
 }
+
+// ==========================================
+// MAFIA MAN - MAIN FUNCTION HANDLER
+// ==========================================
+
+module.exports = async (context) => {
+  const { req, res, log, error } = context;
+
+  return requestContext.run(
+    { apiKey: process.env.APPWRITE_API_KEY },
+    async () => {
+      try {
+        let body = req.bodyJson;
+
+        if (!body || typeof body !== 'object') {
+          if (typeof req.body === 'string') {
+            body = req.body ? JSON.parse(req.body) : {};
+          } else {
+            body = req.body || {};
+          }
+        }
+
+        const action = clean(body.action, 100);
+        const roomcode = clean(body.roomcode, 100);
+        const userId = getUserId(req);
+
+        if (!userId) {
+          throw new Error('برای انجام این عملیات ابتدا وارد حساب کاربری شو.');
+        }
+
+        if (!action) {
+          throw new Error('نوع درخواست مشخص نشده است.');
+        }
+
+        const noRoomActions = [
+          'getStoreData',
+          'buyStoreItem',
+          'equipStoreItem',
+          'giftStoreItem',
+          'getStoreTransactions',
+          'adminDashboard',
+          'adminGrantModerator',
+          'adminRevokeModerator'
+        ];
+
+        if (!noRoomActions.includes(action) && !roomcode) {
+          throw new Error('کد اتاق ارسال نشده است.');
+        }
+
+        let result;
+
+        switch (action) {
+
+          // --------------------------
+          // SPEAK REQUESTS
+          // --------------------------
+
+          case 'requestSpeak':
+            result = await requestSpeak(
+              userId, roomcode, clean(body.targetId, 100)
+            );
+            break;
+
+          case 'respondSpeak':
+            result = await respondSpeak(
+              userId,
+              roomcode,
+              clean(body.requestId, 100),
+              clean(body.decision, 20)
+            );
+            break;
+
+          case 'listSpeakRequests':
+            result = await listSpeakRequests(userId, roomcode);
+            break;
+
+          case 'skipSpeakRequests':
+            result = await skipSpeakRequests(userId, roomcode);
+            break;
+
+          case 'setSpeaker':
+            result = await setSpeaker(
+              userId, roomcode, clean(body.targetId, 100)
+            );
+            break;
+
+          // --------------------------
+          // SPEECH REACTIONS
+          // --------------------------
+
+          case 'reactToSpeech':
+            result = await reactToSpeech(
+              userId, roomcode, clean(body.reaction, 20)
+            );
+            break;
+
+          case 'listSpeechReactions':
+            result = await listSpeechReactions(userId, roomcode);
+            break;
+
+          // --------------------------
+          // VOTING
+          // --------------------------
+
+          case 'submitVote':
+            result = await submitVote(
+              userId, roomcode, clean(body.targetId, 100)
+            );
+            break;
+
+          case 'submitFinalVote':
+            result = await submitFinalVote(userId, roomcode);
+            break;
+
+          case 'listVotes':
+            result = await listVotes(userId, roomcode);
+            break;
+
+          // --------------------------
+          // PLAYER CHALLENGES
+          // --------------------------
+
+          case 'createChallenge':
+            result = await createChallenge(
+              userId,
+              roomcode,
+              clean(body.targetId, 100),
+              body.title,
+              body.description
+            );
+            break;
+
+          case 'listChallenges':
+            result = await listChallenges(userId, roomcode);
+            break;
+
+          case 'respondChallenge':
+            result = await respondChallenge(
+              userId,
+              roomcode,
+              clean(body.challengeId, 100),
+              clean(body.decision, 20)
+            );
+            break;
+
+          // --------------------------
+          // ROOM
+          // --------------------------
+
+          case 'leaveRoom':
+            result = await leaveRoom(userId, roomcode);
+            break;
+
+          // --------------------------
+          // LIVEKIT
+          // --------------------------
+
+          case 'getVoiceToken':
+            result = await getVoiceToken(userId, roomcode);
+            break;
+
+          // --------------------------
+          // ADMIN PANEL
+          // --------------------------
+
+          case 'adminDashboard':
+            result = await adminDashboard(userId);
+            break;
+
+          case 'adminGrantModerator':
+            result = await adminGrantModerator(
+              userId, clean(body.targetUserId, 100)
+            );
+            break;
+
+          case 'adminRevokeModerator':
+            result = await adminRevokeModerator(
+              userId, clean(body.targetUserId, 100)
+            );
+            break;
+
+          // --------------------------
+          // STORE - WALLET AND ITEMS
+          // --------------------------
+
+          case 'getStoreData':
+            result = await getStoreData(userId);
+            break;
+
+          case 'getStoreTransactions':
+            result = {
+              success: true,
+              transactions: await getStoreTransactions(userId)
+            };
+            break;
+
+          case 'buyStoreItem':
+            result = await buyStoreItem(
+              userId,
+              body.itemId,
+              body.quantity ?? 1
+            );
+            break;
+
+          case 'equipStoreItem':
+            result = await equipStoreItem(
+              userId, body.itemId
+            );
+            break;
+
+          case 'giftStoreItem':
+            result = await giftStoreItem(
+              userId,
+              body.targetUserId,
+              body.itemId,
+              body.quantity ?? 1
+            );
+            break;
+
+          default:
+            throw new Error('عملیات درخواستی شناخته نشد: ' + action);
+        }
+
+        return res.json(result);
+
+      } catch (err) {
+        const message = err.message || 'خطای داخلی تابع';
+
+        if (error) {
+          error(message);
+        }
+
+        return res.json({
+          success: false,
+          message
+        }, 400);
+      }
+    }
+  );
+};
