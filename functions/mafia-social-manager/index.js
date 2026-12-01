@@ -1297,13 +1297,23 @@ module.exports = async (context) => {
         }, 401);
       }
 
-     const adminActions = [
+  const adminActions = [
   'adminDashboard',
   'adminGrantModerator',
   'adminRevokeModerator'
 ];
 
-if (!roomcode && !adminActions.includes(action)) {
+const storeActions = [
+  'getStoreData',
+  'buyStoreItem',
+  'equipStoreItem',
+  'giftStoreItem',
+  'getStoreTransactions'
+];
+
+const noRoomActions = [...adminActions, ...storeActions];
+
+if (!roomcode && !noRoomActions.includes(action)) {
   return res.json({
     success: false,
     message: 'کد اتاق ارسال نشده است.'
@@ -1421,7 +1431,42 @@ if (!roomcode && !adminActions.includes(action)) {
         case 'listChallenges':
           result = await listChallenges(userId, roomcode);
           break;
+        // فروشگاه MAFIA MAN
 
+        case 'getStoreData':
+          result = await getStoreData(userId);
+          break;
+
+        case 'buyStoreItem':
+          result = await buyStoreItem(
+            userId,
+            clean(body.itemId, 100),
+            body.quantity ?? 1
+          );
+          break;
+
+        case 'equipStoreItem':
+          result = await equipStoreItem(
+            userId,
+            clean(body.itemId, 100)
+          );
+          break;
+
+        case 'giftStoreItem':
+          result = await giftStoreItem(
+            userId,
+            clean(body.targetUserId, 100),
+            clean(body.itemId, 100),
+            body.quantity ?? 1
+          );
+          break;
+
+        case 'getStoreTransactions':
+          result = {
+            success: true,
+            transactions: await getStoreTransactions(userId)
+          };
+          break;
         default:
           throw new Error('عملیات ناشناخته است: ' + action);
       }
