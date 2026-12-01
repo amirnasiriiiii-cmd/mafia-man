@@ -1998,29 +1998,7 @@ async function savePresetAvatar(key) {
 }
 
 
-    // حذف عکس قبلی در صورت وجود
-    if (oldRef && !oldRef.startsWith('preset:')) {
-      try {
-        await storage.deleteFile({
-          bucketId: AVATAR_BUCKET,
-          fileId: oldRef
-        });
-      } catch (error) {
-        console.warn('Old avatar cleanup:', error);
-      }
-    }
 
-    const panel = $('presetAvatarPanel');
-    if (panel) panel.hidden = true;
-
-    say('آواتار انتخابی ذخیره شد.');
-    await refreshPlayers();
-
-  } catch (error) {
-    console.error(error);
-    say('ذخیره آواتار ناموفق بود: ' + error.message);
-  }
-}
 
 // باز و بسته کردن فهرست آواتارها
 function togglePresetAvatarPicker() {
