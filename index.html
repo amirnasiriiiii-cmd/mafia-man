@@ -2378,6 +2378,7 @@ async function enterApp(){
  const u=await account.get();
  userId=u.$id;
  userName=u.name||getName();
+await loadSavedAvatar();
  $('welcome').classList.add('hidden');
  $('app').classList.remove('hidden');
  $('userLabel').textContent='بازیکن: '+userName;
