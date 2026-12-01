@@ -1546,14 +1546,20 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 /* MAFIA MAN — SPEAKING ROOM REDESIGN */
 
 
+
 #game .royal-bottom-bar {
-  display: flex !important;
-  justify-content: center;
-  align-items: center;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 150px);
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
   margin-top: 14px;
   border-color: #a98545;
   background: linear-gradient(145deg,#21190e,#080808);
 }
+
 
 #game .royal-voice-area {
   width: 100%;
