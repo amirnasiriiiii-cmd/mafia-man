@@ -1968,32 +1968,47 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
     </select>
   </div>
 
-  <div class="tabs">
-    <button id="emailTab" class="active" onclick="showAuth('email')">
-      ورود با ایمیل
-    </button>
-    <button id="guestTab" onclick="showAuth('guest')">
-      ورود مهمان
-    </button>
-  </div>
+ <div class="tabs">
+  <button id="emailTab" type="button"
+    onclick="
+      document.getElementById('emailMode').classList.remove('hidden');
+      document.getElementById('guestMode').classList.add('hidden');
+      this.classList.add('active');
+      document.getElementById('guestTab').classList.remove('active');
+    ">
+    ورود با ایمیل
+  </button>
 
-  <div id="emailMode">
-    <label for="email">ایمیل</label>
-    <input id="email" type="email" autocomplete="email"
-      placeholder="name@example.com" dir="ltr">
+  <button id="guestTab" type="button" class="active"
+    onclick="
+      document.getElementById('guestMode').classList.remove('hidden');
+      document.getElementById('emailMode').classList.add('hidden');
+      this.classList.add('active');
+      document.getElementById('emailTab').classList.remove('active');
+    ">
+    ورود مهمان
+  </button>
+</div>
 
-    <label for="password">رمز عبور</label>
-    <input id="password" type="password"
-      autocomplete="current-password" placeholder="رمز عبور">
+<div id="emailMode" class="hidden">
+  <label for="email">ایمیل</label>
+  <input id="email" type="email" autocomplete="email"
+    placeholder="name@example.com" dir="ltr">
 
-    <button class="wide" onclick="emailLogin()">ورود به حساب</button>
-    <button class="wide secondary" onclick="emailRegister()">ساخت حساب جدید</button>
-  </div>
+  <label for="password">رمز عبور</label>
+  <input id="password" type="password"
+    autocomplete="current-password" placeholder="رمز عبور">
 
-  <div id="guestMode" class="hidden">
-    <p class="small">بدون ساخت حساب دائمی وارد بازی شو.</p>
-    <button class="wide" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
-  </div>
+  <button class="wide" onclick="emailLogin()">ورود به حساب</button>
+  <button class="wide secondary" onclick="emailRegister()">ساخت حساب جدید</button>
+</div>
+
+<div id="guestMode">
+  <p class="small">بدون ساخت حساب دائمی وارد بازی شو.</p>
+  <button class="wide" type="button" onclick="guestLogin()">
+    ورود به‌عنوان مهمان
+  </button>
+</div>
 
   <p id="authMessage" class="small" role="alert" aria-live="polite"></p>
 </section>
