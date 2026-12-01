@@ -9,7 +9,40 @@
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/appwrite@29.0.0"></script>
 <style>
+.profile-stats-grid{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ margin:10px 0 16px;
+}
 
+.profile-stat{
+ padding:11px 6px;
+ text-align:center;
+ border:1px solid #8e6a2c;
+ border-radius:12px;
+ background:linear-gradient(145deg,#21180d,#090909);
+}
+
+.profile-stat span{
+ display:block;
+ color:#c8ad78;
+ font-size:11px;
+ margin-bottom:5px;
+}
+
+.profile-stat strong{
+ display:block;
+ color:#f4d58d;
+ font-size:17px;
+ overflow-wrap:anywhere;
+}
+
+@media(max-width:380px){
+ .profile-stats-grid{
+   grid-template-columns:repeat(2,minmax(0,1fr));
+ }
+}
 #game .royal-chat-area {
   display: none !important;
 }
@@ -2573,22 +2606,71 @@ function closeMenuSection(){
 }
 
 
+function profileNumber(value) {
+  return Number(value || 0).toLocaleString('fa-IR');
+}
+
+function fillProfileStats(profile, balance) {
+  const values = {
+    profileLevel: profile?.level ?? 1,
+    profileXp: profile?.xp ?? 0,
+    profileGames: profile?.gamesPlayed ?? 0,
+    profileWins: profile?.wins ?? 0,
+    profileLosses: profile?.losses ?? 0,
+    profileCoins: balance ?? 0
+  };
+
+  Object.entries(values).forEach(([id, value]) => {
+    const node = $(id);
+    if (node) node.textContent = profileNumber(value);
+  });
+}
+
 async function openPlayerProfile() {
+  const message = $('profileMessage');
+
   try {
     requireSdk();
 
     const accountUser = await account.get();
+    userId = accountUser.$id;
+
+    message.textContent = 'در حال دریافت پروفایل...';
+
+    const [profileResult, storeResult] = await Promise.all([
+      callSocial('getMyProfile'),
+      callSocial('getStoreData')
+    ]);
+
+    if (!profileResult || profileResult.success !== true) {
+      throw new Error(
+        profileResult?.message || 'دریافت پروفایل ناموفق بود.'
+      );
+    }
+
+    const profile = profileResult.profile || null;
     const prefs = await account.getPrefs();
 
     $('menuInfoTitle').textContent = 'پروفایل من';
 
-    $('profileName').value =
-      prefs?.playerName || accountUser.name || userName || '';
+    $('profileUsername').value =
+      profile?.username || prefs?.playerUsername || '';
 
-    $('profileAge').value = prefs?.playerAge || '';
+    $('profileFirstName').value =
+      profile?.firstName ||
+      prefs?.playerFirstName ||
+      accountUser.name || '';
+
+    $('profileLastName').value =
+      profile?.lastName || prefs?.playerLastName || '';
+
+    $('profileAge').value =
+      profile?.age ?? prefs?.playerAge ?? '';
 
     $('profileGender').value =
-      prefs?.playerGender || '';
+      profile?.gender || prefs?.playerGender || '';
+
+    $('profileBio').value = profile?.bio || '';
 
     await loadSavedAvatar();
 
@@ -2598,13 +2680,21 @@ async function openPlayerProfile() {
       '♟'
     );
 
-    $('profileMessage').textContent = '';
+    fillProfileStats(
+      profile,
+      storeResult?.wallet?.balance ?? 0
+    );
+
+    message.textContent = profile
+      ? 'پروفایل ذخیره‌شده شما بارگذاری شد.'
+      : 'پروفایل هنوز ساخته نشده است؛ اطلاعات را تکمیل کن.';
 
     $('menuInfo').classList.remove('hidden');
 
   } catch (error) {
     console.error('Profile error:', error);
-    say('نمایش پروفایل ناموفق بود: ' + error.message);
+    message.textContent =
+      'دریافت پروفایل ناموفق بود: ' + error.message;
   }
 }
 
@@ -2614,21 +2704,69 @@ async function saveProfileChanges() {
   try {
     requireSdk();
 
-    const name = $('profileName').value.trim();
-    const ageText = $('profileAge').value.trim();
-    const gender = $('profileGender').value;
-    const age = Number(ageText);
+    const username =
+      $('profileUsername').value.trim().toLowerCase();
 
-    if (name.length < 2) {
+    const firstName =
+      $('profileFirstName').value.trim();
+
+    const lastName =
+      $('profileLastName').value.trim();
+
+    const ageText =
+      $('profileAge').value.trim();
+
+    const age = Number(ageText);
+    const gender = $('profileGender').value;
+    const bio = $('profileBio').value.trim();
+
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+      throw new Error(
+        'نام کاربری باید ۳ تا ۲۰ کاراکتر و شامل حروف انگلیسی کوچک، عدد یا _ باشد.'
+      );
+    }
+
+    if (firstName.length < 2) {
       throw new Error('نام باید حداقل ۲ حرف باشد.');
     }
 
-    if (!ageText || !Number.isInteger(age) || age < 1 || age > 120) {
-      throw new Error('سن معتبر بین ۱ تا ۱۲۰ وارد کن.');
+    if (lastName.length < 2) {
+      throw new Error('نام خانوادگی باید حداقل ۲ حرف باشد.');
     }
 
-    if (!['male', 'female', 'other'].includes(gender)) {
+    if (
+      !ageText ||
+      !Number.isInteger(age) ||
+      age < 13 ||
+      age > 100
+    ) {
+      throw new Error('سن معتبر بین ۱۳ تا ۱۰۰ وارد کن.');
+    }
+
+    if (![
+      'male',
+      'female',
+      'prefer_not_to_say'
+    ].includes(gender)) {
       throw new Error('جنسیت را انتخاب کن.');
+    }
+
+    message.textContent = 'در حال ذخیره پروفایل...';
+
+    const result = await callSocial('saveMyProfile', {
+      username,
+      firstName,
+      lastName,
+      age,
+      gender,
+      bio,
+      avatarFileId: savedAvatarRef || ''
+    });
+
+    if (!result || result.success !== true) {
+      throw new Error(
+        result?.message || 'ذخیره پروفایل ناموفق بود.'
+      );
     }
 
     const oldPrefs = await account.getPrefs();
@@ -2636,13 +2774,16 @@ async function saveProfileChanges() {
     await account.updatePrefs({
       prefs: {
         ...oldPrefs,
-        playerName: name,
+        playerName: firstName,
+        playerFirstName: firstName,
+        playerLastName: lastName,
+        playerUsername: username,
         playerAge: age,
         playerGender: gender
       }
     });
 
-    userName = name;
+    userName = firstName + ' ' + lastName;
 
     if (myPlayerRow) {
       await db.updateRow({
@@ -2650,40 +2791,34 @@ async function saveProfileChanges() {
         tableId: CFG.players,
         rowId: myPlayerRow,
         data: {
-          PlayerName: name
+          PlayerName: userName
         }
       });
     }
 
     if ($('userLabel')) {
-      $('userLabel').textContent = 'بازیکن: ' + name;
+      $('userLabel').textContent = 'بازیکن: ' + userName;
     }
 
     if ($('menuUserName')) {
-      $('menuUserName').textContent = name;
+      $('menuUserName').textContent = userName;
     }
 
     if ($('welcomeName')) {
-      $('welcomeName').value = name;
+      $('welcomeName').value = userName;
     }
 
-    if ($('playerAge')) {
-      $('playerAge').value = age;
-    }
+    message.textContent =
+      result.message || 'پروفایل با موفقیت ذخیره شد.';
 
-    if ($('playerGender')) {
-      $('playerGender').value = gender;
-    }
-
-    message.textContent = 'تغییرات پروفایل ذخیره شد.';
+    say('پروفایل شما ذخیره شد.');
 
   } catch (error) {
     console.error('Profile save error:', error);
-    message.textContent = error.message || 'ذخیره پروفایل ناموفق بود.';
+    message.textContent =
+      error.message || 'ذخیره پروفایل ناموفق بود.';
   }
 }
-
-
 /* ورود و حساب */
 
 
