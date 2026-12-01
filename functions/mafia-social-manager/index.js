@@ -7,8 +7,8 @@ const { AccessToken, TrackSource } = require('livekit-server-sdk');
 
 const requestContext = new AsyncLocalStorage();
 
-const CONFIG = {
   
+
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
@@ -25,14 +25,6 @@ const CONFIG = {
   transactionsTable: '6b0e49ac002c1ed95253'
 };
 
-
-  walletsTable: 'شناسه_جدول_store_wallets',
-  itemsTable: 'شناسه_جدول_store_items',
-  inventoryTable: 'شناسه_جدول_store_inventory',
-  transactionsTable: 'شناسه_جدول_store_transactions'
-};
-
-};
 
 function makeId() {
   return randomUUID().replace(/-/g, '').slice(0, 20);
