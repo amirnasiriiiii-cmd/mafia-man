@@ -2120,25 +2120,40 @@ function togglePresetAvatarPicker() {
 
 // آپلود عکس شخصی
 
+
 async function uploadPlayerAvatar(file) {
+  if (!file) return;
+
+  const profileMessage = $('profileMessage');
+
   try {
     requireSdk();
 
-    if (!userId || !myPlayerRow) {
-      throw new Error('ابتدا وارد اتاق شو.');
+    if (!userId) {
+      throw new Error('ابتدا وارد حساب کاربری شو.');
     }
 
-    if (!file) return;
+    // بررسی فرمت عکس
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (!allowedTypes.includes(file.type)) {
       throw new Error('فقط عکس JPG، PNG یا WEBP مجاز است.');
     }
 
+    // حداکثر حجم ۵ مگابایت
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('حجم عکس باید کمتر از ۵ مگابایت باشد.');
     }
 
-    // آپلود عکس در فضای ذخیره‌سازی
+    if (profileMessage) {
+      profileMessage.textContent = 'در حال آپلود عکس...';
+    }
+
+    // آپلود عکس در Appwrite Storage
     const uploaded = await storage.createFile({
       bucketId: AVATAR_BUCKET,
       fileId: Appwrite.ID.unique(),
@@ -2150,30 +2165,68 @@ async function uploadPlayerAvatar(file) {
       ]
     });
 
-    // ذخیره شناسه عکس در حساب کاربر
-    await saveAvatarToAccount(uploaded.$id);
+    const avatarRef = uploaded.$id;
 
-    // ذخیره شناسه عکس در اتاق فعلی
-    await db.updateRow({
-      databaseId: CFG.database,
-      tableId: CFG.players,
-      rowId: myPlayerRow,
-      data: {
-        avatarFileId: uploaded.$id
-      }
-    });
+    // ذخیره عکس در حساب کاربری
+    await saveAvatarToAccount(avatarRef);
 
+    // اگر بازیکن داخل اتاق است، عکس اتاق هم به‌روزرسانی شود
+    if (myPlayerRow) {
+      await db.updateRow({
+        databaseId: CFG.database,
+        tableId: CFG.players,
+        rowId: myPlayerRow,
+        data: {
+          avatarFileId: avatarRef
+        }
+      });
+    }
+
+    // نمایش عکس جدید در پروفایل
+    const preview = $('profileAvatarPreview');
+
+    if (preview) {
+      await renderPlayerAvatar(
+        preview,
+        avatarRef,
+        '♟'
+      );
+    }
+
+    // بستن انتخاب آواتار آماده
     const panel = $('presetAvatarPanel');
-    if (panel) panel.hidden = true;
 
-    say('عکس پروفایل در حساب کاربری ذخیره شد.');
-    await refreshPlayers();
+    if (panel) {
+      panel.hidden = true;
+    }
+
+    if (profileMessage) {
+      profileMessage.textContent =
+        'عکس پروفایل با موفقیت ذخیره شد.';
+    } else {
+      say('عکس پروفایل با موفقیت ذخیره شد.');
+    }
+
+    // به‌روزرسانی بازیکنان اتاق
+    if (myPlayerRow) {
+      await refreshPlayers();
+    }
 
   } catch (error) {
     console.error('Avatar upload error:', error);
-    say('آپلود عکس ناموفق بود: ' + error.message);
+
+    const message =
+      'آپلود عکس ناموفق بود: ' +
+      (error?.message || 'خطای نامشخص');
+
+    if (profileMessage) {
+      profileMessage.textContent = message;
+    } else {
+      say(message);
+    }
   }
 }
+
 
 
 function choosePlayerAvatar() {
