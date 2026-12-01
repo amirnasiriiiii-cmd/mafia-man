@@ -1971,7 +1971,30 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
       <!-- بخش عملیات بازی -->
       <div id="gamePanel" class="hidden royal-game-panel">
         <div class="royal-panel-heading">میز عملیات بازی</div>
+<div id="royalVictoryPanel" class="hidden royal-victory-panel">
+  <div class="victory-crown">♛</div>
+  <div class="victory-eyebrow">THE GAME IS OVER</div>
+  <h2 id="victoryTitle">پایان بازی</h2>
+  <p id="victoryMessage">نتیجه نهایی مشخص شد.</p>
 
+  <div class="victory-stats">
+    <div>
+      <strong id="victoryTotal">۰</strong>
+      <span>کل بازیکنان</span>
+    </div>
+    <div>
+      <strong id="victoryAlive">۰</strong>
+      <span>بازیکنان زنده</span>
+    </div>
+    <div>
+      <strong id="victoryOut">۰</strong>
+      <span>بازیکنان حذف‌شده</span>
+    </div>
+
+
+  <div class="victory-section-title">بازیکنان باقی‌مانده</div>
+  <div id="victoryPlayers" class="victory-player-list"></div>
+</div>
         <div id="pauseStatus" class="small"></div>
 
         <div id="myRole" class="hidden royal-role-card">
