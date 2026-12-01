@@ -3698,6 +3698,69 @@ function clearRoomState(){
  $('myRole').classList.add('hidden');
 }
 
+async function logout() {
+  const buttons = document.querySelectorAll(
+    'button[onclick="logout()"]'
+  );
+
+  try {
+    buttons.forEach(button => {
+      button.disabled = true;
+      button.textContent = 'در حال خروج...';
+    });
+
+    requireSdk();
+
+    // ابتدا خروج از اتاق فعلی
+    if (currentRoom) {
+      const left = await leaveRoom(false);
+
+      if (!left) {
+        throw new Error(
+          'خروج از اتاق انجام نشد. دوباره تلاش کن.'
+        );
+      }
+    }
+
+    // بستن نشست حساب کاربری
+    await account.deleteSession({
+      sessionId: 'current'
+    });
+
+    // پاک کردن اطلاعات حساب از حافظه برنامه
+    await disconnectVoice();
+    stopRoomLoops();
+
+    clearRoomState();
+
+    userId = '';
+    userName = '';
+    savedAvatarRef = '';
+
+    // بازگشت به صفحه ورود
+    $('app').classList.add('hidden');
+    $('welcome').classList.remove('hidden');
+
+    $('password').value = '';
+
+    authSay('با موفقیت از حساب خارج شدی.');
+
+  } catch (error) {
+    console.error('Logout error:', error);
+
+    authSay(
+      'خروج ناموفق بود: ' +
+      (error?.message || 'خطای نامشخص')
+    );
+
+  } finally {
+    buttons.forEach(button => {
+      button.disabled = false;
+      button.textContent = 'خروج از حساب';
+    });
+  }
+}
+
 async function resetRoomView(message){
  await disconnectVoice();
  stopRoomLoops();
