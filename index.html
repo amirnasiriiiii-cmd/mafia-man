@@ -1651,6 +1651,72 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
  </div>
 </section>
 
+<section id="storePanel" class="hidden">
+  <div class="panel luxury-panel">
+    <button class="wide secondary" onclick="closeStore()">
+      ← بازگشت به منوی اصلی
+    </button>
+
+    <div class="menu-hero">
+      <div class="menu-crown">♛</div>
+      <div class="menu-title">MAFIA MAN STORE</div>
+      <div class="menu-subtitle">THE SECRET FAMILY MARKET</div>
+    </div>
+
+    <div class="panel">
+      <div class="section-eyebrow">MY WALLET</div>
+      <h3>کیف پول من</h3>
+      <div id="storeBalance"
+        style="font-size:30px;color:#e8c36c;text-align:center">
+        در حال دریافت...
+      </div>
+      <p class="small" style="text-align:center">
+        🪙 سکه‌های طلایی
+      </p>
+    </div>
+
+    <div class="panel">
+      <h3>فروشگاه کالاها</h3>
+      <p class="small">
+        کالاهای مورد علاقه‌ات را با سکه خریداری کن.
+      </p>
+      <div id="storeItems">
+        در حال دریافت کالاها...
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>وسایل من</h3>
+      <div id="storeInventory">
+        در حال دریافت وسایل...
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>تاریخچه تراکنش‌ها</h3>
+      <button class="wide secondary"
+        onclick="loadStoreTransactions()">
+        بروزرسانی تاریخچه
+      </button>
+      <div id="storeTransactions" class="small">
+        هنوز اطلاعاتی دریافت نشده است.
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>وضعیت پرداخت</h3>
+      <p class="small">
+        خرید فعلی فقط با سکه‌های داخل بازی انجام می‌شود.
+        پرداخت واقعی هنوز فعال نشده است.
+      </p>
+      <span class="badge">پرداخت واقعی: غیرفعال</span>
+    </div>
+
+    <p id="storeMessage" class="small"
+      role="status" aria-live="polite"></p>
+  </div>
+</section>
+
 <section id="adminPanel" class="admin-panel hidden">
   <button class="secondary wide" onclick="closeAdminPanel()">← بازگشت</button>
 
@@ -2778,6 +2844,374 @@ async function callRole(action,data={}){
 async function callSocial(action,data={}){
  return callFunction(CFG.socialFunction,{...data,action,roomcode:currentRoom});
 }
+
+/* ==========================
+   MAFIA MAN STORE - FRONTEND
+========================== */
+
+let storeDataCache = null;
+
+function storeMessage(message) {
+  const el = $('storeMessage');
+  if (el) el.textContent = message || '';
+}
+
+function storeNumber(value) {
+  return Number(value || 0).toLocaleString('fa-IR');
+}
+
+async function openStore() {
+  if (!userId) {
+    say('ابتدا وارد حساب کاربری شو.');
+    return;
+  }
+
+  $('mainMenu')?.classList.add('hidden');
+  $('storePanel')?.classList.remove('hidden');
+
+  storeMessage('در حال اتصال به فروشگاه...');
+  await loadStoreData();
+  await loadStoreTransactions();
+}
+
+function closeStore() {
+  $('storePanel')?.classList.add('hidden');
+  $('mainMenu')?.classList.remove('hidden');
+  storeMessage('');
+}
+
+async function loadStoreData() {
+  try {
+    if (!userId) throw new Error('ابتدا وارد حساب شو.');
+
+    const result = await callSocial('getStoreData');
+
+    if (!result || result.success !== true) {
+      throw new Error(result?.message || 'دریافت اطلاعات فروشگاه ناموفق بود.');
+    }
+
+    storeDataCache = result;
+
+    const balance = Number(result.wallet?.balance || 0);
+    $('storeBalance').textContent = '🪙 ' + storeNumber(balance);
+
+    renderStoreItems(result.items || [], result.inventory || []);
+    renderStoreInventory(result.items || [], result.inventory || []);
+
+    storeMessage('فروشگاه با موفقیت بروزرسانی شد.');
+  } catch (error) {
+    console.error('Store data error:', error);
+    storeMessage('خطا در فروشگاه: ' + error.message);
+  }
+}
+
+function renderStoreItems(items, inventory) {
+  const root = $('storeItems');
+  if (!root) return;
+
+  root.replaceChildren();
+
+  const activeItems = items.filter(item =>
+    item.isActive !== false
+  );
+
+  if (!activeItems.length) {
+    root.textContent = 'در حال حاضر کالایی برای فروش وجود ندارد.';
+    return;
+  }
+
+  for (const item of activeItems) {
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.style.margin = '12px 0';
+    card.style.padding = '12px';
+
+    if (item.imageUrl) {
+      try {
+        const imageUrl = new URL(item.imageUrl);
+        if (imageUrl.protocol === 'https:' || imageUrl.protocol === 'http:') {
+          const img = document.createElement('img');
+          img.src = imageUrl.href;
+          img.alt = item.name || 'کالای فروشگاه';
+          img.loading = 'lazy';
+          img.style.width = '100%';
+          img.style.maxHeight = '180px';
+          img.style.objectFit = 'contain';
+          img.style.borderRadius = '10px';
+          card.appendChild(img);
+        }
+      } catch (_) {}
+    }
+
+    const title = document.createElement('h3');
+    title.textContent = item.name || 'کالای بدون نام';
+
+    const description = document.createElement('p');
+    description.className = 'small';
+    description.textContent = item.description || '';
+
+    const price = document.createElement('p');
+    price.style.color = '#e8c36c';
+    price.textContent = 'قیمت: ' + storeNumber(item.price) + ' سکه';
+
+    const stock = document.createElement('p');
+    stock.className = 'small';
+    stock.textContent =
+      Number(item.stock) < 0
+        ? 'موجودی: نامحدود'
+        : 'موجودی: ' + storeNumber(item.stock);
+
+    const owned = inventory.find(row => row.itemId === item.$id);
+    const ownedText = document.createElement('p');
+    ownedText.className = 'small';
+    ownedText.textContent = owned
+      ? 'تعداد در وسایل شما: ' + storeNumber(owned.quantity)
+      : 'این کالا هنوز خریداری نشده است.';
+
+    const buyButton = document.createElement('button');
+    buyButton.className = 'wide gold-action';
+    buyButton.textContent = '🛒 خرید کالا';
+    buyButton.disabled =
+      Number(item.stock) === 0 ||
+      Number(item.price) < 0;
+
+    buyButton.addEventListener('click', () => {
+      buyStoreItemUI(item.$id, item.name);
+    });
+
+    card.append(
+      title,
+      description,
+      price,
+      stock,
+      ownedText,
+      buyButton
+    );
+
+    root.appendChild(card);
+  }
+}
+
+function renderStoreInventory(items, inventory) {
+  const root = $('storeInventory');
+  if (!root) return;
+
+  root.replaceChildren();
+
+  if (!inventory.length) {
+    root.textContent = 'هنوز کالایی خریداری نکرده‌ای.';
+    return;
+  }
+
+  for (const row of inventory) {
+    const item = items.find(x => x.$id === row.itemId);
+
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.style.margin = '10px 0';
+    card.style.padding = '10px';
+
+    const title = document.createElement('strong');
+    title.textContent = item?.name || 'کالای ذخیره‌شده';
+
+    const quantity = document.createElement('p');
+    quantity.className = 'small';
+    quantity.textContent = 'تعداد: ' + storeNumber(row.quantity);
+
+    const equipped = document.createElement('p');
+    equipped.className = 'small';
+    equipped.textContent = row.isEquipped
+      ? 'وضعیت: فعال'
+      : 'وضعیت: غیرفعال';
+
+    const equipButton = document.createElement('button');
+    equipButton.className = 'wide';
+    equipButton.textContent = row.isEquipped
+      ? '✓ فعال است'
+      : 'فعال‌سازی کالا';
+    equipButton.disabled = !!row.isEquipped;
+    equipButton.addEventListener('click', () => {
+      equipStoreItemUI(row.itemId);
+    });
+
+    const giftButton = document.createElement('button');
+    giftButton.className = 'wide secondary';
+    giftButton.textContent = '🎁 هدیه به بازیکن';
+    giftButton.addEventListener('click', () => {
+      giftStoreItemUI(row.itemId, item?.name || 'کالا');
+    });
+
+    card.append(title, quantity, equipped, equipButton, giftButton);
+    root.appendChild(card);
+  }
+}
+
+async function buyStoreItemUI(itemId, itemName) {
+  try {
+    const answer = prompt(
+      'تعداد خرید «' + (itemName || 'کالا') + '» را وارد کن:',
+      '1'
+    );
+
+    if (answer === null) return;
+
+    const quantity = Number(answer);
+
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      throw new Error('تعداد باید عددی بین ۱ تا ۱۰۰ باشد.');
+    }
+
+    storeMessage('در حال ثبت خرید...');
+
+    const result = await callSocial('buyStoreItem', {
+      itemId,
+      quantity
+    });
+
+    if (!result || result.success !== true) {
+      throw new Error(result?.message || 'خرید ناموفق بود.');
+    }
+
+    storeMessage(
+      result.message ||
+      'خرید با موفقیت انجام شد.'
+    );
+
+    await loadStoreData();
+    await loadStoreTransactions();
+
+  } catch (error) {
+    console.error('Store purchase error:', error);
+    storeMessage('خرید انجام نشد: ' + error.message);
+  }
+}
+
+async function equipStoreItemUI(itemId) {
+  try {
+    storeMessage('در حال فعال‌سازی کالا...');
+
+    const result = await callSocial('equipStoreItem', {
+      itemId
+    });
+
+    if (!result || result.success !== true) {
+      throw new Error(result?.message || 'فعال‌سازی ناموفق بود.');
+    }
+
+    storeMessage(result.message || 'کالا فعال شد.');
+    await loadStoreData();
+
+  } catch (error) {
+    console.error('Equip item error:', error);
+    storeMessage('فعال‌سازی انجام نشد: ' + error.message);
+  }
+}
+
+async function giftStoreItemUI(itemId, itemName) {
+  try {
+    const targetUserId = prompt(
+      'شناسه کاربری Appwrite بازیکن دریافت‌کننده را وارد کن:'
+    );
+
+    if (!targetUserId) return;
+
+    const answer = prompt(
+      'تعداد «' + itemName + '» برای هدیه:',
+      '1'
+    );
+
+    if (answer === null) return;
+
+    const quantity = Number(answer);
+
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      throw new Error('تعداد باید عددی بین ۱ تا ۱۰۰ باشد.');
+    }
+
+    storeMessage('در حال ارسال هدیه...');
+
+    const result = await callSocial('giftStoreItem', {
+      targetUserId: targetUserId.trim(),
+      itemId,
+      quantity
+    });
+
+    if (!result || result.success !== true) {
+      throw new Error(result?.message || 'ارسال هدیه ناموفق بود.');
+    }
+
+    storeMessage(result.message || 'هدیه با موفقیت ارسال شد.');
+    await loadStoreData();
+    await loadStoreTransactions();
+
+  } catch (error) {
+    console.error('Gift item error:', error);
+    storeMessage('ارسال هدیه انجام نشد: ' + error.message);
+  }
+}
+
+async function loadStoreTransactions() {
+  const root = $('storeTransactions');
+  if (!root) return;
+
+  try {
+    const result = await callSocial('getStoreTransactions');
+
+    if (!result || result.success !== true) {
+      throw new Error(result?.message || 'دریافت تاریخچه ناموفق بود.');
+    }
+
+    const transactions = result.transactions || [];
+    root.replaceChildren();
+
+    if (!transactions.length) {
+      root.textContent = 'هنوز تراکنشی ثبت نشده است.';
+      return;
+    }
+
+    for (const transaction of transactions) {
+      const row = document.createElement('div');
+      row.className = 'player-card';
+      row.style.margin = '8px 0';
+      row.style.padding = '10px';
+
+      const type = document.createElement('strong');
+      const labels = {
+        purchase: 'خرید',
+        gift: 'هدیه',
+        refund: 'بازگشت وجه'
+      };
+
+      type.textContent =
+        labels[transaction.transactionType] ||
+        transaction.transactionType ||
+        'تراکنش';
+
+      const detail = document.createElement('p');
+      detail.className = 'small';
+      detail.textContent =
+        (transaction.itemName || 'کالا') +
+        ' | تعداد: ' + storeNumber(transaction.quantity) +
+        ' | مبلغ: ' + storeNumber(transaction.amount) + ' سکه';
+
+      const date = document.createElement('p');
+      date.className = 'small';
+
+      const rawDate = transaction.$createdAt || transaction.createdAt;
+      date.textContent = rawDate
+        ? new Date(rawDate).toLocaleString('fa-IR')
+        : '';
+
+      row.append(type, detail, date);
+      root.appendChild(row);
+    }
+
+  } catch (error) {
+    console.error('Store transactions error:', error);
+    root.textContent = 'خطا در دریافت تاریخچه: ' + error.message;
+  }
+}
+
 /* SUPER ADMIN PANEL */
 /* ساخت و ورود به اتاق */
 async function createRoom(){
