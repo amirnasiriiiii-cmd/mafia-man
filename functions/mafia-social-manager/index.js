@@ -1585,6 +1585,92 @@ async function giftStoreItem(userId, targetUserId, itemId, quantity = 1) {
 }
 
 // ==========================================
+// MAFIA MAN - PLAYER PROFILES
+// ==========================================
+
+async function getMyProfile(userId) {
+  const rows = await listRows(CONFIG.profilesTable, [
+    equalQuery('userId', userId)
+  ]);
+
+  if (rows.length) {
+    return {
+      success: true,
+      profile: rows[0]
+    };
+  }
+
+  return {
+    success: true,
+    profile: null
+  };
+}
+
+async function saveMyProfile(userId, body) {
+  const username = clean(body.username, 50);
+  const firstName = clean(body.firstName, 50);
+  const lastName = clean(body.lastName, 50);
+  const gender = clean(body.gender, 20);
+  const bio = clean(body.bio, 300);
+  const avatarFileId = clean(body.avatarFileId, 100);
+  const age = Number(body.age);
+
+  if (!username || !firstName || !lastName) {
+    throw new Error('نام کاربری، نام و نام خانوادگی الزامی هستند.');
+  }
+
+  if (!Number.isInteger(age) || age < 13 || age > 100) {
+    throw new Error('سن واردشده معتبر نیست.');
+  }
+
+  if (!['male', 'female', 'prefer_not_to_say'].includes(gender)) {
+    throw new Error('جنسیت انتخاب‌شده معتبر نیست.');
+  }
+
+  const rows = await listRows(CONFIG.profilesTable, [
+    equalQuery('userId', userId)
+  ]);
+
+  const data = {
+    username,
+    firstName,
+    lastName,
+    age,
+    gender,
+    bio,
+    avatarFileId
+  };
+
+  if (rows.length) {
+    await updateRow(
+      CONFIG.profilesTable,
+      rows[0].$id,
+      data
+    );
+
+    return {
+      success: true,
+      message: 'پروفایل با موفقیت به‌روزرسانی شد.'
+    };
+  }
+
+  await createRow(CONFIG.profilesTable, {
+    userId,
+    ...data,
+    level: 1,
+    xp: 0,
+    gamesPlayed: 0,
+    wins: 0,
+    losses: 0
+  });
+
+  return {
+    success: true,
+    message: 'پروفایل شما با موفقیت ساخته شد.'
+  };
+}
+
+// ==========================================
 // MAFIA MAN - MAIN FUNCTION HANDLER
 // ==========================================
 
