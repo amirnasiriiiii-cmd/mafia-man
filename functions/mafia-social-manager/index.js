@@ -1194,14 +1194,14 @@ async function getStoreData(userId) {
 // MAFIA MAN STORE - BUY ITEM
 // ===============================
 
+
 async function buyStoreItem(userId, itemId, quantity = 1) {
   quantity = Number(quantity);
+  itemId = clean(itemId, 100);
 
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
     throw new Error('تعداد کالا معتبر نیست.');
   }
-
-  itemId = clean(itemId, 100);
 
   if (!itemId) {
     throw new Error('شناسه کالا ارسال نشده است.');
@@ -1217,319 +1217,138 @@ async function buyStoreItem(userId, itemId, quantity = 1) {
     throw new Error('این کالا در فروشگاه موجود نیست.');
   }
 
-  const price = Number(item.price || 0);
-  const stock = Number(item.stock || 0);
-  const totalPrice = price * quantity;
+  const price = Number(item.price);
+  const stock = Number(item.stock);
 
-  if (!Number.isSafeInteger(totalPrice) || totalPrice < 0) {
+  if (!Number.isSafeInteger(price) || price < 0) {
     throw new Error('قیمت کالا معتبر نیست.');
   }
 
-  if (stock < quantity) {
-    throw new Error('موجودی این کالا کافی نیست.');
+  if (!Number.isSafeInteger(stock) || stock < quantity) {
+    throw new Error('موجودی کالا کافی نیست.');
+  }
+
+  const totalPrice = price * quantity;
+
+  if (!Number.isSafeInteger(totalPrice)) {
+    throw new Error('مبلغ خرید معتبر نیست.');
   }
 
   const wallet = await getWallet(userId);
   const balanceBefore = Number(wallet.balance || 0);
 
-  if (balanceBefore < totalPrice) {
-    throw new Error('سکه کافی برای خرید این کالا ندارید.');
+  if (!Number.isSafeInteger(balanceBefore) || balanceBefore < totalPrice) {
+    throw new Error('سکه کافی برای خرید ندارید.');
   }
 
   const balanceAfter = balanceBefore - totalPrice;
   const now = new Date().toISOString();
-
-  await updateRow(CONFIG.walletsTable, wallet.$id, {
-    balance: balanceAfter,
-    updatedAt: now
-  });
 
   const inventoryRows = await listRows(CONFIG.inventoryTable, [
     equalQuery('userId', userId),
     equalQuery('itemId', itemId)
   ]);
 
-  if (inventoryRows.length > 0) {
-    const inventory = inventoryRows[0];
+  const inventory = inventoryRows[0];
 
-    await updateRow(CONFIG.inventoryTable, inventory.$id, {
-      quantity: Number(inventory.quantity || 0) + quantity,
-      updatedAt: now
+  const operations = [
+    {
+      action: 'update',
+      databaseId: CONFIG.databaseId,
+      tableId: CONFIG.walletsTable,
+      rowId: wallet.$id,
+      data: {
+        balance: balanceAfter,
+        updatedAt: now
+      }
+    }
+  ];
+
+  if (inventory) {
+    operations.push({
+      action: 'update',
+      databaseId: CONFIG.databaseId,
+      tableId: CONFIG.inventoryTable,
+      rowId: inventory.$id,
+      data: {
+        quantity: Number(inventory.quantity || 0) + quantity,
+        updatedAt: now
+      }
     });
   } else {
-    await createRow(CONFIG.inventoryTable, {
-      userId,
-      itemId,
-      quantity,
-      isEquipped: false,
-      acquiredAt: now,
-      updatedAt: now
+    operations.push({
+      action: 'create',
+      databaseId: CONFIG.databaseId,
+      tableId: CONFIG.inventoryTable,
+      rowId: makeId(),
+      data: {
+        userId,
+        itemId,
+        quantity,
+        isEquipped: false,
+        acquiredAt: now,
+        updatedAt: now
+      }
     });
   }
 
-  await updateRow(CONFIG.itemsTable, item.$id, {
-    stock: stock - quantity
-  });
-
-  await createRow(CONFIG.transactionsTable, {
-    userId,
-    transactionType: 'purchase',
-    amount: -totalPrice,
-    balanceBefore,
-    balanceAfter,
-    itemId,
-    itemName: clean(item.name, 250),
-    quantity,
-    description: 'خرید کالا از فروشگاه MAFIA MAN',
-    referenceId: makeId()
-  });
-
-  return {
-    success: true,
-    message: 'خرید با موفقیت انجام شد.',
-    balance: balanceAfter,
-    itemName: item.name,
-    quantity
-  };
-}
-
-module.exports = async (context) => {
-  const headers = context.req.headers || {};
-
-  const apiKey =
-    headers['x-appwrite-key'] ||
-    process.env.APPWRITE_API_KEY ||
-    '';
-
-  return requestContext.run({ apiKey }, async () => {
-    const { req, res, log, error } = context;
-
-    try {
-      const body = req.bodyJson || (
-        typeof req.body === 'string'
-          ? JSON.parse(req.body || '{}')
-          : req.body || {}
-      );
-
-      const action = clean(body.action, 50);
-      const roomcode = clean(body.roomcode, 20);
-
-      if (!action) {
-        return res.json({
-          success: false,
-          message: 'نوع عملیات مشخص نشده است.'
-        }, 400);
-      }
-
-      const userId = getUserId(req);
-
-      if (!userId) {
-        return res.json({
-          success: false,
-          message: 'احراز هویت انجام نشد. دوباره وارد بازی شو.'
-        }, 401);
-      }
-
-  const adminActions = [
-  'adminDashboard',
-  'adminGrantModerator',
-  'adminRevokeModerator'
-];
-
-const storeActions = [
-  'getStoreData',
-  'buyStoreItem',
-  'equipStoreItem',
-  'giftStoreItem',
-  'getStoreTransactions'
-];
-
-const noRoomActions = [...adminActions, ...storeActions];
-
-if (!roomcode && !noRoomActions.includes(action)) {
-  return res.json({
-    success: false,
-    message: 'کد اتاق ارسال نشده است.'
-  }, 400);
-}
-
-  
-
-
-      let result;
-
-      switch (action) {
-        case 'adminDashboard':
-          result = await adminDashboard(userId);
-          break;
-
-        case 'adminGrantModerator':
-          result = await adminGrantModerator(
-            userId,
-            clean(body.targetUserId, 100)
-          );
-          break;
-
-        case 'adminRevokeModerator':
-          result = await adminRevokeModerator(
-            userId,
-            clean(body.targetUserId, 100)
-          );
-          break;
-
-        case 'leaveRoom':
-          result = await leaveRoom(userId, roomcode);
-          break;
-
-        case 'getVoiceToken':
-          result = await getVoiceToken(userId, roomcode);
-          break;
-
-        case 'requestSpeak':
-          result = await requestSpeak(
-            userId, roomcode, clean(body.targetId, 100)
-          );
-          break;
-
-        case 'respondSpeak':
-          result = await respondSpeak(
-            userId,
-            roomcode,
-            clean(body.requestId, 100),
-            clean(body.decision, 20)
-          );
-          break;
-
-        case 'setSpeaker':
-          result = await setSpeaker(
-            userId, roomcode, clean(body.targetId, 100)
-          );
-          break;
-
-        
-        case 'listSpeakRequests':
-          result = await listSpeakRequests(userId, roomcode);
-          break;
-
-        case 'skipSpeakRequests':
-          result = await skipSpeakRequests(userId, roomcode);
-          break;
-
-        case 'reactToSpeech':
-          result = await reactToSpeech(
-            userId,
-            roomcode,
-            clean(body.reaction, 20)
-          );
-          break;
-
-        case 'listSpeechReactions':
-          result = await listSpeechReactions(userId, roomcode);
-          break;
-
-
-        case 'submitVote':
-          result = await submitVote(
-            userId, roomcode, clean(body.targetId, 100)
-          );
-          break;
-
-        case 'submitFinalVote':
-          result = await submitFinalVote(userId, roomcode);
-          break;
-
-        case 'listVotes':
-          result = await listVotes(userId, roomcode);
-          break;
-
-        case 'createChallenge':
-          result = await createChallenge(
-            userId,
-            roomcode,
-            clean(body.targetId, 100),
-            clean(body.title, 200),
-            clean(body.description, 2000)
-          );
-          break;
-
-        case 'respondChallenge':
-          result = await respondChallenge(
-            userId,
-            roomcode,
-            clean(body.challengeId, 100),
-            clean(body.decision, 20)
-          );
-          break;
-
-        case 'listChallenges':
-          result = await listChallenges(userId, roomcode);
-          break;
-        // فروشگاه MAFIA MAN
-
-        case 'getStoreData':
-          result = await getStoreData(userId);
-          break;
-
-        case 'buyStoreItem':
-          result = await buyStoreItem(
-            userId,
-            clean(body.itemId, 100),
-            body.quantity ?? 1
-          );
-          break;
-
-        case 'equipStoreItem':
-          result = await equipStoreItem(
-            userId,
-            clean(body.itemId, 100)
-          );
-          break;
-
-        case 'giftStoreItem':
-          result = await giftStoreItem(
-            userId,
-            clean(body.targetUserId, 100),
-            clean(body.itemId, 100),
-            body.quantity ?? 1
-          );
-          break;
-
-        case 'getStoreTransactions':
-          result = {
-            success: true,
-            transactions: await getStoreTransactions(userId)
-          };
-          break;
-        default:
-          throw new Error('عملیات ناشناخته است: ' + action);
-      }
-
-      if (action === 'getVoiceToken' && typeof log === 'function') {
-        log(JSON.stringify({
-          event: 'getVoiceToken',
-          success: !!result?.success,
-          room: result?.room || null,
-          canPublish: !!result?.canPublish,
-          tokenPresent: !!result?.token
-        }));
-      }
-
-      return res.json(result, 200);
-
-    } catch (err) {
-      if (typeof error === 'function') {
-        error(err.message || String(err));
-      } else if (typeof log === 'function') {
-        log(err.message || String(err));
-      }
-
-      return res.json({
-        success: false,
-        message: err.message || 'خطای داخلی سرور'
-      }, 400);
+  operations.push({
+    action: 'update',
+    databaseId: CONFIG.databaseId,
+    tableId: CONFIG.itemsTable,
+    rowId: item.$id,
+    data: {
+      stock: stock - quantity
     }
   });
-};
+
+  operations.push({
+    action: 'create',
+    databaseId: CONFIG.databaseId,
+    tableId: CONFIG.transactionsTable,
+    rowId: makeId(),
+    data: {
+      userId,
+      transactionType: 'purchase',
+      amount: -totalPrice,
+      balanceBefore,
+      balanceAfter,
+      itemId,
+      itemName: clean(item.name, 250),
+      quantity,
+      description: 'خرید کالا از فروشگاه MAFIA MAN',
+      referenceId: makeId()
+    }
+  });
+
+  const transaction = await createStoreTransaction();
+  const transactionId = transaction.$id;
+
+  try {
+    await stageStoreOperations(transactionId, operations);
+
+    await finishStoreTransaction(transactionId, true);
+
+    return {
+      success: true,
+      message: 'خرید با موفقیت انجام شد.',
+      balance: balanceAfter,
+      itemName: item.name,
+      quantity
+    };
+  } catch (err) {
+    try {
+      await finishStoreTransaction(transactionId, false);
+    } catch (rollbackError) {
+      // تراکنش ممکن است قبلاً شکست خورده یا بسته شده باشد.
+    }
+
+    throw new Error(
+      'خرید ثبت نشد: ' + (err.message || 'خطای تراکنش')
+    );
+  }
+}
+
 
 // ===============================
 // MAFIA MAN STORE - EQUIP ITEM
