@@ -1579,6 +1579,13 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 </button>
   <span>♙</span>پروفایل من
 </button>
+<button class="menu-tile" onclick="openPlayerProfile()">
+  <span>♙</span>پروفایل من
+</button>
+
+<button class="menu-tile" onclick="openStore()">
+  <span>🛒</span>فروشگاه مافیا
+</button>
  </div>
 
 
@@ -1586,6 +1593,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   <h3 id="menuInfoTitle">پروفایل من</h3>
 
   <div id="profileContent">
+
     <div style="text-align:center;margin:15px 0">
       <div id="profileAvatarPreview"
         style="width:90px;height:90px;margin:auto;border-radius:50%;
@@ -1593,46 +1601,81 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
         border:2px solid #c9a45c;font-size:42px;overflow:hidden">
         ♟
       </div>
-      <button class="wide secondary" onclick="togglePresetAvatarPicker()">
-        انتخاب آواتار
+
+      <button class="wide secondary"
+        onclick="togglePresetAvatarPicker()">
+        انتخاب آواتار آماده
       </button>
+
       <div id="presetAvatarPanel" hidden></div>
+
+      <input id="profileAvatarFileInput" type="file"
+        accept="image/jpeg,image/png,image/webp" hidden
+        onchange="uploadPlayerAvatar(this.files[0]);this.value=''">
+
+      <button type="button" class="wide secondary"
+        onclick="chooseProfileAvatar()">
+        📷 آپلود عکس شخصی
+      </button>
     </div>
 
-    <label for="profileName">نام بازیکن</label>
-    <input id="profileName" type="text" maxlength="50">
+    <div class="section-eyebrow">IDENTITY</div>
+
+    <label for="profileUsername">نام کاربری یکتا</label>
+    <input id="profileUsername" type="text"
+      maxlength="50" placeholder="مثلاً mafia_king">
+
+    <label for="profileFirstName">نام</label>
+    <input id="profileFirstName" type="text" maxlength="50">
+
+    <label for="profileLastName">نام خانوادگی</label>
+    <input id="profileLastName" type="text" maxlength="50">
 
     <label for="profileAge">سن</label>
-    <input id="profileAge" type="number" min="1" max="120">
-
-<input
-  id="profileAvatarFileInput"
-  type="file"
-  accept="image/jpeg,image/png,image/webp"
-  hidden
-  onchange="uploadPlayerAvatar(this.files[0]);this.value=''"
->
-
-<button
-  type="button"
-  class="wide secondary"
-  onclick="chooseProfileAvatar()"
->
-  📷 آپلود عکس شخصی
-</button>
+    <input id="profileAge" type="number"
+      min="13" max="100" inputmode="numeric">
 
     <label for="profileGender">جنسیت</label>
     <select id="profileGender">
       <option value="">انتخاب جنسیت</option>
       <option value="male">مرد</option>
       <option value="female">زن</option>
-      <option value="other">سایر</option>
+      <option value="prefer_not_to_say">ترجیح می‌دهم نگویم</option>
     </select>
+
+    <label for="profileBio">درباره من</label>
+    <textarea id="profileBio" maxlength="300" rows="3"
+      placeholder="چند جمله درباره خودت بنویس..."></textarea>
+
+    <div class="section-eyebrow" style="margin-top:18px">
+      PLAYER RECORD
+    </div>
+
+    <div class="profile-stats-grid">
+      <div class="profile-stat">
+        <span>سطح</span><strong id="profileLevel">۱</strong>
+      </div>
+      <div class="profile-stat">
+        <span>XP</span><strong id="profileXp">۰</strong>
+      </div>
+      <div class="profile-stat">
+        <span>بازی‌ها</span><strong id="profileGames">۰</strong>
+      </div>
+      <div class="profile-stat">
+        <span>برد</span><strong id="profileWins">۰</strong>
+      </div>
+      <div class="profile-stat">
+        <span>باخت</span><strong id="profileLosses">۰</strong>
+      </div>
+      <div class="profile-stat">
+        <span>سکه</span><strong id="profileCoins">۰</strong>
+      </div>
+    </div>
 
     <p id="profileMessage" class="small" role="status"></p>
 
     <button class="wide" onclick="saveProfileChanges()">
-      ذخیره تغییرات
+      ذخیره پروفایل
     </button>
   </div>
 
@@ -1640,73 +1683,6 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
     بازگشت
   </button>
 </div>
-
-
- <div class="menu-bottom">
-  <button onclick="showMenuSection('پشتیبانی','برای پشتیبانی از گفتگوی داخل بازی استفاده کن.')"><b>♧</b>پشتیبانی</button>
-  <button onclick="showMenuSection('جوایز روزانه','جوایز روزانه در مرحله بعد فعال می‌شود.')"><b>🎁</b>جوایز روزانه</button>
-  <button onclick="showMenuSection('قوانین بازی','قوانین سناریوها در صفحه بازی نمایش داده می‌شوند.')"><b>♢</b>قوانین بازی</button>
-  <button onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')"><b>♬</b>اعلان‌ها</button>
-  <button onclick="logout()"><b>⇥</b>خروج</button>
- </div>
-</section>
-
-<section id="storePanel" class="hidden">
-  <div class="panel luxury-panel">
-    <button class="wide secondary" onclick="closeStore()">
-      ← بازگشت به منوی اصلی
-    </button>
-
-    <div class="menu-hero">
-      <div class="menu-crown">♛</div>
-      <div class="menu-title">MAFIA MAN STORE</div>
-      <div class="menu-subtitle">THE SECRET FAMILY MARKET</div>
-    </div>
-
-    <div class="panel">
-      <div class="section-eyebrow">MY WALLET</div>
-      <h3>کیف پول من</h3>
-      <div id="storeBalance"
-        style="font-size:30px;color:#e8c36c;text-align:center">
-        در حال دریافت...
-      </div>
-      <p class="small" style="text-align:center">
-        🪙 سکه‌های طلایی
-      </p>
-    </div>
-
-    <div class="panel">
-      <h3>فروشگاه کالاها</h3>
-      <p class="small">
-        کالاهای مورد علاقه‌ات را با سکه خریداری کن.
-      </p>
-      <div id="storeItems">
-        در حال دریافت کالاها...
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>وسایل من</h3>
-      <div id="storeInventory">
-        در حال دریافت وسایل...
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>تاریخچه تراکنش‌ها</h3>
-      <button class="wide secondary"
-        onclick="loadStoreTransactions()">
-        بروزرسانی تاریخچه
-      </button>
-      <div id="storeTransactions" class="small">
-        هنوز اطلاعاتی دریافت نشده است.
-      </div>
-    </div>
-
-    <div class="panel">
-      <h3>وضعیت پرداخت</h3>
-      <p class="small">
-        خرید فعلی فقط با سکه‌های داخل بازی انجام می‌شود.
         پرداخت واقعی هنوز فعال نشده است.
       </p>
       <span class="badge">پرداخت واقعی: غیرفعال</span>
