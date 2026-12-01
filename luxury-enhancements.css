@@ -245,3 +245,270 @@ img, video, canvas {
     transition-duration: .01ms !important;
   }
 }
+
+/* ===== MAFIA MAN — AUTH & MAIN MENU PREMIUM DESIGN ===== */
+
+/* Authentication */
+#welcome {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: min(100% - 20px, 480px);
+  margin: clamp(18px, 6vh, 60px) auto;
+  padding: 28px 22px;
+  border: 1px solid rgba(224,184,105,.65);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(166,112,43,.27), transparent 55%),
+    linear-gradient(155deg,#21180e,#0b0907 65%,#17110a);
+  box-shadow: 0 25px 65px #000b,
+    inset 0 1px rgba(255,230,180,.12);
+}
+
+#welcome::before {
+  content: "♛";
+  position: absolute;
+  z-index: -1;
+  top: 65px;
+  right: -25px;
+  font-size: 170px;
+  color: rgba(215,173,98,.035);
+  pointer-events: none;
+}
+
+#welcome .logo {
+  color: #f0cb7b;
+  font-size: 64px;
+  text-shadow: 0 0 30px rgba(224,174,76,.38);
+}
+
+#welcome .brand {
+  font-size: clamp(30px,8vw,43px);
+  letter-spacing: 3px;
+  text-shadow: 0 3px 20px rgba(215,173,98,.18);
+}
+
+#welcome .small {
+  line-height: 2;
+}
+
+#welcome .auth-profile-fields {
+  margin-top: 24px;
+  padding: 16px;
+  text-align: right;
+  border: 1px solid rgba(215,173,98,.25);
+  border-radius: 17px;
+  background: rgba(0,0,0,.24);
+}
+
+#welcome .auth-profile-fields h3 {
+  margin-top: 0;
+  color: #f1d18f;
+}
+
+#welcome label {
+  color: #e2c58f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#welcome input,
+#welcome select {
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid rgba(215,173,98,.3);
+  border-radius: 12px;
+  background: #0c0a08;
+}
+
+#welcome .tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin: 20px 0 14px;
+}
+
+#welcome .tabs button {
+  min-height: 48px;
+  border: 1px solid rgba(215,173,98,.3);
+  border-radius: 12px;
+  background: #17120c;
+  color: #d7c5a4;
+}
+
+#welcome .tabs button.active {
+  border-color: #e6c27c;
+  background: linear-gradient(135deg,#f0d18e,#a97832);
+  color: #171007;
+  box-shadow: 0 6px 20px rgba(174,126,52,.2);
+}
+
+#welcome #emailMode,
+#welcome #guestMode {
+  padding: 15px;
+  border: 1px solid rgba(215,173,98,.22);
+  border-radius: 16px;
+  background: rgba(0,0,0,.2);
+}
+
+#welcome .wide {
+  min-height: 49px;
+  border-radius: 12px;
+  margin-top: 9px;
+}
+
+/* Main menu */
+#mainMenu {
+  border: 1px solid rgba(226,185,104,.65);
+  border-radius: 25px;
+  padding: clamp(12px,3vw,20px);
+  background:
+    radial-gradient(ellipse at 50% 15%,#493018 0%,#1b130c 38%,#070706 82%);
+  box-shadow: 0 25px 65px #000b,
+    inset 0 0 45px rgba(215,173,98,.045);
+}
+
+#mainMenu .menu-top {
+  padding: 8px;
+  border: 1px solid rgba(215,173,98,.2);
+  border-radius: 17px;
+  background: rgba(0,0,0,.35);
+}
+
+#mainMenu .menu-avatar {
+  border: 2px solid #e6c27c;
+  box-shadow: 0 0 18px rgba(215,173,98,.2);
+}
+
+#mainMenu .menu-icons button {
+  border-color: rgba(215,173,98,.55);
+  background: linear-gradient(145deg,#241a0e,#090807);
+}
+
+#mainMenu .menu-hero {
+  padding-top: clamp(38px,8vh,78px);
+  padding-bottom: 30px;
+}
+
+#mainMenu .menu-crown {
+  font-size: clamp(58px,13vw,82px);
+  color: #f0cb7b;
+  text-shadow: 0 0 32px rgba(224,174,76,.55);
+}
+
+#mainMenu .menu-title {
+  font-size: clamp(39px,10vw,76px);
+  background: linear-gradient(180deg,#fff0bd,#e4bd70 55%,#a97832);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 5px 12px rgba(0,0,0,.5));
+}
+
+#mainMenu .menu-start {
+  min-height: 62px;
+  border-radius: 16px;
+  font-size: 21px;
+  letter-spacing: .3px;
+}
+
+#mainMenu .menu-seal,
+#mainMenu .menu-promo {
+  border-color: rgba(215,173,98,.42);
+  border-radius: 17px;
+  box-shadow: inset 0 0 22px rgba(215,173,98,.045);
+}
+
+#mainMenu .menu-columns {
+  gap: 12px;
+  margin-top: 22px;
+}
+
+#mainMenu .menu-tile {
+  min-height: 76px;
+  border: 1px solid rgba(215,173,98,.38);
+  border-radius: 16px;
+  background: linear-gradient(145deg,#292012,#0c0a08);
+  color: #f3d89e;
+  font-weight: 700;
+  box-shadow: inset 0 1px rgba(255,255,255,.035),
+    0 8px 20px rgba(0,0,0,.2);
+}
+
+#mainMenu .menu-tile span {
+  color: #f0cb7b;
+}
+
+/* Lobby selection */
+#entry .lobby-heading {
+  text-align: center;
+  padding: 22px 10px;
+}
+
+#entry .lobby-crown {
+  color: #edc878;
+  font-size: 55px;
+  text-shadow: 0 0 25px rgba(215,173,98,.4);
+}
+
+#entry .lobby-choice {
+  min-height: 220px;
+  padding: 22px 17px;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(215,173,98,.13),transparent 65%),
+    linear-gradient(145deg,#21180e,#090807);
+  text-align: center;
+}
+
+#entry .choice-icon {
+  color: #f0cb7b;
+  font-size: 42px;
+}
+
+#entry .choice-kicker {
+  color: #c9a66a;
+  letter-spacing: 2px;
+}
+
+#entry .choice-enter {
+  color: #f1d18f;
+  font-weight: 800;
+}
+
+#entry .luxury-panel {
+  border-radius: 19px;
+  padding: 18px;
+  background: linear-gradient(145deg,#211a10,#0b0907);
+}
+
+/* Compact phones */
+@media(max-width: 390px) {
+  #welcome {
+    width: calc(100% - 14px);
+    padding: 22px 14px;
+    margin: 12px auto;
+  }
+
+  #mainMenu {
+    padding: 9px;
+    border-radius: 18px;
+  }
+
+  #mainMenu .menu-side {
+    gap: 7px;
+  }
+
+  #mainMenu .menu-seal {
+    min-width: 105px;
+  }
+
+  #mainMenu .menu-columns {
+    gap: 8px;
+  }
+
+  #mainMenu .menu-tile {
+    min-height: 68px;
+    font-size: 12px;
+  }
+}
