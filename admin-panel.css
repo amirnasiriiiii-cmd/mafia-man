@@ -1618,3 +1618,147 @@ hr,
     transition: none !important;
   }
 }
+
+/* =========================================
+   MAFIA MAN — CINEMATIC ANIMATION PACK
+========================================= */
+
+/* ورود نرم کارت‌های بازیکنان */
+@keyframes royalCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+#game #players.royal-player-list .royal-player-card {
+  animation: royalCardEnter .55s ease both;
+}
+
+#game #players.royal-player-list .royal-player-card:nth-child(2) {
+  animation-delay: .06s;
+}
+
+#game #players.royal-player-list .royal-player-card:nth-child(3) {
+  animation-delay: .12s;
+}
+
+#game #players.royal-player-list .royal-player-card:nth-child(4) {
+  animation-delay: .18s;
+}
+
+#game #players.royal-player-list .royal-player-card:nth-child(5) {
+  animation-delay: .24s;
+}
+
+#game #players.royal-player-list .royal-player-card:nth-child(6) {
+  animation-delay: .30s;
+}
+
+/* درخشش زنده کارت نقش */
+@keyframes royalRoleGlow {
+  0%, 100% {
+    box-shadow:
+      0 15px 35px #000b,
+      0 0 18px #d5ad6320,
+      inset 0 1px 0 #fff3;
+  }
+  50% {
+    box-shadow:
+      0 15px 35px #000b,
+      0 0 32px #d5ad6360,
+      inset 0 1px 0 #fff5;
+  }
+}
+
+#game #myRole.royal-role-card {
+  animation:
+    royalCardEnter .7s ease both,
+    royalRoleGlow 4s ease-in-out infinite;
+}
+
+/* ورود بخش‌های رأی‌گیری */
+@keyframes royalVoteEnter {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+#game #phaseVotesList .royal-vote-count-row,
+#game #phaseVotesList .royal-vote-row {
+  animation: royalVoteEnter .4s ease both;
+}
+
+/* درخشش رأی پیشتاز */
+@keyframes royalLeaderPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px #d5a44820;
+  }
+  50% {
+    box-shadow: 0 0 22px #d5a44865;
+  }
+}
+
+#game #phaseVotesList .royal-vote-count-row.is-leading {
+  animation:
+    royalVoteEnter .4s ease both,
+    royalLeaderPulse 2.5s ease-in-out infinite;
+}
+
+/* جلوه تایمر */
+@keyframes royalTimerGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px #d5a44820;
+  }
+  50% {
+    box-shadow: 0 0 22px #d5a44855;
+  }
+}
+
+#game .royal-room .moderator-timer {
+  animation: royalTimerGlow 3s ease-in-out infinite;
+}
+
+/* درخشش عنوان بازی */
+@keyframes royalTitleGlow {
+  0%, 100% {
+    text-shadow: 0 0 12px #d6a64c35;
+  }
+  50% {
+    text-shadow: 0 0 26px #e8bd6b99;
+  }
+}
+
+#game .royal-room .royal-brand {
+  animation: royalTitleGlow 4s ease-in-out infinite;
+}
+
+/* واکنش نرم دکمه‌ها */
+#game .royal-room button {
+  transition:
+    transform .2s ease,
+    box-shadow .25s ease,
+    border-color .25s ease;
+}
+
+#game .royal-room button:active {
+  transform: scale(.97);
+}
+
+/* کاهش انیمیشن برای کاربران حساس به حرکت */
+@media (prefers-reduced-motion: reduce) {
+  #game .royal-room *,
+  #game #players .royal-player-card {
+    animation: none !important;
+    transition: none !important;
+  }
+}
