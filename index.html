@@ -2637,10 +2637,7 @@ async function openPlayerProfile() {
 
     message.textContent = 'در حال دریافت پروفایل...';
 
-    const [profileResult, storeResult] = await Promise.all([
-      callSocial('getMyProfile'),
-      callSocial('getStoreData')
-    ]);
+    const profileResult = await callSocial('getMyProfile');
 
     if (!profileResult || profileResult.success !== true) {
       throw new Error(
@@ -2657,8 +2654,7 @@ async function openPlayerProfile() {
       profile?.username || prefs?.playerUsername || '';
 
     $('profileFirstName').value =
-      profile?.firstName ||
-      prefs?.playerFirstName ||
+      profile?.firstName || prefs?.playerFirstName ||
       accountUser.name || '';
 
     $('profileLastName').value =
@@ -2680,10 +2676,16 @@ async function openPlayerProfile() {
       '♟'
     );
 
-    fillProfileStats(
-      profile,
-      storeResult?.wallet?.balance ?? 0
-    );
+    let balance = 0;
+
+    try {
+      const storeResult = await callSocial('getStoreData');
+      balance = Number(storeResult?.wallet?.balance || 0);
+    } catch (storeError) {
+      console.warn('Wallet loading failed:', storeError);
+    }
+
+    fillProfileStats(profile, balance);
 
     message.textContent = profile
       ? 'پروفایل ذخیره‌شده شما بارگذاری شد.'
