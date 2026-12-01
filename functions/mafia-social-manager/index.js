@@ -25,7 +25,7 @@ walletsTable: '6b0e2b6a003049aa7d99',
 itemsTable: '6b0e2db9003b3fce38ef',
 inventoryTable: '6b0e2fa40002bba256b2',
 transactionsTable: '6b0e49ac002c1ed95253'
-
+};
 
 
 function makeId() {
