@@ -850,16 +850,28 @@ async function respondChallenge(
 // خروج از اتاق
 // ------------------------------------------
 
+
 async function leaveRoom(userId, roomcode) {
+  roomcode = clean(roomcode, 100);
+
+  if (!userId || !roomcode) {
+    throw new Error('اطلاعات خروج از اتاق کامل نیست.');
+  }
+
   const room = await getRoom(roomcode);
-  if (!room) throw new Error('اتاق پیدا نشد.');
+
+  if (!room) {
+    throw new Error('اتاق پیدا نشد.');
+  }
 
   const players = await getPlayers(roomcode);
   const me = players.find(p => p.UserId === userId);
 
-  if (!me) throw new Error('شما عضو این اتاق نیستید.');
+  if (!me) {
+    throw new Error('شما عضو این اتاق نیستید.');
+  }
 
-  // با خروج میزبان، اتاق بسته می‌شود و میزبان منتقل نمی‌شود.
+  // خروج میزبان: اتاق بسته می‌شود و میزبان منتقل نمی‌شود.
   if (room.hostId === userId) {
     await updateRow(CONFIG.roomsTable, room.$id, {
       hostId: '',
@@ -870,17 +882,29 @@ async function leaveRoom(userId, roomcode) {
       isPaused: true
     });
 
-    for (const player of players) {
-      await deleteRow(CONFIG.playersTable, player.$id);
-    }
+    // حذف بازیکنان مستقل از یکدیگر انجام می‌شود.
+    const results = await Promise.allSettled(
+      players.map(player =>
+        deleteRow(CONFIG.playersTable, player.$id)
+      )
+    );
+
+    const failedDeletes = results.filter(
+      result => result.status === 'rejected'
+    ).length;
 
     return {
       success: true,
       roomClosed: true,
-      message: 'میزبان خارج شد و اتاق بسته شد.'
+      cleanupPending: failedDeletes > 0,
+      failedDeletes,
+      message: failedDeletes
+        ? 'اتاق بسته شد؛ پاک‌سازی بعضی بازیکنان کامل نشد.'
+        : 'میزبان خارج شد و اتاق بسته شد.'
     };
   }
 
+  // خروج بازیکن عادی
   const roomChanges = {};
 
   if (room.assistantModeratorId === userId) {
@@ -892,7 +916,11 @@ async function leaveRoom(userId, roomcode) {
   }
 
   if (Object.keys(roomChanges).length) {
-    await updateRow(CONFIG.roomsTable, room.$id, roomChanges);
+    await updateRow(
+      CONFIG.roomsTable,
+      room.$id,
+      roomChanges
+    );
   }
 
   await deleteRow(CONFIG.playersTable, me.$id);
@@ -903,6 +931,7 @@ async function leaveRoom(userId, roomcode) {
     message: 'با موفقیت از اتاق خارج شدی.'
   };
 }
+
 
 // ------------------------------------------
 // اتصال صوتی LiveKit
