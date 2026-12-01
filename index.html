@@ -2097,6 +2097,32 @@ async function uploadPlayerAvatar(file) {
 function choosePlayerAvatar() {
   $('avatarFileInput')?.click();
 }
+// ذخیره و بازیابی آواتار از حساب کاربر
+async function loadSavedAvatar() {
+  try {
+    const prefs = await account.getPrefs();
+    savedAvatarRef = String(prefs?.avatarFileId || '');
+  } catch (error) {
+    console.warn('Load saved avatar:', error);
+    savedAvatarRef = '';
+  }
+}
+
+async function saveAvatarToAccount(ref) {
+  const currentPrefs = await account.getPrefs();
+  const prefs = currentPrefs && typeof currentPrefs === 'object'
+    ? currentPrefs
+    : {};
+
+  await account.updatePrefs({
+    prefs: {
+      ...prefs,
+      avatarFileId: String(ref || '')
+    }
+  });
+
+  savedAvatarRef = String(ref || '');
+}
 
 const ROLE_NAMES={
  godfather:'پدرخوانده',mafia:'مافیا',independent:'مستقل',
