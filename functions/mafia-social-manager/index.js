@@ -12,7 +12,8 @@ const requestContext = new AsyncLocalStorage();
 const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
-  databaseId: '6b07af6f002...',
+databaseId: '6b07af6f000798319ab0',
+
 
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b220003258b36e472',
