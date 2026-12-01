@@ -4445,7 +4445,10 @@ royalRoom.classList.remove(
   $('roomStatus').textContent='وضعیت: '+room.status;
   $('phaseName').textContent=phaseLabel(currentPhase);
   renderVictoryPanel(room);
-  $('gamePanel').classList.toggle('hidden',room.status!=='active');
+$('gamePanel').classList.toggle(
+  'hidden',
+  !['active', 'finished'].includes(room.status)
+);
   $('startButton').classList.toggle('hidden',!isModerator||currentPhase!=='lobby'||room.status!=='waiting');
   $('moderatorArea').classList.toggle('hidden',!isModerator||room.status!=='active');
   $('pauseStatus').textContent=isPaused?'بازی متوقف شده است.':'';
