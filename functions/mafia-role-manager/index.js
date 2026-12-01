@@ -814,7 +814,7 @@ async function removePlayer(playerId) {
       }
 
       const started = Date.parse(room.phaseStartedAt || '');
-      const duration = Number(room.phaseDuration || 60);
+      const duration = Number(room.phaseDuration ?? 60);
 
       if (!Number.isFinite(started)) {
         return res.json({
