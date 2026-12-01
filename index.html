@@ -4173,16 +4173,15 @@ async function enterRoom(code) {
 
 
 
-   
-      // اصلاح نام بازیکن‌های قدیمی یا 
+   /* نمایش اتاق‌های عمومی */
+async function loadPublicRooms() {
   const container = $('publicRooms');
-  if(!container) return;
+  if (!container) return;
 
-  try{
+  try {
     requireSdk();
-
-    container.textContent = 'در حال دریافت اتاق‌های خانواده...';
-async function loadPublicRooms(){
+    container.textContent = 'در حال دریافت اتاق‌ها...';
+       
     const result = await db.listRows({
       databaseId: CFG.database,
       tableId: CFG.rooms,
