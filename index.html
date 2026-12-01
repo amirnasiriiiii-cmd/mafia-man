@@ -3892,7 +3892,61 @@ function tickTimer(){
  if(secondsLeft>0){secondsLeft--;$('timer').textContent=secondsLeft}
  if(secondsLeft<=0&&isModerator&&!advancingPhase)advancePhase();
 }
+function renderVictoryPanel(room) {
+  const panel = $('royalVictoryPanel');
+  if (!panel) return;
 
+  const finished =
+    room.status === 'finished' ||
+    room.currentphase === 'finished';
+
+  panel.classList.toggle('hidden', !finished);
+
+  if (!finished) return;
+
+  const winner = String(room.winner || '').toLowerCase();
+
+  const titles = {
+    mafia: 'پیروزی خانواده مافیا',
+    citizens: 'پیروزی شهروندان'
+  };
+
+  const messages = {
+    mafia: 'قدرت خانواده مافیا بر شهر غلبه کرد.',
+    citizens: 'شهروندان موفق به نابودی خانواده مافیا شدند.'
+  };
+
+  $('victoryTitle').textContent =
+    titles[winner] || 'بازی به پایان رسید';
+
+  $('victoryMessage').textContent =
+    messages[winner] || 'نتیجه بازی ثبت شده است.';
+
+  const all = roomPlayers || [];
+  const alive = all.filter(p => p.isAlive !== false);
+  const eliminated = all.filter(p => p.isAlive === false);
+
+  $('victoryTotal').textContent = all.length;
+  $('victoryAlive').textContent = alive.length;
+  $('victoryOut').textContent = eliminated.length;
+
+  const list = $('victoryPlayers');
+  list.replaceChildren();
+
+  alive.forEach(player => {
+    const item = document.createElement('div');
+    item.className = 'victory-player';
+
+    const name = document.createElement('span');
+    name.textContent = player.PlayerName || 'بازیکن';
+
+    const status = document.createElement('strong');
+    status.textContent = '♛ زنده';
+
+    item.append(name, status);
+    list.append(item);
+  });
+}
 async function refreshGameState(){
  if(!currentRoom)return;
  try{
