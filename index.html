@@ -2005,7 +2005,12 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   <p id="userLabel" class="small"></p>
   <button class="secondary" onclick="logout()">خروج از حساب</button>
  </header>
-
+<p id="message"
+   class="small"
+   role="status"
+   aria-live="polite"
+   style="text-align:center;color:#e5bd70;margin:12px 0;">
+</p>
 <section id="mainMenu">
  <div class="menu-top">
   <div class="menu-profile">
@@ -2060,7 +2065,11 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   <button class="menu-tile" onclick="openPlayerProfile()">
     <span>♙</span> پروفایل من
   </button>
-
+<p id="menuInfoText"
+   class="small"
+   role="status"
+   aria-live="polite">
+</p>
   <button class="menu-tile" onclick="openStore()">
     <span>🛒</span> فروشگاه مافیا
   </button>
