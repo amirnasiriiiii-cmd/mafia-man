@@ -2451,6 +2451,7 @@ function closeMenuSection(){
  $('menuInfo').classList.add('hidden');
 }
 
+
 async function openPlayerProfile() {
   try {
     requireSdk();
@@ -2458,21 +2459,25 @@ async function openPlayerProfile() {
     const accountUser = await account.get();
     const prefs = await account.getPrefs();
 
-    const name = prefs?.playerName || accountUser.name || userName || 'بازیکن';
-    const age = prefs?.playerAge || 'ثبت نشده';
-    const genderValues = {
-      male: 'مرد',
-      female: 'زن',
-      other: 'سایر'
-    };
-    const gender = genderValues[prefs?.playerGender] || 'ثبت نشده';
-
     $('menuInfoTitle').textContent = 'پروفایل من';
 
-    $('menuInfoText').textContent =
-      'نام بازیکن: ' + name +
-      '\nسن: ' + age +
-      '\nجنسیت: ' + gender;
+    $('profileName').value =
+      prefs?.playerName || accountUser.name || userName || '';
+
+    $('profileAge').value = prefs?.playerAge || '';
+
+    $('profileGender').value =
+      prefs?.playerGender || '';
+
+    await loadSavedAvatar();
+
+    renderPlayerAvatar(
+      $('profileAvatarPreview'),
+      savedAvatarRef,
+      '♟'
+    );
+
+    $('profileMessage').textContent = '';
 
     $('menuInfo').classList.remove('hidden');
 
@@ -2481,6 +2486,82 @@ async function openPlayerProfile() {
     say('نمایش پروفایل ناموفق بود: ' + error.message);
   }
 }
+
+async function saveProfileChanges() {
+  const message = $('profileMessage');
+
+  try {
+    requireSdk();
+
+    const name = $('profileName').value.trim();
+    const ageText = $('profileAge').value.trim();
+    const gender = $('profileGender').value;
+    const age = Number(ageText);
+
+    if (name.length < 2) {
+      throw new Error('نام باید حداقل ۲ حرف باشد.');
+    }
+
+    if (!ageText || !Number.isInteger(age) || age < 1 || age > 120) {
+      throw new Error('سن معتبر بین ۱ تا ۱۲۰ وارد کن.');
+    }
+
+    if (!['male', 'female', 'other'].includes(gender)) {
+      throw new Error('جنسیت را انتخاب کن.');
+    }
+
+    const oldPrefs = await account.getPrefs();
+
+    await account.updatePrefs({
+      prefs: {
+        ...oldPrefs,
+        playerName: name,
+        playerAge: age,
+        playerGender: gender
+      }
+    });
+
+    userName = name;
+
+    if (myPlayerRow) {
+      await db.updateRow({
+        databaseId: CFG.database,
+        tableId: CFG.players,
+        rowId: myPlayerRow,
+        data: {
+          PlayerName: name
+        }
+      });
+    }
+
+    if ($('userLabel')) {
+      $('userLabel').textContent = 'بازیکن: ' + name;
+    }
+
+    if ($('menuUserName')) {
+      $('menuUserName').textContent = name;
+    }
+
+    if ($('welcomeName')) {
+      $('welcomeName').value = name;
+    }
+
+    if ($('playerAge')) {
+      $('playerAge').value = age;
+    }
+
+    if ($('playerGender')) {
+      $('playerGender').value = gender;
+    }
+
+    message.textContent = 'تغییرات پروفایل ذخیره شد.';
+
+  } catch (error) {
+    console.error('Profile save error:', error);
+    message.textContent = error.message || 'ذخیره پروفایل ناموفق بود.';
+  }
+}
+
 
 /* ورود و حساب */
 
