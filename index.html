@@ -3028,6 +3028,7 @@ function closeStore() {
   storeMessage('');
 }
 
+
 async function loadStoreData() {
   try {
     if (!userId) throw new Error('ابتدا وارد حساب شو.');
@@ -3035,24 +3036,31 @@ async function loadStoreData() {
     const result = await callSocial('getStoreData');
 
     if (!result || result.success !== true) {
-      throw new Error(result?.message || 'دریافت اطلاعات فروشگاه ناموفق بود.');
+      throw new Error(
+        result?.message || 'دریافت اطلاعات فروشگاه ناموفق بود.'
+      );
     }
 
     storeDataCache = result;
 
+    const balance = Number(result.wallet?.balance || 0);
     const balanceEl = $('storeBalance');
-if (balanceEl) {
-  balanceEl.textContent = '🪙 ' + storeNumber(balance);
-}
+
+    if (balanceEl) {
+      balanceEl.textContent = '🪙 ' + storeNumber(balance);
+    }
+
     renderStoreItems(result.items || [], result.inventory || []);
     renderStoreInventory(result.items || [], result.inventory || []);
 
     storeMessage('فروشگاه با موفقیت بروزرسانی شد.');
+
   } catch (error) {
     console.error('Store data error:', error);
     storeMessage('خطا در فروشگاه: ' + error.message);
   }
 }
+
 
 function renderStoreItems(items, inventory) {
   const root = $('storeItems');
