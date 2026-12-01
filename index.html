@@ -2973,7 +2973,42 @@ function storeNumber(value) {
   return Number(value || 0).toLocaleString('fa-IR');
 }
 
+function ensureStorePanel() {
+  let panel = $('storePanel');
+  if (panel) return panel;
+
+  panel = document.createElement('section');
+  panel.id = 'storePanel';
+  panel.className = 'panel hidden';
+
+  panel.innerHTML = `
+    <h2>🛒 فروشگاه MAFIA MAN</h2>
+    <button onclick="closeStore()">بازگشت</button>
+
+    <div class="player-card">
+      <strong>موجودی کیف پول</strong>
+      <div id="storeBalance">🪙 ۰</div>
+    </div>
+
+    <div id="storeMessage"></div>
+
+    <h3>🎁 کالاهای فروشگاه</h3>
+    <div id="storeItems"></div>
+
+    <h3>🎒 وسایل من</h3>
+    <div id="storeInventory"></div>
+
+    <h3>📜 تاریخچه تراکنش‌ها</h3>
+    <div id="storeTransactions"></div>
+  `;
+
+  ($('app') || document.body).appendChild(panel);
+  return panel;
+}
+
 async function openStore() {
+  ensureStorePanel();
+
   if (!userId) {
     say('ابتدا وارد حساب کاربری شو.');
     return;
@@ -3005,9 +3040,10 @@ async function loadStoreData() {
 
     storeDataCache = result;
 
-    const balance = Number(result.wallet?.balance || 0);
-    $('storeBalance').textContent = '🪙 ' + storeNumber(balance);
-
+    const balanceEl = $('storeBalance');
+if (balanceEl) {
+  balanceEl.textContent = '🪙 ' + storeNumber(balance);
+}
     renderStoreItems(result.items || [], result.inventory || []);
     renderStoreInventory(result.items || [], result.inventory || []);
 
