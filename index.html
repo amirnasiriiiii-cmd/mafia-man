@@ -1892,6 +1892,213 @@ let voiceRoomClient=null,voiceConnecting=false,voiceCanPublish=false;
 let voiceRoomCode='',voiceSpeakerId='',pttHeld=false,pttStarting=false,voiceGeneration=0;
 const $=id=>document.getElementById(id);
 
+const AVATAR_BUCKET = '6b0e0531001ffb14b30e';
+
+const PRESET_AVATARS = {
+  king: { emoji: '👑', label: 'پادشاه' },
+  queen: { emoji: '👸', label: 'ملکه' },
+  boss: { emoji: '🕴️', label: 'رئیس' },
+  masked: { emoji: '🎭', label: 'نقاب‌دار' },
+  detective: { emoji: '🕵️', label: 'کارآگاه' },
+  agent: { emoji: '🕶️', label: 'مامور' },
+  lion: { emoji: '🦁', label: 'شیر' },
+  wolf: { emoji: '🐺', label: 'گرگ' },
+  fox: { emoji: '🦊', label: 'روباه' },
+  eagle: { emoji: '🦅', label: 'عقاب' },
+  panther: { emoji: '🐆', label: 'پلنگ' },
+  knight: { emoji: '⚔️', label: 'شوالیه' }
+};
+
+// نمایش عکس یا آواتار بازیکن
+function renderPlayerAvatar(element, avatarRef, fallback) {
+  if (!element) return;
+
+  element.replaceChildren();
+
+  const ref = String(avatarRef || '');
+
+  if (ref.startsWith('preset:')) {
+    const preset = PRESET_AVATARS[ref.slice(7)];
+    element.textContent = preset?.emoji || fallback || '♟';
+    return;
+  }
+
+  if (!ref || !storage) {
+    element.textContent = fallback || '♟';
+    return;
+  }
+
+  try {
+    const url = storage.getFileView({
+      bucketId: AVATAR_BUCKET,
+      fileId: ref
+    });
+
+    const img = document.createElement('img');
+    img.alt = 'عکس پروفایل';
+    img.loading = 'lazy';
+    img.src = String(url);
+
+    img.onerror = () => {
+      element.replaceChildren();
+      element.textContent = fallback || '♟';
+    };
+
+    element.replaceChildren(img);
+
+  } catch (error) {
+    console.error('Avatar display error:', error);
+    element.textContent = fallback || '♟';
+  }
+}
+
+// انتخاب آواتار آماده
+async function savePresetAvatar(key) {
+  try {
+    requireSdk();
+
+    if (!myPlayerRow) {
+      throw new Error('ابتدا وارد اتاق شو.');
+    }
+
+    if (!PRESET_AVATARS[key]) {
+      throw new Error('آواتار معتبر نیست.');
+    }
+
+    const old = roomPlayers.find(p => p.UserId === userId);
+    const oldRef = String(old?.avatarFileId || '');
+
+    await db.updateRow({
+      databaseId: CFG.database,
+      tableId: CFG.players,
+      rowId: myPlayerRow,
+      data: {
+        avatarFileId: 'preset:' + key
+      }
+    });
+
+    // حذف عکس قبلی در صورت وجود
+    if (oldRef && !oldRef.startsWith('preset:')) {
+      try {
+        await storage.deleteFile({
+          bucketId: AVATAR_BUCKET,
+          fileId: oldRef
+        });
+      } catch (error) {
+        console.warn('Old avatar cleanup:', error);
+      }
+    }
+
+    const panel = $('presetAvatarPanel');
+    if (panel) panel.hidden = true;
+
+    say('آواتار انتخابی ذخیره شد.');
+    await refreshPlayers();
+
+  } catch (error) {
+    console.error(error);
+    say('ذخیره آواتار ناموفق بود: ' + error.message);
+  }
+}
+
+// باز و بسته کردن فهرست آواتارها
+function togglePresetAvatarPicker() {
+  const panel = $('presetAvatarPanel');
+  if (!panel) return;
+
+  if (panel.dataset.built !== 'yes') {
+    Object.entries(PRESET_AVATARS).forEach(([key, item]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preset-avatar-option';
+
+      const icon = document.createElement('span');
+      icon.textContent = item.emoji;
+
+      const label = document.createElement('small');
+      label.textContent = item.label;
+
+      button.append(icon, label);
+      button.addEventListener('click', () => savePresetAvatar(key));
+
+      panel.appendChild(button);
+    });
+
+    panel.dataset.built = 'yes';
+  }
+
+  panel.hidden = !panel.hidden;
+}
+
+// آپلود عکس شخصی
+async function uploadPlayerAvatar(file) {
+  try {
+    requireSdk();
+
+    if (!userId || !myPlayerRow) {
+      throw new Error('ابتدا وارد اتاق شو.');
+    }
+
+    if (!file) return;
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      throw new Error('فقط عکس JPG، PNG یا WEBP مجاز است.');
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('حجم عکس باید کمتر از ۵ مگابایت باشد.');
+    }
+
+    const old = roomPlayers.find(p => p.UserId === userId);
+    const oldRef = String(old?.avatarFileId || '');
+
+    const uploaded = await storage.createFile({
+      bucketId: AVATAR_BUCKET,
+      fileId: Appwrite.ID.unique(),
+      file,
+      permissions: [
+        Appwrite.Permission.read(Appwrite.Role.any()),
+        Appwrite.Permission.update(Appwrite.Role.user(userId)),
+        Appwrite.Permission.delete(Appwrite.Role.user(userId))
+      ]
+    });
+
+    await db.updateRow({
+      databaseId: CFG.database,
+      tableId: CFG.players,
+      rowId: myPlayerRow,
+      data: {
+        avatarFileId: uploaded.$id
+      }
+    });
+
+    if (oldRef && !oldRef.startsWith('preset:')) {
+      try {
+        await storage.deleteFile({
+          bucketId: AVATAR_BUCKET,
+          fileId: oldRef
+        });
+      } catch (error) {
+        console.warn('Old avatar cleanup:', error);
+      }
+    }
+
+    const panel = $('presetAvatarPanel');
+    if (panel) panel.hidden = true;
+
+    say('عکس پروفایل با موفقیت ذخیره شد.');
+    await refreshPlayers();
+
+  } catch (error) {
+    console.error('Avatar upload error:', error);
+    say('آپلود عکس ناموفق بود: ' + error.message);
+  }
+}
+
+function choosePlayerAvatar() {
+  $('avatarFileInput')?.click();
+}
+
 const ROLE_NAMES={
  godfather:'پدرخوانده',mafia:'مافیا',independent:'مستقل',
  citizen:'شهروند',doctor:'دکتر',detective:'کارآگاه',
