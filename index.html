@@ -2473,6 +2473,7 @@ async function emailRegister() {
 
 
 
+
 async function emailLogin() {
   try {
     requireSdk();
@@ -2484,23 +2485,24 @@ async function emailLogin() {
       throw new Error('ایمیل و رمز عبور را وارد کن.');
     }
 
-    try {
-      await account.get();
-    } catch (error) {
-      await account.createEmailPasswordSession({
-        email,
-        password
-      });
-    }
+    // ایجاد نشست با حساب ایمیلی؛ حتی اگر قبلاً مهمان بوده‌ای
+    await account.createEmailPasswordSession({
+      email,
+      password
+    });
 
+    // بررسی و ذخیره اطلاعات پروفایل
     await saveRequiredProfile();
+
+    // ورود به بازی
     await enterApp();
 
   } catch (error) {
     console.error('Login error:', error);
-    authSay(error.message);
+    authSay(error.message || 'ورود با ایمیل ناموفق بود.');
   }
 }
+
 
 
 async function ensureAuth(){
