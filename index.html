@@ -4170,82 +4170,8 @@ async function enterRoom(code) {
   }
 }
 
-async function joinRoom(){
- const c=$('roomCode').value.trim().toUpperCase();
- if(!c){say('کد اتاق را وارد کن.');return}
- await enterRoom(c);
-}
 
-async function enterRoom(code){
- try{
-  requireSdk();
-  if(!userId)throw new Error('ابتدا وارد حساب شو.');
-  if(currentRoom&&currentRoom!==code)throw new Error('ابتدا از اتاق فعلی خارج شو.');
 
-  const rr=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(1)]
-  });
-  if(!rr.rows.length)throw new Error('اتاق پیدا نشد.');
-  const room=rr.rows[0];
-  if(room.status==='closed')throw new Error('این اتاق بسته شده است.');
-
-  const er=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.players,
-   queries:[
-    Appwrite.Query.equal('roomcode',code),
-    Appwrite.Query.equal('UserId',userId),
-    Appwrite.Query.limit(1)
-   ]
-  });
-
-  if(!er.rows.length){
-   if(room.status!=='waiting')throw new Error('بازی شروع شده و ورود جدید ممکن نیست.');
-   const all=await db.listRows({
-    databaseId:CFG.database,tableId:CFG.players,
-    queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.limit(100)]
-   });
-   if(all.rows.length>=Number(room.maxplayers))throw new Error('ظرفیت اتاق تکمیل است.');
-
-   
-    const row=await db.createRow({
-     databaseId:CFG.database,tableId:CFG.players,rowId:Appwrite.ID.unique(),
-     data:{
-      roomcode:code,
-      PlayerName:userName||getName(),
-      UserId:userId,
-      avatarFileId:savedAvatarRef||'',
-      isReady:false,
-      isAlive:true,
-      isSilenced:false,
-      canVote:true,
-      hasSpoken:false,
-      isModerator:false
-     }
-    });
-    myPlayerRow=row.$id;
-    ready=false;
-
- 
-  }else{
-   const existingPlayer=er.rows[0];
-   myPlayerRow=existingPlayer.$id;
-   ready=!!existingPlayer.isReady;
-
-    // هماهنگ‌سازی آواتار اتاق با آواتار حساب کاربر
-    if (
-      savedAvatarRef &&
-      existingPlayer.avatarFileId !== savedAvatarRef
-    ) {
-      await db.updateRow({
-        databaseId: CFG.database,
-        tableId: CFG.players,
-        rowId: myPlayerRow,
-        data: {
-          avatarFileId: savedAvatarRef
-        }
-      });
-    }
 
    
       // اصلاح نام بازیکن‌های قدیمی یا مهمان
@@ -4260,8 +4186,6 @@ async function enterRoom(code){
          PlayerName: correctName
        }
      });
-   }
-  }
   currentRoom=code;
   currentHost=room.hostId||'';
   isModerator=currentHost===userId;
