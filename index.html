@@ -2880,10 +2880,11 @@ function authSay(m){
  el.style.color=m?'#f0c878':'';
 }
   
+
 async function guestLogin() {
   const button = $('guestMode')?.querySelector('button');
 
-  if (button && button.disabled) return;
+  if (button?.disabled) return;
 
   const oldLabel = button?.textContent || 'ورود به‌عنوان مهمان';
 
@@ -2894,7 +2895,6 @@ async function guestLogin() {
     }
 
     authSay('در حال اتصال به سرور...');
-
     requireSdk();
 
     let currentUser;
@@ -2903,29 +2903,57 @@ async function guestLogin() {
       currentUser = await account.get();
     } catch (error) {
       authSay('در حال ساخت حساب مهمان...');
+
       await account.createAnonymousSession();
       currentUser = await account.get();
     }
 
-    if (!currentUser?.$id) {
+    if (!currentUser || !currentUser.$id) {
       throw new Error('حساب مهمان ساخته نشد.');
     }
 
     userId = currentUser.$id;
 
-    await saveRequiredProfile();
+    authSay('در حال بررسی اطلاعات بازیکن...');
 
-    localStorage.setItem('mafiaManGuestName', userName);
+    const profile = await saveRequiredProfile();
+
+    userName = profile.name;
 
     authSay('ورود موفق بود؛ در حال باز کردن بازی...');
 
-    await enterApp();
+    // ورود به برنامه حتی اگر دریافت فهرست اتاق‌ها با خطا مواجه شود
+    $('welcome').classList.add('hidden');
+    $('app').classList.remove('hidden');
+
+    $('userLabel').textContent = 'بازیکن: ' + userName;
+    $('menuUserName').textContent = userName;
+
+    $('mainMenu').classList.remove('hidden');
+    $('entry').classList.add('hidden');
+    $('game').classList.add('hidden');
+
+    try {
+      await loadSavedAvatar();
+    } catch (error) {
+      console.warn('Avatar load error:', error);
+    }
+
+    try {
+      await loadPublicRooms();
+    } catch (error) {
+      console.warn('Public rooms load error:', error);
+    }
 
     authSay('');
 
   } catch (error) {
     console.error('Guest login error:', error);
-    authSay(error.message || 'ورود مهمان ناموفق بود.');
+
+    authSay(
+      error?.message ||
+      'ورود مهمان ناموفق بود. دوباره تلاش کن.'
+    );
 
   } finally {
     if (button) {
@@ -2935,28 +2963,43 @@ async function guestLogin() {
   }
 }
 
+
 async function saveRequiredProfile() {
   const nameInput = $('welcomeName');
   const ageInput = $('playerAge');
   const genderInput = $('playerGender');
 
-  const accountUser = await account.get();
-  const oldPrefs = await account.getPrefs();
+  let oldPrefs = {};
+
+  try {
+    oldPrefs = await account.getPrefs();
+
+    if (oldPrefs?.prefs && typeof oldPrefs.prefs === 'object') {
+      oldPrefs = oldPrefs.prefs;
+    }
+  } catch (error) {
+    console.warn('Reading profile preferences failed:', error);
+  }
 
   const name =
     nameInput?.value.trim() ||
     oldPrefs?.playerName ||
-    accountUser.name ||
+    localStorage.getItem('mafiaManGuestName') ||
     userName ||
     '';
 
   const ageText =
     ageInput?.value.trim() ||
-    String(oldPrefs?.playerAge || '');
+    String(
+      oldPrefs?.playerAge ||
+      localStorage.getItem('mafiaManGuestAge') ||
+      ''
+    );
 
   const gender =
     genderInput?.value ||
     oldPrefs?.playerGender ||
+    localStorage.getItem('mafiaManGuestGender') ||
     '';
 
   const age = Number(ageText);
@@ -2973,23 +3016,32 @@ async function saveRequiredProfile() {
     throw new Error('لطفاً جنسیت را انتخاب کن.');
   }
 
-  await account.updatePrefs({
-    prefs: {
+  userName = name;
+
+  // ذخیره محلی اطلاعات برای ورودهای بعدی
+  localStorage.setItem('mafiaManGuestName', name);
+  localStorage.setItem('mafiaManGuestAge', String(age));
+  localStorage.setItem('mafiaManGuestGender', gender);
+
+  if (nameInput) nameInput.value = name;
+  if (ageInput) ageInput.value = String(age);
+  if (genderInput) genderInput.value = gender;
+
+  // ذخیره تنظیمات در Appwrite؛ خطای این بخش مانع ورود نمی‌شود
+  try {
+    await account.updatePrefs({
       ...oldPrefs,
       playerName: name,
       playerAge: age,
       playerGender: gender
-    }
-  });
-
-  userName = name;
-
-  if (nameInput) nameInput.value = name;
-  if (ageInput) ageInput.value = age;
-  if (genderInput) genderInput.value = gender;
+    });
+  } catch (error) {
+    console.warn('Saving profile preferences failed:', error);
+  }
 
   return { name, age, gender };
 }
+
 
  
 function getName(){return $('welcomeName').value.trim()||userName||'بازیکن'}
