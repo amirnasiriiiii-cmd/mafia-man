@@ -2671,33 +2671,7 @@ async function loadPublicRooms(){
 }
 
 // نمایش عکس پروفایل بازیکن
-function renderPlayerAvatar(element, fileId, fallback) {
-  if (!element) return;
 
-  element.textContent = fallback || '♟';
-
-  if (!fileId || !storage) return;
-
-  try {
-    const url = storage.getFileView({
-      bucketId: AVATAR_BUCKET,
-      fileId: fileId
-    });
-
-    const img = document.createElement('img');
-    img.alt = 'عکس پروفایل';
-    img.src = String(url);
-
-    img.onerror = function () {
-      element.textContent = fallback || '♟';
-    };
-
-    element.replaceChildren(img);
-  } catch (error) {
-    console.error('Avatar display error:', error);
-    element.textContent = fallback || '♟';
-  }
-}
 /* بازیکنان و آمادگی */
 
 
