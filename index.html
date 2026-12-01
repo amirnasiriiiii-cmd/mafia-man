@@ -3968,8 +3968,11 @@ async function enterRoom(code){
   $('roomStatus').textContent='وضعیت: '+room.status;
 
   await refreshPlayers();
-  await refreshGameState();
+await refreshGameState();
+
+if (!['finished', 'closed'].includes(currentPhase)) {
   startRoomLoops();
+}
  }catch(e){say('ورود به اتاق ناموفق بود: '+e.message)}
 }
 
