@@ -1855,3 +1855,114 @@ hr,
     animation: none !important;
   }
 }
+/* MAFIA MAN — ROYAL VICTORY RESULTS */
+
+.royal-victory-panel {
+  margin: 22px 0;
+  padding: 28px 18px;
+  text-align: center;
+  direction: rtl;
+  color: #f7e4b7;
+  border: 1px solid #d5ad63;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at top, #79551f66, transparent 55%),
+    linear-gradient(160deg, #211707, #080705 75%);
+  box-shadow: 0 0 35px #d5a44822;
+}
+
+.royal-victory-panel .victory-crown {
+  font-size: 58px;
+  color: #ffe3a0;
+  text-shadow: 0 0 25px #e8bd6b;
+}
+
+.royal-victory-panel .victory-eyebrow {
+  margin-top: 8px;
+  color: #c9a45f;
+  font-size: 11px;
+  letter-spacing: 4px;
+  direction: ltr;
+}
+
+.royal-victory-panel h2 {
+  margin: 14px 0 8px;
+  color: #ffe3a0;
+  font-size: 25px;
+  font-weight: 900;
+}
+
+.royal-victory-panel p {
+  color: #d7c49c;
+  font-size: 13px;
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin: 25px 0;
+}
+
+.victory-stats > div {
+  padding: 15px 5px;
+  border: 1px solid #a77d3b66;
+  border-radius: 14px;
+  background: #ffffff08;
+}
+
+.victory-stats strong,
+.victory-stats span {
+  display: block;
+}
+
+.victory-stats strong {
+  color: #ffe0a0;
+  font-size: 25px;
+}
+
+.victory-stats span {
+  margin-top: 6px;
+  color: #cbb98e;
+  font-size: 10px;
+}
+
+.victory-section-title {
+  margin: 20px 0 12px;
+  color: #e8bd6b;
+  font-weight: 900;
+}
+
+.victory-player-list {
+  display: grid;
+  gap: 8px;
+}
+
+.victory-player {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid #8e6a3544;
+  border-radius: 12px;
+  background: #ffffff08;
+  font-size: 13px;
+}
+
+.victory-player strong {
+  color: #e8bd6b;
+}
+
+@media(max-width:420px) {
+  .royal-victory-panel {
+    padding: 22px 12px;
+  }
+
+  .victory-stats {
+    gap: 5px;
+  }
+
+  .victory-stats strong {
+    font-size: 21px;
+  }
+}
