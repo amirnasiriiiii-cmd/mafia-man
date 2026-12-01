@@ -8,6 +8,8 @@ const { AccessToken, TrackSource } = require('livekit-server-sdk');
 const requestContext = new AsyncLocalStorage();
 
 const CONFIG = {
+  
+const CONFIG = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
   projectId: '6b07ab18000a7a4b0bcc',
   databaseId: '6b07af6f000798319ab0',
@@ -16,6 +18,13 @@ const CONFIG = {
   playersTable: '6b07b220003258b36e472',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
+
+  walletsTable: '6b0e2b6a003049aa7d99',
+  itemsTable: '6b0e2db9003b3fce38ef',
+  inventoryTable: '6b0e2fa40002bba256b2',
+  transactionsTable: '6b0e49ac002c1ed95253'
+};
+
 
   walletsTable: 'شناسه_جدول_store_wallets',
   itemsTable: 'شناسه_جدول_store_items',
