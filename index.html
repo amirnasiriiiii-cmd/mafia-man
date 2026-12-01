@@ -4003,6 +4003,7 @@ royalRoom.classList.remove(
 
   $('roomStatus').textContent='وضعیت: '+room.status;
   $('phaseName').textContent=phaseLabel(currentPhase);
+  renderVictoryPanel(room);
   $('gamePanel').classList.toggle('hidden',room.status!=='active');
   $('startButton').classList.toggle('hidden',!isModerator||currentPhase!=='lobby'||room.status!=='waiting');
   $('moderatorArea').classList.toggle('hidden',!isModerator||room.status!=='active');
