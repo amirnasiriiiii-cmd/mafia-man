@@ -4117,24 +4117,103 @@ async function respondSpeakFromUI(id,decision){
 
 
 /* رأی‌گیری */
+
 async function loadPhaseVotes(){
  try{
-  const r=await callSocial('listVotes');
-  const list=$('phaseVotesList');
-  if(!list)return;
-  list.innerHTML='';
-  const votes=r.votes||[];
+  const r = await callSocial('listVotes');
+  const list = $('phaseVotesList');
+  if(!list) return;
+
+  list.innerHTML = '';
+
+  const votes = r.votes || [];
+
   if(!votes.length){
-   list.textContent='هنوز رأیی ثبت نشده است.';
+   const empty = document.createElement('div');
+   empty.className = 'royal-vote-empty';
+   empty.textContent = 'هنوز رأیی ثبت نشده است.';
+   list.append(empty);
    return;
   }
-  for(const v of votes){
-   const item=document.createElement('div');
-   item.className='player-card';
-   item.textContent=(v.voterName||'بازیکن')+' ← '+(v.targetName||'نامشخص');
-   list.append(item);
+
+  const counts = new Map();
+
+  votes.forEach(v => {
+   const key = String(v.targetId || v.targetName || 'unknown');
+   const old = counts.get(key) || {
+    name: v.targetName || 'بازیکن نامشخص',
+    count: 0
+   };
+   old.count++;
+   counts.set(key, old);
+  });
+
+  const ranking = [...counts.entries()]
+   .sort((a,b) => b[1].count - a[1].count);
+
+  const highest = ranking[0]?.[1].count || 0;
+  const leaders = ranking.filter(x => x[1].count === highest);
+
+  const summary = document.createElement('div');
+  summary.className = 'royal-vote-summary';
+
+  if(leaders.length === 1){
+   summary.textContent =
+    '♛ پیشتاز رأی‌گیری: ' +
+    leaders[0][1].name +
+    ' — ' + highest + ' رأی';
+  }else{
+   summary.textContent =
+    '⚖️ رقابت نزدیک؛ ' +
+    leaders.map(x => x[1].name).join(' و ') +
+    ' با ' + highest + ' رأی';
   }
- }catch(e){console.warn('Votes:',e)}
+
+  list.append(summary);
+
+  const countTitle = document.createElement('div');
+  countTitle.className = 'royal-vote-count-title';
+  countTitle.textContent = 'تعداد آرای هر بازیکن';
+  list.append(countTitle);
+
+  ranking.forEach(([key,data]) => {
+   const row = document.createElement('div');
+   row.className = 'royal-vote-count-row';
+
+   if(data.count === highest){
+    row.classList.add('is-leading');
+   }
+
+   const name = document.createElement('span');
+   name.textContent = data.name;
+
+   const count = document.createElement('strong');
+   count.textContent = data.count + ' رأی';
+
+   row.append(name,count);
+   list.append(row);
+  });
+
+  const detailTitle = document.createElement('div');
+  detailTitle.className = 'royal-vote-count-title';
+  detailTitle.textContent = 'جزئیات آرای ثبت‌شده';
+  list.append(detailTitle);
+
+  votes.forEach(v => {
+   const item = document.createElement('div');
+   item.className = 'player-card royal-vote-row';
+
+   item.textContent =
+    (v.voterName || 'بازیکن') +
+    ' ← ' +
+    (v.targetName || 'نامشخص');
+
+   list.append(item);
+  });
+
+ }catch(e){
+  console.warn('Votes:',e);
+ }
 }
 
 async function nightAction(){
