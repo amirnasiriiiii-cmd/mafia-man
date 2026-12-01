@@ -19,11 +19,10 @@ const CONFIG = {
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
 
-  walletsTable: '6b0e2b6a003049aa7d99',
-  itemsTable: '6b0e2db9003b3fce38ef',
-  inventoryTable: '6b0e2fa40002bba256b2',
-  transactionsTable: '6b0e49ac002c1ed95253'
-};
+  walletsTable: '6b0e2b87002437eabae3',
+itemsTable: '6b0e2da300118259682c',
+inventoryTable: '6b0e2fa40002bba256b2',
+transactionsTable: '6b0e49ac002c1ed95253'
 
 
 function makeId() {
