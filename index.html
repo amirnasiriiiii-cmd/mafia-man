@@ -3886,6 +3886,32 @@ async function refreshGameState(){
 
   currentHost=room.hostId||'';
   currentPhase=room.currentphase||'lobby';
+  
+const royalRoom = document.querySelector('#game .royal-room');
+
+if(royalRoom){
+  royalRoom.classList.remove(
+    'royal-night',
+    'royal-day',
+    'royal-voting',
+    'royal-defense',
+    'royal-lobby'
+  );
+
+  const phaseThemes = {
+    night: 'royal-night',
+    discussion: 'royal-day',
+    voting: 'royal-voting',
+    finalVoting: 'royal-voting',
+    defense: 'royal-defense',
+    lobby: 'royal-lobby'
+  };
+
+  royalRoom.classList.add(
+    phaseThemes[currentPhase] || 'royal-lobby'
+  );
+}
+
   currentSpeakerId=room.currentSpeakerId||'';
   isPaused=room.isPaused===true;
 
