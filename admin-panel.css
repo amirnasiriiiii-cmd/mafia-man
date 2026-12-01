@@ -1307,3 +1307,69 @@ hr,
     transition: none;
   }
 }
+
+/* MAFIA MAN — LIVE ROYAL VOTE COUNT */
+
+#game #phaseVotesList .royal-vote-summary {
+  padding: 14px 10px;
+  margin-bottom: 8px;
+  border: 1px solid #e0b968;
+  border-radius: 14px;
+  background: linear-gradient(135deg,#634719,#21170b);
+  color: #ffe4a6;
+  text-align: center;
+  font-weight: 900;
+  line-height: 1.8;
+  box-shadow: 0 0 18px #d5a44822;
+}
+
+#game #phaseVotesList .royal-vote-count-title {
+  margin: 12px 0 7px;
+  color: #e6c47f;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+#game #phaseVotesList .royal-vote-count-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #75572f;
+  border-radius: 11px;
+  background: #100d08;
+  color: #e8d3aa;
+  font-size: 12px;
+}
+
+#game #phaseVotesList .royal-vote-count-row.is-leading {
+  border-color: #e2bd76;
+  background: linear-gradient(110deg,#493416,#171006);
+  color: #ffe2a0;
+  box-shadow: 0 0 13px #d5a44830;
+}
+
+#game #phaseVotesList .royal-vote-count-row strong {
+  color: #f5d28b;
+  white-space: nowrap;
+}
+
+#game #phaseVotesList .royal-vote-row {
+  border-color: #8e6a3877 !important;
+  background: #100d09 !important;
+  color: #e8d3aa !important;
+}
+
+#game #phaseVotesList .royal-vote-empty {
+  padding: 12px;
+  text-align: center;
+  color: #cbb58e;
+}
+
+@media(max-width:520px) {
+  #game #phaseVotesList .royal-vote-count-row {
+    padding: 10px;
+    font-size: 11px;
+  }
+}
