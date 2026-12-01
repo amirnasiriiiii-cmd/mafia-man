@@ -1383,84 +1383,183 @@ async function equipStoreItem(userId, itemId) {
 }
 
 
+
+
 // ===============================
 // MAFIA MAN STORE - GIFT ITEM
+// نسخه تراکنشی و ایمن
 // ===============================
 
 async function giftStoreItem(userId, targetUserId, itemId, quantity = 1) {
-  targetUserId = clean(targetUserId, 100);
-  itemId = clean(itemId, 100);
-  quantity = Number(quantity);
+  let transactionId = null;
 
-  if (!targetUserId || targetUserId === userId) {
-    throw new Error('بازیکن دریافت‌کننده معتبر نیست.');
-  }
+  try {
+    targetUserId = clean(targetUserId, 100);
+    itemId = clean(itemId, 100);
+    quantity = Number(quantity);
 
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-    throw new Error('تعداد هدیه معتبر نیست.');
-  }
+    if (!userId || !targetUserId || !itemId) {
+      throw new Error('اطلاعات هدیه کامل نیست.');
+    }
 
-  const senderRows = await listRows(CONFIG.inventoryTable, [
-    equalQuery('userId', userId),
-    equalQuery('itemId', itemId)
-  ]);
+    if (targetUserId === userId) {
+      throw new Error('نمی‌توانی به خودت هدیه بدهی.');
+    }
 
-  const senderInventory = senderRows[0];
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      throw new Error('تعداد هدیه معتبر نیست.');
+    }
 
-  if (!senderInventory || Number(senderInventory.quantity || 0) < quantity) {
-    throw new Error('تعداد این کالا در وسایل شما کافی نیست.');
-  }
+    // بررسی دریافت‌کننده
+    const targetRows = await listRows(CONFIG.playersTable, [
+      equalQuery('UserId', targetUserId)
+    ]);
 
-  const targetRows = await listRows(CONFIG.playersTable, [
-    equalQuery('UserId', targetUserId)
-  ]);
+    if (!targetRows.length) {
+      throw new Error('بازیکن دریافت‌کننده پیدا نشد.');
+    }
 
-  const targetExists = targetRows.length > 0;
+    const targetPlayer = targetRows[0];
 
-  if (!targetExists) {
-    throw new Error('بازیکن دریافت‌کننده پیدا نشد.');
-  }
+    // بررسی کالای فرستنده
+    const senderRows = await listRows(CONFIG.inventoryTable, [
+      equalQuery('userId', userId),
+      equalQuery('itemId', itemId)
+    ]);
 
-  const now = new Date().toISOString();
+    const senderInventory = senderRows[0];
 
-  const remaining = Number(senderInventory.quantity) - quantity;
+    if (
+      !senderInventory ||
+      Number(senderInventory.quantity || 0) < quantity
+    ) {
+      throw new Error('تعداد این کالا در وسایل شما کافی نیست.');
+    }
 
-  if (remaining === 0) {
-    await deleteRow(CONFIG.inventoryTable, senderInventory.$id);
-  } else {
-    await updateRow(CONFIG.inventoryTable, senderInventory.$id, {
-      quantity: remaining,
-      updatedAt: now
-    });
-  }
+    // دریافت نام کالا برای تاریخچه
+    const itemRows = await listRows(CONFIG.itemsTable, [
+      equalQuery('$id', itemId)
+    ]);
 
-  const receiverRows = await listRows(CONFIG.inventoryTable, [
-    equalQuery('userId', targetUserId),
-    equalQuery('itemId', itemId)
-  ]);
+    const item = itemRows[0];
 
-  if (receiverRows.length > 0) {
+    if (!item) {
+      throw new Error('اطلاعات کالا پیدا نشد.');
+    }
+
+    // بررسی موجودی گیرنده
+    const receiverRows = await listRows(CONFIG.inventoryTable, [
+      equalQuery('userId', targetUserId),
+      equalQuery('itemId', itemId)
+    ]);
+
     const receiverInventory = receiverRows[0];
+    const now = new Date().toISOString();
+    const remaining =
+      Number(senderInventory.quantity) - quantity;
 
-    await updateRow(CONFIG.inventoryTable, receiverInventory.$id, {
-      quantity: Number(receiverInventory.quantity || 0) + quantity,
-      updatedAt: now
+    // ایجاد تراکنش
+    transactionId = (await createStoreTransaction()).$id;
+
+    const operations = [];
+
+    // کم‌کردن موجودی فرستنده
+    if (remaining === 0) {
+      operations.push({
+        action: 'delete',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.inventoryTable,
+        rowId: senderInventory.$id
+      });
+    } else {
+      operations.push({
+        action: 'update',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.inventoryTable,
+        rowId: senderInventory.$id,
+        data: {
+          quantity: remaining,
+          updatedAt: now
+        }
+      });
+    }
+
+    // اضافه‌کردن موجودی گیرنده
+    if (receiverInventory) {
+      operations.push({
+        action: 'increment',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.inventoryTable,
+        rowId: receiverInventory.$id,
+        data: {
+          column: 'quantity',
+          value: quantity,
+          min: 0
+        }
+      });
+    } else {
+      operations.push({
+        action: 'create',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.inventoryTable,
+        rowId: randomUUID(),
+        data: {
+          userId: targetUserId,
+          itemId,
+          quantity,
+          isEquipped: false,
+          acquiredAt: now,
+          updatedAt: now
+        }
+      });
+    }
+
+    // ثبت سابقه هدیه در همان تراکنش
+    operations.push({
+      action: 'create',
+      databaseId: CONFIG.databaseId,
+      tableId: CONFIG.transactionsTable,
+      rowId: randomUUID(),
+      data: {
+        userId,
+        transactionType: 'gift',
+        amount: 0,
+        balanceBefore: 0,
+        balanceAfter: 0,
+        itemId,
+        itemName: String(item.name || ''),
+        quantity,
+        targetUserId,
+        targetUserName: String(
+          targetPlayer.PlayerName || 'بازیکن'
+        ),
+        description:
+          `ارسال ${quantity} عدد ${item.name} به ${targetPlayer.PlayerName || 'بازیکن'}`,
+        referenceId: transactionId,
+        status: 'completed'
+      }
     });
-  } else {
-    await createRow(CONFIG.inventoryTable, {
-      userId: targetUserId,
-      itemId,
+
+    await stageStoreOperations(transactionId, operations);
+    await finishStoreTransaction(transactionId, true);
+
+    return {
+      success: true,
+      message: 'هدیه با موفقیت ارسال شد.',
+      itemName: item.name,
       quantity,
-      isEquipped: false,
-      acquiredAt: now,
-      updatedAt: now
-    });
-  }
+      targetUserName: targetPlayer.PlayerName || 'بازیکن'
+    };
 
-  return {
-    success: true,
-    message: 'هدیه با موفقیت ارسال شد.'
-  };
+  } catch (err) {
+    if (transactionId) {
+      try {
+        await finishStoreTransaction(transactionId, false);
+      } catch (_) {}
+    }
+
+    throw err;
+  }
 }
 
 // ==========================================
