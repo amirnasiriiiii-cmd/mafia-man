@@ -44,13 +44,53 @@
    grid-template-columns:repeat(2,minmax(0,1fr));
  }
 }
+
+/* MAFIA MAN — RESPONSIVE CHAT & VOICE BAR */
+
+#game .royal-bottom-bar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 150px);
+  align-items: stretch;
+  justify-content: stretch;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 14px;
+  border-color: #a98545;
+  background: linear-gradient(145deg,#21190e,#080808);
+}
+
 #game .royal-chat-area {
-  display: none !important;
+  min-width: 0;
+  width: 100%;
+}
+
+#game .royal-chat-messages {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+#game .royal-chat-compose {
+  min-width: 0;
+  width: 100%;
+}
+
+#game .royal-chat-compose input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 #game .royal-voice-area {
-  width: 100% !important;
-  max-width: none !important;
+  width: 100%;
+  max-width: 150px;
+  min-width: 0;
+  box-sizing: border-box;
+  border: 0 !important;
+  padding: 5px !important;
+  text-align: center;
 }
 
 #game .mafia-turn-badge,
