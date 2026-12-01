@@ -1952,29 +1952,51 @@ function renderPlayerAvatar(element, avatarRef, fallback) {
 }
 
 // انتخاب آواتار آماده
+
 async function savePresetAvatar(key) {
   try {
     requireSdk();
 
-    if (!myPlayerRow) {
-      throw new Error('ابتدا وارد اتاق شو.');
+    if (!userId) {
+      throw new Error('ابتدا وارد حساب شو.');
     }
 
     if (!PRESET_AVATARS[key]) {
       throw new Error('آواتار معتبر نیست.');
     }
 
-    const old = roomPlayers.find(p => p.UserId === userId);
-    const oldRef = String(old?.avatarFileId || '');
+    const avatarRef = 'preset:' + key;
 
-    await db.updateRow({
-      databaseId: CFG.database,
-      tableId: CFG.players,
-      rowId: myPlayerRow,
-      data: {
-        avatarFileId: 'preset:' + key
-      }
-    });
+    // ذخیره آواتار در حساب کاربر
+    await saveAvatarToAccount(avatarRef);
+
+    // اگر داخل اتاق هستیم، آواتار بازیکن را هم به‌روز کن
+    if (myPlayerRow) {
+      await db.updateRow({
+        databaseId: CFG.database,
+        tableId: CFG.players,
+        rowId: myPlayerRow,
+        data: {
+          avatarFileId: avatarRef
+        }
+      });
+    }
+
+    const panel = $('presetAvatarPanel');
+    if (panel) panel.hidden = true;
+
+    say('آواتار در حساب کاربری ذخیره شد.');
+
+    if (myPlayerRow) {
+      await refreshPlayers();
+    }
+
+  } catch (error) {
+    console.error('Save preset avatar:', error);
+    say('ذخیره آواتار ناموفق بود: ' + error.message);
+  }
+}
+
 
     // حذف عکس قبلی در صورت وجود
     if (oldRef && !oldRef.startsWith('preset:')) {
