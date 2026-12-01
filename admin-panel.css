@@ -1762,3 +1762,96 @@ hr,
     transition: none !important;
   }
 }
+
+/* =========================================
+   MAFIA MAN — ROYAL VICTORY SCREEN
+========================================= */
+
+@keyframes royalVictoryGlow {
+  0%, 100% {
+    box-shadow: 0 0 22px #d5a44822, inset 0 0 35px #d5a44808;
+  }
+  50% {
+    box-shadow: 0 0 55px #e8bd6b66, inset 0 0 55px #d5a44820;
+  }
+}
+
+@keyframes royalCrownRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(.7);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes royalVictoryShine {
+  0%, 100% {
+    text-shadow: 0 0 12px #e4b85c55;
+  }
+  50% {
+    text-shadow: 0 0 32px #ffe2a0cc;
+  }
+}
+
+#game .royal-room.royal-finished {
+  position: relative;
+  border-color: #edca7d !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #d7a63d55, transparent 48%),
+    radial-gradient(ellipse at 50% 75%, #a8792928, transparent 65%),
+    linear-gradient(180deg,#211707,#080705 80%) !important;
+  animation: royalVictoryGlow 3s ease-in-out infinite;
+}
+
+#game .royal-room.royal-finished .royal-brand {
+  color: #ffe4a0 !important;
+  animation: royalVictoryShine 2.5s ease-in-out infinite;
+}
+
+#game .royal-room.royal-finished .stage-decoration {
+  color: #ffdf91 !important;
+  text-shadow: 0 0 20px #e8bd6b88;
+}
+
+#game .royal-room.royal-finished .moderator-seat {
+  border-color: #e8bd6b !important;
+  box-shadow: 0 0 30px #d5a44844;
+}
+
+#game .royal-room.royal-finished .moderator-crown {
+  color: #ffe3a0 !important;
+  font-size: 38px;
+  animation: royalCrownRise .9s ease both;
+  text-shadow: 0 0 25px #e8bd6b;
+}
+
+#game .royal-room.royal-finished #phaseName {
+  color: #ffe5a7 !important;
+  text-shadow: 0 0 15px #e8bd6b88;
+}
+
+#game .royal-room.royal-finished #roomStatus {
+  border: 1px solid #d5ad63;
+  border-radius: 14px;
+  padding: 12px;
+  background: linear-gradient(135deg,#493416,#171006);
+  color: #ffe6ae !important;
+  font-weight: 900;
+  box-shadow: 0 0 22px #d5a44830;
+}
+
+@media (max-width:520px) {
+  #game .royal-room.royal-finished {
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  #game .royal-room.royal-finished,
+  #game .royal-room.royal-finished * {
+    animation: none !important;
+  }
+}
