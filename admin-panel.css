@@ -1176,3 +1176,134 @@ hr,
     transition: none !important;
   }
 }
+
+/* =========================================
+   MAFIA MAN — ROYAL VOTING PANEL
+========================================= */
+
+/* پنل انتخاب هدف رأی */
+#game #actionArea select {
+  min-height: 48px;
+  width: 100%;
+  padding: 12px 14px !important;
+  border: 1px solid #c49a55 !important;
+  border-radius: 13px !important;
+  background:
+    linear-gradient(145deg, #21180e, #0b0907) !important;
+  color: #ffe4ad !important;
+  font-weight: 800;
+  outline: none;
+  box-shadow: inset 0 1px 0 #ffffff12;
+}
+
+/* دکمه ثبت رأی */
+#game #actionArea button {
+  position: relative;
+  overflow: hidden;
+  min-height: 49px;
+  border: 1px solid #e2bd76 !important;
+  border-radius: 14px !important;
+  background:
+    linear-gradient(120deg, #9a7131, #604116 55%, #3b280f) !important;
+  color: #fff0cb !important;
+  font-weight: 900;
+  box-shadow:
+    0 8px 20px #0008,
+    0 0 15px #d4a84e20,
+    inset 0 1px 0 #fff4;
+  transition: filter .2s ease, transform .2s ease;
+}
+
+#game #actionArea button:active {
+  transform: scale(.98);
+  filter: brightness(1.18);
+}
+
+/* فهرست آرای ثبت‌شده */
+#game #phaseVotesList {
+  display: grid;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 13px;
+  min-height: 48px;
+  border: 1px solid #a77c3e99;
+  border-radius: 17px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #a8793020, transparent 70%),
+    linear-gradient(145deg, #17120c, #080807);
+  color: #cbb58e !important;
+  box-shadow:
+    0 12px 25px #0008,
+    inset 0 1px 0 #ffffff12;
+}
+
+/* عنوان فهرست رأی‌ها */
+#game #phaseVotesList::before {
+  content: "♛  آرای ثبت‌شده بازیکنان";
+  display: block;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #a77c3e66;
+  color: #f0d18e;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+}
+
+/* کارت هر رأی */
+#game #phaseVotesList .player-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 43px;
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid #8e6a3877 !important;
+  border-radius: 12px !important;
+  background:
+    linear-gradient(110deg, #251b0e, #100d09) !important;
+  color: #f0d7a7 !important;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 #ffffff0c;
+}
+
+/* نشانگر رأی */
+#game #phaseVotesList .player-card::before {
+  content: "●";
+  color: #e4bd70;
+  font-size: 9px;
+  text-shadow: 0 0 9px #e4bd70;
+}
+
+/* نمایش بهتر پیام خالی */
+#game #phaseVotesList:empty {
+  min-height: 48px;
+}
+
+/* موبایل */
+@media (max-width: 520px) {
+  #game #phaseVotesList {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  #game #phaseVotesList .player-card {
+    min-height: 42px;
+    padding: 9px !important;
+    font-size: 11px;
+  }
+
+  #game #actionArea select,
+  #game #actionArea button {
+    min-height: 48px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game #actionArea button {
+    transition: none;
+  }
+}
