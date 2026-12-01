@@ -1,0 +1,247 @@
+
+/* MAFIA MAN — Luxury UI Enhancement */
+:root {
+  color-scheme: dark;
+  --mm-gold: #d7ad62;
+  --mm-bright: #f5d99b;
+  --mm-muted: #b7aa94;
+  --mm-line: rgba(215,173,98,.32);
+  --mm-ink: #090807;
+  --mm-shadow: 0 16px 42px rgba(0,0,0,.38);
+}
+
+html, body {
+  min-height: 100%;
+  min-height: 100dvh;
+  background-color: var(--mm-ink);
+  color: #f5efe3;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  max-width: 100%;
+}
+
+button {
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: transform .18s ease, border-color .18s ease,
+    background .18s ease, box-shadow .18s ease;
+}
+
+button:active {
+  transform: translateY(1px) scale(.985);
+}
+
+button:disabled {
+  opacity: .48;
+  cursor: not-allowed;
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--mm-bright);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(215,173,98,.15);
+}
+
+:where(input, select, textarea) {
+  border-color: var(--mm-line);
+  background: rgba(10,9,7,.82);
+  color: #f5efe3;
+  border-radius: 12px;
+}
+
+:where(input, select, textarea)::placeholder {
+  color: #8e826f;
+}
+
+:where(input, select, textarea):focus {
+  border-color: var(--mm-gold);
+  box-shadow: 0 0 0 3px rgba(215,173,98,.12);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.welcome, #mainMenu, .admin-panel,
+.mafia-lobby, .mafia-pregame {
+  isolation: isolate;
+}
+
+.panel, .admin-card, .luxury-panel,
+.menu-modal, .profile-stat,
+.room-card.luxury-room, .lobby-choice,
+.royal-role-card {
+  border-color: var(--mm-line);
+  box-shadow: var(--mm-shadow);
+}
+
+.menu-title, .admin-title,
+.lobby-brand, .royal-brand {
+  color: var(--mm-bright);
+  text-shadow: 0 2px 22px rgba(215,173,98,.2);
+  letter-spacing: .035em;
+}
+
+.menu-subtitle, .admin-subtitle,
+.royal-subtitle, .moderator-caption {
+  color: var(--mm-muted);
+}
+
+.menu-tile, .lobby-choice,
+.room-card.luxury-room, .admin-card {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(
+    145deg, rgba(255,255,255,.035), transparent 48%
+  );
+}
+
+.menu-tile::before,
+.lobby-choice::before,
+.room-card.luxury-room::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: linear-gradient(
+    180deg, transparent, var(--mm-gold), transparent
+  );
+  opacity: .7;
+  pointer-events: none;
+}
+
+.menu-tile:hover, .lobby-choice:hover,
+.room-card.luxury-room:hover {
+  border-color: rgba(245,217,155,.72);
+  box-shadow: 0 18px 46px rgba(0,0,0,.48),
+    0 0 24px rgba(215,173,98,.08);
+  filter: brightness(1.06);
+}
+
+.menu-start, .gold-action,
+.royal-start-button, .royal-ready-button {
+  border: 1px solid rgba(255,225,164,.65);
+  background: linear-gradient(
+    135deg, #f0d18e 0%, #bd8d43 48%, #8e642b 100%
+  );
+  color: #171007;
+  font-weight: 900;
+  box-shadow: 0 9px 24px rgba(174,126,52,.2),
+    inset 0 1px rgba(255,255,255,.35);
+}
+
+.menu-start:hover, .gold-action:hover,
+.royal-start-button:hover, .royal-ready-button:hover {
+  filter: brightness(1.09);
+  box-shadow: 0 12px 30px rgba(174,126,52,.3),
+    inset 0 1px rgba(255,255,255,.42);
+}
+
+.secondary, .royal-leave-button,
+.royal-audio-enable {
+  border: 1px solid var(--mm-line);
+  background: linear-gradient(145deg, #211a10, #100e0b);
+  color: var(--mm-bright);
+}
+
+.gold-line, .royal-divider {
+  background: linear-gradient(
+    90deg, transparent, #9c7740, var(--mm-bright),
+    #9c7740, transparent
+  );
+  opacity: .85;
+}
+
+.profile-stat {
+  background: linear-gradient(145deg, #21180d, #0b0907);
+}
+
+.profile-stat strong {
+  color: var(--mm-bright);
+}
+
+.royal-room, .royal-stage,
+.royal-players-frame, .royal-ready-panel,
+.royal-game-panel, .mafia-discussion-tools {
+  border-color: var(--mm-line);
+}
+
+.royal-room {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.royal-bottom-bar {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.royal-ptt-button {
+  min-height: 58px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.royal-ptt-button:active {
+  transform: scale(.97);
+  box-shadow: 0 0 0 5px rgba(215,173,98,.16),
+    0 0 28px rgba(215,173,98,.2);
+}
+
+#players, .royal-player-list {
+  min-width: 0;
+}
+
+.player-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+img, video, canvas {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  body { font-size: 14px; }
+
+  .welcome, #mainMenu, .admin-panel,
+  .mafia-lobby, .mafia-pregame {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .menu-tile, .lobby-choice,
+  .room-card.luxury-room, .admin-card {
+    border-radius: 16px;
+  }
+
+  button { min-height: 42px; }
+
+  .menu-start, .gold-action, .wide,
+  .royal-start-button, .royal-ready-button {
+    min-height: 48px;
+  }
+
+  .royal-room { border-radius: 18px; }
+  .royal-players-frame { overflow-x: clip; }
+}
+
+@media (max-width: 380px) {
+  .profile-stats-grid { gap: 7px; }
+  .profile-stat { padding: 9px 5px; }
+  .profile-stat strong { font-size: 15px; }
+  .menu-title { overflow-wrap: anywhere; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
