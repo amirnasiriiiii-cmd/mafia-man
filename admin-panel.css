@@ -1373,3 +1373,121 @@ hr,
     font-size: 11px;
   }
 }
+
+/* =========================================
+   MAFIA MAN — SECRET ROYAL ROLE CARD
+========================================= */
+
+#game #myRole.royal-role-card {
+  position: relative;
+  overflow: hidden;
+  padding: 24px 17px !important;
+  margin: 18px 0 !important;
+  border: 1px solid #d5ad63 !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #d7ad5b35, transparent 65%),
+    linear-gradient(145deg,#21180d,#090806) !important;
+  box-shadow:
+    0 15px 35px #000b,
+    0 0 25px #d5ad6330,
+    inset 0 1px 0 #fff3 !important;
+  text-align: center;
+}
+
+#game #myRole.royal-role-card::before {
+  content: "♛";
+  display: block;
+  margin-bottom: 12px;
+  color: #f0d18e;
+  font-size: 34px;
+  text-shadow: 0 0 18px #e0b45c88;
+}
+
+#game #myRole.royal-role-card::after {
+  content: "CLASSIFIED • SECRET ROLE";
+  display: block;
+  margin-top: 16px;
+  color: #b89a65;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+#game #myRole #roleName {
+  display: block;
+  margin: 14px 0 !important;
+  color: #ffe0a0 !important;
+  font-size: 25px !important;
+  font-weight: 1000;
+  text-shadow: 0 0 18px #d5a44866;
+}
+
+#game #myRole #roleDescription {
+  padding: 12px;
+  border-radius: 12px;
+  background: #08070699;
+  color: #e4d1aa !important;
+  font-size: 12px;
+  line-height: 2;
+}
+
+/* گروه مافیا */
+#game #myRole.role-mafia {
+  border-color: #b64b42 !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #8f282b44, transparent 65%),
+    linear-gradient(145deg,#291010,#090606) !important;
+}
+
+#game #myRole.role-mafia::before {
+  content: "♜";
+  color: #ed8278;
+  text-shadow: 0 0 18px #c52d39aa;
+}
+
+#game #myRole.role-mafia #roleName {
+  color: #ffaaa0 !important;
+}
+
+/* گروه شهروندان */
+#game #myRole.role-town {
+  border-color: #c9a65c !important;
+}
+
+#game #myRole.role-town::before {
+  content: "✦";
+}
+
+/* نقش مستقل */
+#game #myRole.role-independent {
+  border-color: #8d78c9 !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #59428a44, transparent 65%),
+    linear-gradient(145deg,#1a1229,#080609) !important;
+}
+
+#game #myRole.role-independent::before {
+  content: "◇";
+  color: #c6a9ff;
+  text-shadow: 0 0 18px #9474d9;
+}
+
+#game #myRole.role-independent #roleName {
+  color: #d7c3ff !important;
+}
+
+/* موبایل */
+@media(max-width:520px) {
+  #game #myRole.royal-role-card {
+    padding: 20px 13px !important;
+    border-radius: 18px !important;
+  }
+
+  #game #myRole #roleName {
+    font-size: 22px !important;
+  }
+
+  #game #myRole #roleDescription {
+    font-size: 11px;
+  }
+}
