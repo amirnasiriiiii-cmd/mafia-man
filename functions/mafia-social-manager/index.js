@@ -1606,8 +1606,10 @@ async function getMyProfile(userId) {
   };
 }
 
+
 async function saveMyProfile(userId, body) {
-  const username = clean(body.username, 50);
+  // نام کاربری لاتین بدون حساسیت به حروف بزرگ و کوچک
+  const username = clean(body.username, 50).toLowerCase();
   const firstName = clean(body.firstName, 50);
   const lastName = clean(body.lastName, 50);
   const gender = clean(body.gender, 20);
@@ -1627,9 +1629,23 @@ async function saveMyProfile(userId, body) {
     throw new Error('جنسیت انتخاب‌شده معتبر نیست.');
   }
 
+  // پروفایل فعلی کاربر
   const rows = await listRows(CONFIG.profilesTable, [
     equalQuery('userId', userId)
   ]);
+
+  // بررسی اینکه نام کاربری متعلق به شخص دیگری نباشد
+  const usernameRows = await listRows(CONFIG.profilesTable, [
+    equalQuery('username', username)
+  ]);
+
+  const duplicate = usernameRows.find(
+    row => row.userId !== userId
+  );
+
+  if (duplicate) {
+    throw new Error('این نام کاربری قبلاً انتخاب شده است. نام دیگری وارد کن.');
+  }
 
   const data = {
     username,
@@ -1669,6 +1685,7 @@ async function saveMyProfile(userId, body) {
     message: 'پروفایل شما با موفقیت ساخته شد.'
   };
 }
+
 
 // ==========================================
 // MAFIA MAN - MAIN FUNCTION HANDLER
