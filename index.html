@@ -2192,6 +2192,118 @@ function authSay(m){
  el.style.color=m?'#f0c878':'';
 }
 async function guestLogin(){
+  
+async function guestLogin() {
+  const button = $('guestMode')?.querySelector('button');
+
+  if (button && button.disabled) return;
+
+  const oldLabel = button?.textContent || 'ورود به‌عنوان مهمان';
+
+  try {
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'در حال ورود...';
+    }
+
+    authSay('در حال اتصال به سرور...');
+
+    requireSdk();
+
+    let currentUser;
+
+    try {
+      currentUser = await account.get();
+    } catch (error) {
+      authSay('در حال ساخت حساب مهمان...');
+      await account.createAnonymousSession();
+      currentUser = await account.get();
+    }
+
+    if (!currentUser?.$id) {
+      throw new Error('حساب مهمان ساخته نشد.');
+    }
+
+    userId = currentUser.$id;
+
+    await saveRequiredProfile();
+
+    localStorage.setItem('mafiaManGuestName', userName);
+
+    authSay('ورود موفق بود؛ در حال باز کردن بازی...');
+
+    await enterApp();
+
+    authSay('');
+
+  } catch (error) {
+    console.error('Guest login error:', error);
+    authSay(error.message || 'ورود مهمان ناموفق بود.');
+
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = oldLabel;
+    }
+  }
+}
+
+async function saveRequiredProfile() {
+  const nameInput = $('welcomeName');
+  const ageInput = $('playerAge');
+  const genderInput = $('playerGender');
+
+  const accountUser = await account.get();
+  const oldPrefs = await account.getPrefs();
+
+  const name =
+    nameInput?.value.trim() ||
+    oldPrefs?.playerName ||
+    accountUser.name ||
+    userName ||
+    '';
+
+  const ageText =
+    ageInput?.value.trim() ||
+    String(oldPrefs?.playerAge || '');
+
+  const gender =
+    genderInput?.value ||
+    oldPrefs?.playerGender ||
+    '';
+
+  const age = Number(ageText);
+
+  if (!name || name.length < 2) {
+    throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
+  }
+
+  if (!Number.isInteger(age) || age < 1 || age > 120) {
+    throw new Error('سن معتبر را وارد کن.');
+  }
+
+  if (!['male', 'female', 'other'].includes(gender)) {
+    throw new Error('لطفاً جنسیت را انتخاب کن.');
+  }
+
+  await account.updatePrefs({
+    prefs: {
+      ...oldPrefs,
+      playerName: name,
+      playerAge: age,
+      playerGender: gender
+    }
+  });
+
+  userName = name;
+
+  if (nameInput) nameInput.value = name;
+  if (ageInput) ageInput.value = age;
+  if (genderInput) genderInput.value = gender;
+
+  return { name, age, gender };
+}
+
  const button=$('guestMode')?.querySelector('button');
 
  if(button&&button.disabled)return;
@@ -2372,17 +2484,39 @@ function closeMenuSection(){
 }
 
 /* ورود و حساب */
-async function emailRegister(){
- try{
-  requireSdk();
-  const email=$('email').value.trim(),password=$('password').value,name=getName();
-  if(!name||!email||!password)throw new Error('نام، ایمیل و رمز عبور را وارد کن.');
-  if(password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
-  await account.create({userId:Appwrite.ID.unique(),email,password,name});
-  await account.createEmailPasswordSession({email,password});
-  await enterApp();
- }catch(e){authSay(e.message)}
+
+async function emailRegister() {
+  try {
+    requireSdk();
+
+    const email = $('email').value.trim();
+    const password = $('password').value;
+    const name = $('welcomeName').value.trim();
+
+    if (!name) throw new Error('نام بازیکن را وارد کن.');
+    if (!email) throw new Error('ایمیل را وارد کن.');
+    if (!password || password.length < 8) {
+      throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+    }
+
+    await account.create({
+      userId: Appwrite.ID.unique(),
+      email,
+      password,
+      name
+    });
+
+    await account.createEmailPasswordSession({ email, password });
+
+    await saveRequiredProfile();
+    await enterApp();
+
+  } catch (error) {
+    console.error('Register error:', error);
+    authSay(error.message);
+  }
 }
+
 async function emailLogin(){
  try{
   requireSdk();
