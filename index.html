@@ -1602,6 +1602,22 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
     <label for="profileAge">سن</label>
     <input id="profileAge" type="number" min="1" max="120">
 
+<input
+  id="profileAvatarFileInput"
+  type="file"
+  accept="image/jpeg,image/png,image/webp"
+  hidden
+  onchange="uploadPlayerAvatar(this.files[0]);this.value=''"
+>
+
+<button
+  type="button"
+  class="wide secondary"
+  onclick="chooseProfileAvatar()"
+>
+  📷 آپلود عکس شخصی
+</button>
+
     <label for="profileGender">جنسیت</label>
     <select id="profileGender">
       <option value="">انتخاب جنسیت</option>
