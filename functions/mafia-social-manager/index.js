@@ -1134,11 +1134,18 @@ async function adminRevokeModerator(userId, targetUserId) {
 // MAFIA MAN STORE - WALLET
 // ===============================
 
+
 async function getWallet(userId) {
-  const rows = await listRows(
-    CONFIG.walletsTable,
-    [equalQuery('userId', userId)]
-  );
+  userId = clean(userId, 100);
+
+  if (!userId) {
+    throw new Error('شناسه کاربر معتبر نیست.');
+  }
+
+  // ابتدا کیف پول موجود را جست‌وجو می‌کنیم
+  const rows = await listRows(CONFIG.walletsTable, [
+    equalQuery('userId', userId)
+  ]);
 
   if (rows.length > 0) {
     return rows[0];
@@ -1146,13 +1153,28 @@ async function getWallet(userId) {
 
   const now = new Date().toISOString();
 
-  return await createRow(CONFIG.walletsTable, {
-    userId,
-    balance: 1000,
-    createdAt: now,
-    updatedAt: now
-  });
+  try {
+    // هدیه شروع: ۱۰۰۰ سکه
+    return await createRow(CONFIG.walletsTable, {
+      userId,
+      balance: 1000,
+      createdAt: now,
+      updatedAt: now
+    });
+  } catch (error) {
+    // ممکن است درخواست دیگری هم‌زمان کیف پول را ساخته باشد
+    const retryRows = await listRows(CONFIG.walletsTable, [
+      equalQuery('userId', userId)
+    ]);
+
+    if (retryRows.length > 0) {
+      return retryRows[0];
+    }
+
+    throw error;
+  }
 }
+
 
 async function getStoreItems() {
   const rows = await listRows(CONFIG.itemsTable, [
