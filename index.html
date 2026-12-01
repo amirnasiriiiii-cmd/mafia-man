@@ -2412,6 +2412,7 @@ function closeMenuSection(){
 
 /* ورود و حساب */
 
+
 async function emailRegister() {
   try {
     requireSdk();
@@ -2419,13 +2420,33 @@ async function emailRegister() {
     const email = $('email').value.trim();
     const password = $('password').value;
     const name = $('welcomeName').value.trim();
+    const ageText = $('playerAge').value.trim();
+    const gender = $('playerGender').value;
 
-    if (!name) throw new Error('نام بازیکن را وارد کن.');
-    if (!email) throw new Error('ایمیل را وارد کن.');
+    // بررسی اطلاعات هویتی قبل از ساخت حساب
+    if (!name || name.length < 2) {
+      throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
+    }
+
+    const age = Number(ageText);
+
+    if (!ageText || !Number.isInteger(age) || age < 1 || age > 120) {
+      throw new Error('سن معتبر بین ۱ تا ۱۲۰ سال وارد کن.');
+    }
+
+    if (!['male', 'female', 'other'].includes(gender)) {
+      throw new Error('لطفاً جنسیت را انتخاب کن.');
+    }
+
+    if (!email) {
+      throw new Error('ایمیل را وارد کن.');
+    }
+
     if (!password || password.length < 8) {
       throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
     }
 
+    // ساخت حساب پس از تأیید اطلاعات
     await account.create({
       userId: Appwrite.ID.unique(),
       email,
@@ -2433,16 +2454,23 @@ async function emailRegister() {
       name
     });
 
-    await account.createEmailPasswordSession({ email, password });
+    await account.createEmailPasswordSession({
+      email,
+      password
+    });
 
+    // ذخیره اطلاعات پروفایل
     await saveRequiredProfile();
+
+    // ورود به بازی
     await enterApp();
 
   } catch (error) {
     console.error('Register error:', error);
-    authSay(error.message);
+    authSay(error.message || 'ساخت حساب ناموفق بود.');
   }
 }
+
 
 
 async function emailLogin() {
