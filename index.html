@@ -3903,31 +3903,90 @@ async function loadStoreTransactions() {
 
 /* SUPER ADMIN PANEL */
 /* ساخت و ورود به اتاق */
-async function createRoom(){
- try{
-  requireSdk();
-  if(!userId)throw new Error('ابتدا وارد حساب شو.');
-  const mode=window.mafiaLobbyMode||'friendly';
-  const roomcode=(mode==='professional'?'P-':'F-')+
-   Math.random().toString(36).substring(2,8).toUpperCase();
-  const maxplayers=Number($('maxPlayers').value);
-  if(maxplayers<4||maxplayers>12)throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
-  const scenario=$('scenario').value;
-  if(scenario!=='classic'&&maxplayers<10)
-   throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
+async function createRoom() {
+  if (window.__mafiaCreatingRoom) return;
 
-  await db.createRow({
-   databaseId:CFG.database,tableId:CFG.rooms,rowId:Appwrite.ID.unique(),
-   data:{
-    roomcode,hostId:userId,status:'waiting',maxplayers,currentphase:'lobby',
-    scenario,assistantModeratorId:'',isPaused:false,phaseDuration:60,
-    phaseStartedAt:new Date().toISOString(),winner:''
-   }
-  });
-  await enterRoom(roomcode);
- }catch(e){say('ساخت اتاق ناموفق بود: '+e.message)}
-}
+  const button = document.querySelector('button[onclick="createRoom()"]');
+  window.__mafiaCreatingRoom = true;
+  const oldText = button?.textContent || 'ساخت اتاق';
 
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'در حال ساخت اتاق...';
+  }
+
+  let roomId = '';
+
+  try {
+    requireSdk();
+    if (!userId) throw new Error('ابتدا وارد حساب شو.');
+
+    const mode = window.mafiaLobbyMode || 'friendly';
+    const roomcode = (mode === 'professional' ? 'P-' : 'F-') +
+      Math.random().toString(36).substring(2, 8).toUpperCase();
+
+    const maxplayers = Number($('maxPlayers').value);
+    if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
+      throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+    }
+
+    const scenario = $('scenario').value;
+    if (scenario !== 'classic' && maxplayers < 10) {
+      throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
+    }
+
+    const created = await db.createRow({
+      databaseId: CFG.database,
+      tableId: CFG.rooms,
+      rowId: Appwrite.ID.unique(),
+      data: {
+        roomcode,
+        hostId: userId,
+        status: 'waiting',
+        maxplayers,
+        currentphase: 'lobby',
+        scenario,
+        assistantModeratorId: '',
+        isPaused: false,
+        phaseDuration: 60,
+        phaseStartedAt: new Date().toISOString(),
+        winner: ''
+      }
+    });
+
+    roomId = created.$id;
+    const joined = await enterRoom(roomcode);
+
+    if (!joined) {
+      try {
+        await db.deleteRow({
+          databaseId: CFG.database,
+          tableId: CFG.rooms,
+          rowId: roomId
+        });
+      } catch (deleteError) {
+        console.error(deleteError);
+        await db.updateRow({
+          databaseId: CFG.database,
+          tableId: CFG.rooms,
+          rowId: roomId,
+          data: { status: 'closed' }
+        });
+      }
+
+      throw new Error('ورود ناموفق بود؛ اتاق پاک‌سازی شد.');
+    }
+
+  } catch (error) {
+    console.error(error);
+    say('ساخت اتاق ناموفق بود: ' + error.message);
+  } finally {
+    window.__mafiaCreatingRoom = false;
+    if (button) {
+      button.disabled = false;
+      button.textContent = oldText;
+    }
+  }
 async function joinRoom(){
  const c=$('roomCode').value.trim().toUpperCase();
  if(!c){say('کد اتاق را وارد کن.');return}
