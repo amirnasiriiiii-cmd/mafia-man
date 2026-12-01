@@ -3939,17 +3939,68 @@ async function refreshGameState(){
  }
 }
 
+
 async function loadMyRole(){
  try{
-  const r=await callRole('myRole');
-  if(r&&r.role){
-   myRole=r.role;
-   $('myRole').classList.remove('hidden');
-   $('roleName').textContent=roleLabel(myRole);
-   $('roleDescription').textContent=ROLE_HELP[myRole]||'نقش محرمانه شما در این بازی';
+  const r = await callRole('myRole');
+  if(!r || !r.role) return;
+
+  myRole = r.role;
+
+  const card = $('myRole');
+  const name = $('roleName');
+  const description = $('roleDescription');
+
+  if(!card || !name || !description) return;
+
+  card.classList.remove(
+   'role-mafia',
+   'role-town',
+   'role-independent',
+   'role-special'
+  );
+
+  const mafiaRoles = [
+   'godfather',
+   'mafia',
+   'negotiator'
+  ];
+
+  const townRoles = [
+   'citizen',
+   'doctor',
+   'detective',
+   'guard',
+   'journalist',
+   'armored',
+   'commando',
+   'gunner',
+   'sniper',
+   'nato',
+   'hostage_taker'
+  ];
+
+  if(mafiaRoles.includes(myRole)){
+   card.classList.add('role-mafia');
+  }else if(townRoles.includes(myRole)){
+   card.classList.add('role-town');
+  }else if(myRole === 'independent'){
+   card.classList.add('role-independent');
+  }else{
+   card.classList.add('role-special');
   }
- }catch(e){console.warn('Role:',e.message)}
+
+  name.textContent = roleLabel(myRole);
+  description.textContent =
+   ROLE_HELP[myRole] || 'نقش محرمانه شما در این بازی';
+
+  card.classList.remove('hidden');
+
+ }catch(e){
+  console.warn('Role:',e.message);
+ }
 }
+
 
 /* ساخت کنترل‌های عملیات */
 function createPlayerSelect(id,players,placeholder){
