@@ -3890,13 +3890,16 @@ async function refreshGameState(){
 const royalRoom = document.querySelector('#game .royal-room');
 
 if(royalRoom){
-  royalRoom.classList.remove(
-    'royal-night',
-    'royal-day',
-    'royal-voting',
-    'royal-defense',
-    'royal-lobby'
-  );
+  
+royalRoom.classList.remove(
+  'royal-night',
+  'royal-day',
+  'royal-voting',
+  'royal-defense',
+  'royal-lobby',
+  'royal-finished'
+);
+
 
   const phaseThemes = {
     night: 'royal-night',
@@ -3905,12 +3908,16 @@ if(royalRoom){
     finalVoting: 'royal-voting',
     defense: 'royal-defense',
     lobby: 'royal-lobby'
+    
+finished: 'royal-finished'
+
   };
 
   royalRoom.classList.add(
     phaseThemes[currentPhase] || 'royal-lobby'
   );
 }
+
 
   currentSpeakerId=room.currentSpeakerId||'';
   isPaused=room.isPaused===true;
