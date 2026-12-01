@@ -1196,159 +1196,159 @@ async function getStoreData(userId) {
 // ===============================
 
 
+
 async function buyStoreItem(userId, itemId, quantity = 1) {
-  quantity = Number(quantity);
-  itemId = clean(itemId, 100);
+  let transactionId = null;
 
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-    throw new Error('تعداد کالا معتبر نیست.');
-  }
+  try {
+    quantity = Number(quantity);
 
-  if (!itemId) {
-    throw new Error('شناسه کالا ارسال نشده است.');
-  }
-
-  const items = await listRows(CONFIG.itemsTable, [
-    equalQuery('$id', itemId)
-  ]);
-
-  const item = items[0];
-
-  if (!item || item.isActive !== true) {
-    throw new Error('این کالا در فروشگاه موجود نیست.');
-  }
-
-  const price = Number(item.price);
-  const stock = Number(item.stock);
-
-  if (!Number.isSafeInteger(price) || price < 0) {
-    throw new Error('قیمت کالا معتبر نیست.');
-  }
-
-  if (!Number.isSafeInteger(stock) || stock < quantity) {
-    throw new Error('موجودی کالا کافی نیست.');
-  }
-
-  const totalPrice = price * quantity;
-
-  if (!Number.isSafeInteger(totalPrice)) {
-    throw new Error('مبلغ خرید معتبر نیست.');
-  }
-
-  const wallet = await getWallet(userId);
-  const balanceBefore = Number(wallet.balance || 0);
-
-  if (!Number.isSafeInteger(balanceBefore) || balanceBefore < totalPrice) {
-    throw new Error('سکه کافی برای خرید ندارید.');
-  }
-
-  const balanceAfter = balanceBefore - totalPrice;
-  const now = new Date().toISOString();
-
-  const inventoryRows = await listRows(CONFIG.inventoryTable, [
-    equalQuery('userId', userId),
-    equalQuery('itemId', itemId)
-  ]);
-
-  const inventory = inventoryRows[0];
-
-  const operations = [
-    {
-      action: 'update',
-      databaseId: CONFIG.databaseId,
-      tableId: CONFIG.walletsTable,
-      rowId: wallet.$id,
-      data: {
-        balance: balanceAfter,
-        updatedAt: now
-      }
+    if (!userId || !itemId || !Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      throw new Error('اطلاعات خرید معتبر نیست.');
     }
-  ];
 
-  if (inventory) {
-    operations.push({
-      action: 'update',
-      databaseId: CONFIG.databaseId,
-      tableId: CONFIG.inventoryTable,
-      rowId: inventory.$id,
-      data: {
-        quantity: Number(inventory.quantity || 0) + quantity,
-        updatedAt: now
+    const items = await listRows(
+      CONFIG.itemsTable,
+      [equalQuery('$id', itemId)]
+    );
+
+    const item = items[0];
+
+    if (!item || item.isActive !== true) {
+      throw new Error('این کالا در فروشگاه فعال نیست.');
+    }
+
+    const price = Number(item.price || 0);
+    const stock = Number(item.stock || 0);
+    const total = price * quantity;
+
+    if (!Number.isSafeInteger(price) || price < 0 || !Number.isSafeInteger(total)) {
+      throw new Error('قیمت کالا معتبر نیست.');
+    }
+
+    if (!Number.isInteger(stock) || stock < quantity) {
+      throw new Error('موجودی کالا کافی نیست.');
+    }
+
+    const wallet = await getWallet(userId);
+    const balanceBefore = Number(wallet.balance || 0);
+
+    if (balanceBefore < total) {
+      throw new Error('موجودی سکه شما کافی نیست.');
+    }
+
+    const inventoryRows = await listRows(
+      CONFIG.inventoryTable,
+      [
+        equalQuery('userId', userId),
+        equalQuery('itemId', itemId)
+      ]
+    );
+
+    const inventory = inventoryRows[0];
+    const now = new Date().toISOString();
+
+    transactionId = (await createStoreTransaction()).$id;
+
+    const operations = [
+      {
+        action: 'decrement',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.walletsTable,
+        rowId: wallet.$id,
+        data: {
+          column: 'balance',
+          value: total,
+          min: 0
+        }
+      },
+      {
+        action: 'decrement',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.itemsTable,
+        rowId: item.$id,
+        data: {
+          column: 'stock',
+          value: quantity,
+          min: 0
+        }
       }
-    });
-  } else {
+    ];
+
+    if (inventory) {
+      operations.push({
+        action: 'increment',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.inventoryTable,
+        rowId: inventory.$id,
+        data: {
+          column: 'quantity',
+          value: quantity,
+          min: 0
+        }
+      });
+    } else {
+      operations.push({
+        action: 'create',
+        databaseId: CONFIG.databaseId,
+        tableId: CONFIG.inventoryTable,
+        rowId: randomUUID(),
+        data: {
+          userId,
+          itemId,
+          quantity,
+          isEquipped: false,
+          acquiredAt: now,
+          updatedAt: now
+        }
+      });
+    }
+
     operations.push({
       action: 'create',
       databaseId: CONFIG.databaseId,
-      tableId: CONFIG.inventoryTable,
-      rowId: makeId(),
+      tableId: CONFIG.transactionsTable,
+      rowId: randomUUID(),
       data: {
         userId,
+        transactionType: 'purchase',
+        amount: total,
+        balanceBefore,
+        balanceAfter: balanceBefore - total,
         itemId,
+        itemName: String(item.name || ''),
         quantity,
-        isEquipped: false,
-        acquiredAt: now,
-        updatedAt: now
+        targetUserId: '',
+        targetUserName: '',
+        description: `خرید ${quantity} عدد ${item.name}`,
+        referenceId: transactionId,
+        status: 'completed'
       }
     });
-  }
 
-  operations.push({
-    action: 'update',
-    databaseId: CONFIG.databaseId,
-    tableId: CONFIG.itemsTable,
-    rowId: item.$id,
-    data: {
-      stock: stock - quantity
-    }
-  });
-
-  operations.push({
-    action: 'create',
-    databaseId: CONFIG.databaseId,
-    tableId: CONFIG.transactionsTable,
-    rowId: makeId(),
-    data: {
-      userId,
-      transactionType: 'purchase',
-      amount: -totalPrice,
-      balanceBefore,
-      balanceAfter,
-      itemId,
-      itemName: clean(item.name, 250),
-      quantity,
-      description: 'خرید کالا از فروشگاه MAFIA MAN',
-      referenceId: makeId()
-    }
-  });
-
-  const transaction = await createStoreTransaction();
-  const transactionId = transaction.$id;
-
-  try {
     await stageStoreOperations(transactionId, operations);
-
     await finishStoreTransaction(transactionId, true);
 
     return {
       success: true,
       message: 'خرید با موفقیت انجام شد.',
-      balance: balanceAfter,
       itemName: item.name,
-      quantity
+      quantity,
+      total,
+      balance: balanceBefore - total
     };
-  } catch (err) {
-    try {
-      await finishStoreTransaction(transactionId, false);
-    } catch (rollbackError) {
-      // تراکنش ممکن است قبلاً شکست خورده یا بسته شده باشد.
+
+  } catch (error) {
+    if (transactionId) {
+      try {
+        await finishStoreTransaction(transactionId, false);
+      } catch (_) {}
     }
 
-    throw new Error(
-      'خرید ثبت نشد: ' + (err.message || 'خطای تراکنش')
-    );
+    throw error;
   }
 }
+
 
 
 // ===============================
