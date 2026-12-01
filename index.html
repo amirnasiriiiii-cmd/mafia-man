@@ -2477,11 +2477,6 @@ async function enterRoom(code){
      });
    }
   }
-
-  const correctName=(userName||getName()||'بازیکن').trim();
-
-     
-
   currentRoom=code;
   currentHost=room.hostId||'';
   isModerator=currentHost===userId;
