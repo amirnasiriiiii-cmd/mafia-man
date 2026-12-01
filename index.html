@@ -2491,7 +2491,22 @@ async function enterRoom(code){
    myPlayerRow=existingPlayer.$id;
    ready=!!existingPlayer.isReady;
 
-   // اصلاح نام بازیکن‌های قدیمی یا مهمان
+    // هماهنگ‌سازی آواتار اتاق با آواتار حساب کاربر
+    if (
+      savedAvatarRef &&
+      existingPlayer.avatarFileId !== savedAvatarRef
+    ) {
+      await db.updateRow({
+        databaseId: CFG.database,
+        tableId: CFG.players,
+        rowId: myPlayerRow,
+        data: {
+          avatarFileId: savedAvatarRef
+        }
+      });
+    }
+
+   
       // اصلاح نام بازیکن‌های قدیمی یا مهمان
    const correctName = (userName || getName() || 'بازیکن').trim();
 
