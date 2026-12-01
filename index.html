@@ -5250,9 +5250,26 @@ window.addEventListener('unhandledrejection',e=>
  console.error('Unhandled promise:',e.reason)
 );
 
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden&&pttHeld)stopPushToTalk();
+
+// قطع فوری میکروفون هنگام خروج از صفحه یا از دست رفتن فوکوس
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && (pttHeld || pttStarting)) {
+    stopPushToTalk();
+  }
 });
+
+window.addEventListener('blur', () => {
+  if (pttHeld || pttStarting) {
+    stopPushToTalk();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  if (pttHeld || pttStarting) {
+    stopPushToTalk();
+  }
+});
+
 
 setupVoiceControls();
 
