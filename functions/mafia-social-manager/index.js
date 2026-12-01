@@ -1711,9 +1711,9 @@ module.exports = async (context) => {
           'getStoreTransactions',
           'adminDashboard',
           'adminGrantModerator',
-          'adminRevokeModerator'
-          'getMyProfile',
-'saveMyProfile',
+         'adminRevokeModerator',
+'getMyProfile',
+'saveMyProfile'
         ];
 
         if (!noRoomActions.includes(action) && !roomcode) {
