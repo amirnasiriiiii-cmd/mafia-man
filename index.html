@@ -4493,6 +4493,12 @@ $('gamePanel').classList.toggle(
    voiceStatus('ارتباط صوتی در این مرحله غیرفعال است.');
   }
   updateVoiceButton();
+  if (
+  room.status === 'finished' ||
+  currentPhase === 'finished'
+) {
+  stopRoomLoops();
+}
  }catch(e){
   console.error(e);
   say('خطا در دریافت وضعیت بازی: '+e.message);
