@@ -1712,6 +1712,8 @@ module.exports = async (context) => {
           'adminDashboard',
           'adminGrantModerator',
           'adminRevokeModerator'
+          'getMyProfile',
+'saveMyProfile',
         ];
 
         if (!noRoomActions.includes(action) && !roomcode) {
@@ -1849,6 +1851,14 @@ module.exports = async (context) => {
               userId, clean(body.targetUserId, 100)
             );
             break;
+
+case 'getMyProfile':
+  result = await getMyProfile(userId);
+  break;
+
+case 'saveMyProfile':
+  result = await saveMyProfile(userId, body);
+  break;
 
           // --------------------------
           // STORE - WALLET AND ITEMS
