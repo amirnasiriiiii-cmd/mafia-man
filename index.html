@@ -2058,7 +2058,11 @@ async function savePresetAvatar(key) {
 
     // ذخیره آواتار در حساب کاربر
     await saveAvatarToAccount(avatarRef);
-
+renderPlayerAvatar(
+  $('profileAvatarPreview'),
+  avatarRef,
+  '♟'
+);
     // اگر داخل اتاق هستیم، آواتار بازیکن را هم به‌روز کن
     if (myPlayerRow) {
       await db.updateRow({
