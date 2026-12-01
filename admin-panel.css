@@ -774,3 +774,117 @@ hr,
   }
 }
 
+/* MAFIA MAN - ROYAL PLAYER CARDS UPGRADE */
+
+#game #players.royal-player-list {
+  gap: 11px !important;
+}
+
+#game #players .royal-player-card {
+  position: relative;
+  min-height: 72px;
+  padding: 10px 12px !important;
+  gap: 12px !important;
+  overflow: hidden;
+  border: 1px solid #a98243 !important;
+  border-radius: 17px !important;
+  background:
+    radial-gradient(circle at 0% 50%, #79521d30, transparent 48%),
+    linear-gradient(110deg, #21190f, #100e0b 65%, #080808) !important;
+  box-shadow:
+    0 8px 20px #0009,
+    inset 0 1px 0 #f6d99a18 !important;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+#game #players .royal-player-avatar {
+  flex: 0 0 49px !important;
+  width: 49px !important;
+  height: 49px !important;
+  overflow: hidden;
+  border: 2px solid #d5ad63 !important;
+  background: radial-gradient(circle, #67451d, #100b06) !important;
+  box-shadow: 0 0 13px #d5a44835;
+  color: #ffe4a8 !important;
+  font-size: 19px !important;
+}
+
+#game #players .royal-player-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+#game #players .royal-player-name {
+  font-size: 13px !important;
+  color: #ffe6b2 !important;
+  font-weight: 900;
+}
+
+#game #players .royal-player-state {
+  margin-top: 5px !important;
+  font-size: 10px !important;
+  color: #c9ad79 !important;
+}
+
+#game #players .royal-player-number {
+  min-width: 27px;
+  padding: 5px;
+  border: 1px solid #9a753b;
+  border-radius: 8px;
+  background: #080706;
+  color: #f0cf88 !important;
+  text-align: center;
+}
+
+#game #players .royal-player-card.is-host {
+  border-color: #f1cf82 !important;
+  box-shadow:
+    0 0 0 1px #b58b48,
+    0 0 19px #d8a94b2b,
+    inset 0 1px 0 #fff2 !important;
+}
+
+#game #players .royal-player-card.is-host::after {
+  content: "♛ میزبان";
+  position: absolute;
+  left: 9px;
+  top: 7px;
+  color: #f2d18a;
+  font-size: 9px;
+  font-weight: bold;
+}
+
+#game #players .royal-player-card.is-out {
+  opacity: .58;
+  filter: grayscale(.65);
+  border-style: dashed !important;
+}
+
+#game #players .royal-player-card.is-speaker {
+  border-color: #ffe3a1 !important;
+  box-shadow: 0 0 20px #e6b95a55 !important;
+}
+
+@media(max-width:520px) {
+  #game #players .royal-player-card {
+    min-height: 68px;
+    padding: 8px 9px !important;
+    gap: 9px !important;
+  }
+
+  #game #players .royal-player-avatar {
+    flex-basis: 44px !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  #game #players .royal-player-card {
+    transition: none;
+  }
+}
+
