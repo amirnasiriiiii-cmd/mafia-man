@@ -1157,6 +1157,109 @@ async function getStoreData(userId) {
   };
 }
 
+// ===============================
+// MAFIA MAN STORE - BUY ITEM
+// ===============================
+
+async function buyStoreItem(userId, itemId, quantity = 1) {
+  quantity = Number(quantity);
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    throw new Error('تعداد کالا معتبر نیست.');
+  }
+
+  itemId = clean(itemId, 100);
+
+  if (!itemId) {
+    throw new Error('شناسه کالا ارسال نشده است.');
+  }
+
+  const items = await listRows(CONFIG.itemsTable, [
+    equalQuery('$id', itemId)
+  ]);
+
+  const item = items[0];
+
+  if (!item || item.isActive !== true) {
+    throw new Error('این کالا در فروشگاه موجود نیست.');
+  }
+
+  const price = Number(item.price || 0);
+  const stock = Number(item.stock || 0);
+  const totalPrice = price * quantity;
+
+  if (!Number.isSafeInteger(totalPrice) || totalPrice < 0) {
+    throw new Error('قیمت کالا معتبر نیست.');
+  }
+
+  if (stock < quantity) {
+    throw new Error('موجودی این کالا کافی نیست.');
+  }
+
+  const wallet = await getWallet(userId);
+  const balanceBefore = Number(wallet.balance || 0);
+
+  if (balanceBefore < totalPrice) {
+    throw new Error('سکه کافی برای خرید این کالا ندارید.');
+  }
+
+  const balanceAfter = balanceBefore - totalPrice;
+  const now = new Date().toISOString();
+
+  await updateRow(CONFIG.walletsTable, wallet.$id, {
+    balance: balanceAfter,
+    updatedAt: now
+  });
+
+  const inventoryRows = await listRows(CONFIG.inventoryTable, [
+    equalQuery('userId', userId),
+    equalQuery('itemId', itemId)
+  ]);
+
+  if (inventoryRows.length > 0) {
+    const inventory = inventoryRows[0];
+
+    await updateRow(CONFIG.inventoryTable, inventory.$id, {
+      quantity: Number(inventory.quantity || 0) + quantity,
+      updatedAt: now
+    });
+  } else {
+    await createRow(CONFIG.inventoryTable, {
+      userId,
+      itemId,
+      quantity,
+      isEquipped: false,
+      acquiredAt: now,
+      updatedAt: now
+    });
+  }
+
+  await updateRow(CONFIG.itemsTable, item.$id, {
+    stock: stock - quantity
+  });
+
+  await createRow(CONFIG.transactionsTable, {
+    userId,
+    transactionType: 'purchase',
+    amount: -totalPrice,
+    balanceBefore,
+    balanceAfter,
+    itemId,
+    itemName: clean(item.name, 250),
+    quantity,
+    description: 'خرید کالا از فروشگاه MAFIA MAN',
+    referenceId: makeId()
+  });
+
+  return {
+    success: true,
+    message: 'خرید با موفقیت انجام شد.',
+    balance: balanceAfter,
+    itemName: item.name,
+    quantity
+  };
+}
+
 module.exports = async (context) => {
   const headers = context.req.headers || {};
 
@@ -1349,3 +1452,115 @@ if (!roomcode && !adminActions.includes(action)) {
     }
   });
 };
+
+// ===============================
+// MAFIA MAN STORE - EQUIP ITEM
+// ===============================
+
+async function equipStoreItem(userId, itemId) {
+  itemId = clean(itemId, 100);
+
+  const rows = await listRows(CONFIG.inventoryTable, [
+    equalQuery('userId', userId),
+    equalQuery('itemId', itemId)
+  ]);
+
+  const inventory = rows[0];
+
+  if (!inventory || Number(inventory.quantity || 0) < 1) {
+    throw new Error('این کالا در وسایل شما وجود ندارد.');
+  }
+
+  const now = new Date().toISOString();
+
+  await updateRow(CONFIG.inventoryTable, inventory.$id, {
+    isEquipped: true,
+    updatedAt: now
+  });
+
+  return {
+    success: true,
+    message: 'کالا با موفقیت فعال شد.'
+  };
+}
+
+
+// ===============================
+// MAFIA MAN STORE - GIFT ITEM
+// ===============================
+
+async function giftStoreItem(userId, targetUserId, itemId, quantity = 1) {
+  targetUserId = clean(targetUserId, 100);
+  itemId = clean(itemId, 100);
+  quantity = Number(quantity);
+
+  if (!targetUserId || targetUserId === userId) {
+    throw new Error('بازیکن دریافت‌کننده معتبر نیست.');
+  }
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    throw new Error('تعداد هدیه معتبر نیست.');
+  }
+
+  const senderRows = await listRows(CONFIG.inventoryTable, [
+    equalQuery('userId', userId),
+    equalQuery('itemId', itemId)
+  ]);
+
+  const senderInventory = senderRows[0];
+
+  if (!senderInventory || Number(senderInventory.quantity || 0) < quantity) {
+    throw new Error('تعداد این کالا در وسایل شما کافی نیست.');
+  }
+
+  const targetRows = await listRows(CONFIG.playersTable, [
+    equalQuery('UserId', targetUserId)
+  ]);
+
+  const targetExists = targetRows.length > 0;
+
+  if (!targetExists) {
+    throw new Error('بازیکن دریافت‌کننده پیدا نشد.');
+  }
+
+  const now = new Date().toISOString();
+
+  const remaining = Number(senderInventory.quantity) - quantity;
+
+  if (remaining === 0) {
+    await deleteRow(CONFIG.inventoryTable, senderInventory.$id);
+  } else {
+    await updateRow(CONFIG.inventoryTable, senderInventory.$id, {
+      quantity: remaining,
+      updatedAt: now
+    });
+  }
+
+  const receiverRows = await listRows(CONFIG.inventoryTable, [
+    equalQuery('userId', targetUserId),
+    equalQuery('itemId', itemId)
+  ]);
+
+  if (receiverRows.length > 0) {
+    const receiverInventory = receiverRows[0];
+
+    await updateRow(CONFIG.inventoryTable, receiverInventory.$id, {
+      quantity: Number(receiverInventory.quantity || 0) + quantity,
+      updatedAt: now
+    });
+  } else {
+    await createRow(CONFIG.inventoryTable, {
+      userId: targetUserId,
+      itemId,
+      quantity,
+      isEquipped: false,
+      acquiredAt: now,
+      updatedAt: now
+    });
+  }
+
+  return {
+    success: true,
+    message: 'هدیه با موفقیت ارسال شد.'
+  };
+}
