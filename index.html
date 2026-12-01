@@ -4309,8 +4309,14 @@ function startRoomLoops() {
 
     try {
       await refreshPlayers();
-      await refreshGameState();
-      await loadChat();
+await refreshGameState();
+
+if (['finished', 'closed'].includes(currentPhase)) {
+  stopRoomLoops();
+  return;
+}
+
+await loadChat();
     } catch (e) {
       console.warn('Room refresh error:', e);
     } finally {
