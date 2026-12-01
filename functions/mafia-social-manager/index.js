@@ -132,6 +132,39 @@ async function deleteRow(tableId, rowId) {
   );
 }
 
+// ===============================
+// APPWRITE TABLESDB TRANSACTIONS
+// ===============================
+
+async function createStoreTransaction() {
+  return await api('/tablesdb/transactions', {
+    method: 'POST',
+    body: {}
+  });
+}
+
+async function stageStoreOperations(transactionId, operations) {
+  return await api(
+    `/tablesdb/transactions/${encodeURIComponent(transactionId)}/operations`,
+    {
+      method: 'POST',
+      body: { operations }
+    }
+  );
+}
+
+async function finishStoreTransaction(transactionId, commit = true) {
+  return await api(
+    `/tablesdb/transactions/${encodeURIComponent(transactionId)}`,
+    {
+      method: 'PATCH',
+      body: commit
+        ? { commit: true }
+        : { rollback: true }
+    }
+  );
+}
+
 async function getRoom(roomcode) {
   const rows = await listRows(CONFIG.roomsTable, [
     equalQuery('roomcode', roomcode)
