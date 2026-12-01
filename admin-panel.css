@@ -888,3 +888,291 @@ hr,
   }
 }
 
+
+/* =========================================
+   MAFIA MAN — ROYAL GAME EXPERIENCE
+   Visual upgrade only — no game logic changes
+========================================= */
+
+/* فضای کلی اتاق */
+#game .royal-room {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 12%, #9b702a24, transparent 42%),
+    radial-gradient(ellipse at 50% 85%, #68451b18, transparent 48%),
+    linear-gradient(160deg, #17120c, #080808 58%, #100c08) !important;
+}
+
+#game .royal-room::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .22;
+  background-image:
+    linear-gradient(120deg, transparent 48%, #d7ad5b0b 49%, transparent 50%),
+    radial-gradient(circle at 50% 50%, transparent 55%, #000 100%);
+}
+
+#game .royal-header,
+#game .royal-stage,
+#game .royal-bottom-bar {
+  position: relative;
+  z-index: 1;
+}
+
+/* عنوان و نشان بازی */
+#game .royal-brand {
+  color: #f3d28e !important;
+  text-shadow: 0 0 18px #d5a44855;
+  letter-spacing: 3px;
+}
+
+#game .royal-subtitle,
+#game .stage-decoration {
+  color: #b99a62 !important;
+  letter-spacing: 2px;
+}
+
+/* جایگاه گرداننده */
+#game .moderator-seat {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #c69b50 !important;
+  border-radius: 22px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #a8793033, transparent 65%),
+    linear-gradient(145deg, #21180d, #0b0907) !important;
+  box-shadow:
+    0 15px 35px #000b,
+    0 0 24px #d1a34b18,
+    inset 0 1px 0 #fff2 !important;
+}
+
+#game .moderator-crown {
+  color: #f2cf83 !important;
+  font-size:  thirty;
+  text-shadow: 0 0 18px #e4b85c99;
+}
+
+#game .moderator-avatar {
+  border: 2px solid #d6ad61 !important;
+  box-shadow: 0 0 22px #d6ad6140;
+}
+
+/* تایمر و وضعیت مرحله */
+#game .moderator-timer,
+#game .moderator-phase {
+  border: 1px solid #a77c3e88 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #21180e, #0b0907) !important;
+  box-shadow: inset 0 1px 0 #fff1;
+}
+
+#game #timer {
+  color: #ffdf9a !important;
+  font-size: 28px;
+  font-weight: 900;
+  text-shadow: 0 0 15px #e5b85b66;
+  font-variant-numeric: tabular-nums;
+}
+
+#game #phaseName {
+  color: #f0d294 !important;
+  font-weight: 900;
+}
+
+#game #roomStatus {
+  border: 1px solid #a77c3e55;
+  border-radius: 12px;
+  color: #e8cc94 !important;
+  background: #100d08;
+  padding: 10px;
+}
+
+/* جداکننده سلطنتی */
+#game .royal-divider {
+  opacity: .9;
+  filter: drop-shadow(0 0 8px #d4a84e55);
+}
+
+#game .royal-divider b {
+  color: #e9c579 !important;
+}
+
+/* پنل عملیات */
+#game .royal-game-panel {
+  position: relative;
+  margin-top: 18px;
+  padding: 16px !important;
+  border: 1px solid #c49a55 !important;
+  border-radius: 21px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #9a6b2826, transparent 65%),
+    linear-gradient(145deg, #1c160e, #090909) !important;
+  box-shadow: 0 15px 35px #000a, inset 0 1px 0 #fff2;
+}
+
+#game .royal-panel-heading {
+  color: #f0d18e !important;
+  font-size: 17px;
+  font-weight: 900;
+  text-align: center;
+  margin-bottom: 14px;
+}
+
+#game #actionArea {
+  display: grid;
+  gap: 11px;
+  margin-top: 14px;
+}
+
+#game #actionArea button {
+  min-height: 46px;
+  border: 1px solid #c49a55 !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, #8b6428, #4a3214) !important;
+  color: #fff0c9 !important;
+  font-weight: 900;
+  box-shadow: 0 6px 15px #0007, inset 0 1px 0 #fff3;
+}
+
+#game #actionArea button:active {
+  transform: scale(.98);
+  filter: brightness(1.15);
+}
+
+#game #actionArea input,
+#game #actionArea select,
+#game #actionArea textarea {
+  width: 100%;
+  border: 1px solid #a77e42 !important;
+  border-radius: 12px !important;
+  background: #0c0a07 !important;
+  color: #f5dfb1 !important;
+  padding: 12px !important;
+}
+
+/* نقش محرمانه */
+#game .royal-role-card {
+  position: relative;
+  overflow: hidden;
+  margin: 14px 0;
+  padding: 19px !important;
+  border: 1px solid #e0b968 !important;
+  border-radius: 19px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, #e0b45c30, transparent 65%),
+    linear-gradient(145deg, #241a0c, #090806) !important;
+  box-shadow:
+    0 12px 30px #000b,
+    0 0 24px #d6a64b22,
+    inset 0 1px 0 #fff2 !important;
+  text-align: center;
+}
+
+#game .royal-role-card > div:first-child {
+  color: #c9aa70 !important;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+#game .royal-role-card #roleName {
+  display: block;
+  margin: 12px 0;
+  color: #ffe0a0 !important;
+  font-size: 24px;
+  font-weight: 1000;
+  text-shadow: 0 0 16px #d5a44866;
+}
+
+#game .royal-role-card #roleDescription {
+  color: #d7c39e !important;
+  line-height: 1.9;
+}
+
+/* پنل گرداننده */
+#game .royal-moderator-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+#game .royal-moderator-actions button {
+  min-height: 45px;
+  border-radius: 12px !important;
+  font-weight: 900;
+}
+
+/* گفت‌وگو */
+#game .royal-chat-area {
+  border: 1px solid #a77c3e88;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #19130b, #090909);
+  padding: 12px;
+}
+
+#game .royal-chat-title {
+  color: #e8c77f !important;
+  font-weight: 900;
+}
+
+#game .royal-chat-messages {
+  border-radius: 12px;
+  background: #080706 !important;
+}
+
+#game .royal-chat-compose input {
+  border: 1px solid #a77c3e !important;
+  border-radius: 12px !important;
+}
+
+/* ارتباط صوتی */
+#game .royal-voice-area {
+  border: 1px solid #b68b49 !important;
+  border-radius: 18px !important;
+  background: linear-gradient(145deg, #1c160d, #090909) !important;
+}
+
+#game .royal-ptt-button,
+#game #pttButton {
+  box-shadow: 0 0 18px #d6a64b25, inset 0 1px 0 #fff3;
+}
+
+/* سازگاری موبایل */
+@media (max-width: 520px) {
+  #game.mafia-pregame {
+    padding: 5px 3px 18px;
+  }
+
+  #game .royal-room {
+    border-radius: 19px !important;
+  }
+
+  #game .royal-game-panel {
+    padding: 12px !important;
+  }
+
+  #game .royal-role-card #roleName {
+    font-size: 21px;
+  }
+
+  #game #timer {
+    font-size: 25px;
+  }
+
+  #game #actionArea button {
+    min-height: 48px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game .royal-room *,
+  #game .royal-room *::before,
+  #game .royal-room *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
