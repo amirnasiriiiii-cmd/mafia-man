@@ -4248,8 +4248,17 @@ async function loadPublicRooms(){
 
       const enterButton = document.createElement('button');
       enterButton.className = 'room-enter-button';
-      enterButton.textContent = 'ورود به اتاق  ←';
-      enterButton.onclick = () => enterRoom(room.roomcode);
+      const roomIsFull = item.playerCount >= maxPlayers;
+
+enterButton.textContent = roomIsFull
+  ? 'ظرفیت تکمیل است'
+  : 'ورود به اتاق  ←';
+
+enterButton.disabled = roomIsFull;
+
+if (!roomIsFull) {
+  enterButton.onclick = () => enterRoom(room.roomcode);
+}
 
       content.append(
         hostName,
