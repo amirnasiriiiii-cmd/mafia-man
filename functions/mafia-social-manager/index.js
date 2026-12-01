@@ -19,7 +19,7 @@ databaseId: '6b07af6f000798319ab0',
   playersTable: '6b07b22000258b36e472',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
-
+profilesTable: '6b0e6b1d00253a4220ff',
   
 walletsTable: '6b0e2b87002437eabae3',
 itemsTable: '6b0e2db9003b3fce38ef',
