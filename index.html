@@ -4345,15 +4345,17 @@ function renderVictoryPanel(room) {
 
   const winner = String(room.winner || '').toLowerCase();
 
-  const titles = {
-    mafia: 'پیروزی خانواده مافیا',
-    citizens: 'پیروزی شهروندان'
-  };
+const titles = {
+  mafia: 'پیروزی خانواده مافیا',
+  citizens: 'پیروزی شهروندان',
+  draw: 'بازی بدون برنده پایان یافت'
+};
 
-  const messages = {
-    mafia: 'قدرت خانواده مافیا بر شهر غلبه کرد.',
-    citizens: 'شهروندان موفق به نابودی خانواده مافیا شدند.'
-  };
+const messages = {
+  mafia: 'قدرت خانواده مافیا بر شهر غلبه کرد.',
+  citizens: 'شهروندان موفق به نابودی خانواده مافیا شدند.',
+  draw: 'تمام بازیکنان از بازی خارج شدند و هیچ تیمی برنده نشد.'
+};
 
   $('victoryTitle').textContent =
     titles[winner] || 'بازی به پایان رسید';
