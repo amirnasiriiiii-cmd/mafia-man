@@ -4306,9 +4306,16 @@ function startRoomLoops(){
 
   refreshing=true;
 
-  try{
-   await refreshPlayers();
-   await refreshGameState();
+  
+try {
+  await refreshPlayers();
+  await refreshGameState();
+  await loadChat();
+} catch(e) {
+  console.warn('Room refresh error:', e);
+} finally {
+  refreshing = false;
+}
 
    
   }catch(e){
