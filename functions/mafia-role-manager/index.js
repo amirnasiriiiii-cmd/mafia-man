@@ -450,105 +450,60 @@ async function phase(next) {
       return tie ? null : winner;
     }
 
-    async function checkWinner() {
-      await reload();
+   
+async function checkWinner() {
+  await reload();
 
-      const living = alive();
-      const mafiaIds = new Set(
-        roles
-          .filter(r => MAFIA_ROLES.includes(r.role))
-          .map(r => r.userId)
-      );
+  const living = alive();
 
-      const mafiaAlive = living.filter(
-        p => mafiaIds.has(p.UserId)
-      ).length;
-
-      const otherAlive = living.length - mafiaAlive;
-
-      let winner = '';
-
-      if (mafiaAlive === 0) {
-        winner = 'citizens';
-      } else if (mafiaAlive >= otherAlive) {
-        winner = 'mafia';
-      }
-
-      if (winner) {
-        await update(C.rooms, room.$id, {
-          status: 'finished',
-          currentphase: 'finished',
-          winner,
-          isPaused: false
-        });
-      }
-
-      return winner;
-    }
-
-    async function recordOnce(voterId, voteType, targetId = '') {
-      return addVote({
-        voterId,
-        targetId,
-        phase: 'abilityHistory',
-        voteType
-      });
-    }
-
-    async function hasUsed(voterId, voteType) {
-      const history = await getVotes('abilityHistory');
-      return history.some(v =>
-        v.voterId === voterId &&
-        v.voteType === voteType
-      );
-    }
-
-    
-async function removePlayer(playerId) {
-  const player = players.find(p => p.UserId === playerId);
-  if (!player || player.isAlive === false) return false;
-
-  await update(C.players, player.$id, {
-    isAlive: false,
-    canVote: false
-  });
-
-  player.isAlive = false;
-  player.canVote = false;
-
-  // اگر بازیکن حذف‌شده گوینده فعلی بود،
-  // نوبت به اولین بازیکن زنده بعدی منتقل شود.
-  if (room.currentSpeakerId === playerId) {
-    const oldIndex = players.findIndex(
-      p => p.UserId === playerId
-    );
-
-    const livingPlayers = players.filter(
-      p => p.isAlive !== false
-    );
-
-    let nextSpeaker = null;
-
-    for (let step = 1; step <= players.length; step++) {
-      const candidate = players[
-        (oldIndex + step) % players.length
-      ];
-
-      if (candidate && candidate.isAlive !== false) {
-        nextSpeaker = candidate;
-        break;
-      }
-    }
-
+  // اگر هیچ بازیکنی زنده نمانده باشد،
+  // بازی بدون برنده پایان پیدا می‌کند.
+  if (living.length === 0) {
     await update(C.rooms, room.$id, {
-      currentSpeakerId: nextSpeaker?.UserId || ''
+      status: 'finished',
+      currentphase: 'finished',
+      winner: 'draw',
+      isPaused: false
     });
 
-    room.currentSpeakerId = nextSpeaker?.UserId || '';
+    return 'draw';
   }
 
-  return true;
+  const mafiaIds = new Set(
+    roles
+      .filter(r => MAFIA_ROLES.includes(r.role))
+      .map(r => r.userId)
+  );
+
+  const mafiaAlive = living.filter(
+    p => mafiaIds.has(p.UserId)
+  ).length;
+
+  const otherAlive = living.length - mafiaAlive;
+
+  let winner = '';
+
+  // تمام اعضای مافیا حذف شده‌اند.
+  if (mafiaAlive === 0) {
+    winner = 'citizens';
+  }
+  // تعداد مافیا به تعداد سایر بازیکنان رسیده یا بیشتر شده است.
+  else if (mafiaAlive >= otherAlive) {
+    winner = 'mafia';
+  }
+
+  if (winner) {
+    await update(C.rooms, room.$id, {
+      status: 'finished',
+      currentphase: 'finished',
+      winner,
+      isPaused: false
+    });
+  }
+
+  return winner;
 }
+
 
 
     // ------------------------------------------
