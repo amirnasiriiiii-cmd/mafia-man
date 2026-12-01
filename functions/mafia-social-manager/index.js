@@ -1096,6 +1096,67 @@ async function adminRevokeModerator(userId, targetUserId) {
   };
 }
 
+// ===============================
+// MAFIA MAN STORE - WALLET
+// ===============================
+
+async function getWallet(userId) {
+  const rows = await listRows(
+    CONFIG.walletsTable,
+    [equalQuery('userId', userId)]
+  );
+
+  if (rows.length > 0) {
+    return rows[0];
+  }
+
+  const now = new Date().toISOString();
+
+  return await createRow(CONFIG.walletsTable, {
+    userId,
+    balance: 1000,
+    createdAt: now,
+    updatedAt: now
+  });
+}
+
+async function getStoreItems() {
+  const rows = await listRows(CONFIG.itemsTable, [
+    equalQuery('isActive', true)
+  ]);
+
+  return rows.sort((a, b) =>
+    Number(a.sortOrder || 0) - Number(b.sortOrder || 0)
+  );
+}
+
+async function getInventory(userId) {
+  return await listRows(CONFIG.inventoryTable, [
+    equalQuery('userId', userId)
+  ]);
+}
+
+async function getStoreTransactions(userId) {
+  return await listRows(CONFIG.transactionsTable, [
+    equalQuery('userId', userId)
+  ]);
+}
+
+async function getStoreData(userId) {
+  const wallet = await getWallet(userId);
+  const items = await getStoreItems();
+  const inventory = await getInventory(userId);
+
+  return {
+    success: true,
+    wallet: {
+      balance: Number(wallet.balance || 0)
+    },
+    items,
+    inventory
+  };
+}
+
 module.exports = async (context) => {
   const headers = context.req.headers || {};
 
