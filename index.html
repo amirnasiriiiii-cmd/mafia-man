@@ -2466,15 +2466,25 @@ async function enterRoom(code){
    });
    if(all.rows.length>=Number(room.maxplayers))throw new Error('ظرفیت اتاق تکمیل است.');
 
-   const row=await db.createRow({
-    databaseId:CFG.database,tableId:CFG.players,rowId:Appwrite.ID.unique(),
-    data:{
-     roomcode:code,PlayerName:userName||getName(),UserId:userId,
-     isReady:false,isAlive:true,isSilenced:false,canVote:true,
-     hasSpoken:false,isModerator:false
-    }
-   });
-   myPlayerRow=row.$id;ready=false;
+   
+    const row=await db.createRow({
+     databaseId:CFG.database,tableId:CFG.players,rowId:Appwrite.ID.unique(),
+     data:{
+      roomcode:code,
+      PlayerName:userName||getName(),
+      UserId:userId,
+      avatarFileId:savedAvatarRef||'',
+      isReady:false,
+      isAlive:true,
+      isSilenced:false,
+      canVote:true,
+      hasSpoken:false,
+      isModerator:false
+     }
+    });
+    myPlayerRow=row.$id;
+    ready=false;
+
  
   }else{
    const existingPlayer=er.rows[0];
