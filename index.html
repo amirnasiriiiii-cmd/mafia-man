@@ -2018,7 +2018,7 @@ body:has(#welcome:not(.hidden))::before{
 }
 
 </style>
-<link rel="stylesheet" href="luxury-enhancements.css?v=a292c7a9"><link rel="stylesheet" href="mafia-cinematic.css?v=icons-luxe-20261202-0400">
+<link rel="stylesheet" href="luxury-enhancements.css?v=a292c7a9"><link rel="stylesheet" href="mafia-cinematic.css?v=soundtrack-20261202-0727">
 </head>
 <body>
 <main>
@@ -6115,5 +6115,100 @@ setupVoiceControls();
 
 </script>
 <script src="admin-panel.js"></script>
+
+<script>
+/* MAFIA MAN — original browser-synthesized mystery ambience (no external/copyrighted track) */
+(function(){
+  if(window.__mafiaMysteryMusicInstalled) return;
+  window.__mafiaMysteryMusicInstalled=true;
+  let ctx=null, master=null, loopId=null, playing=false, voices=[];
+  const notes=[164.81,196.00,246.94,220.00,196.00,146.83,174.61,220.00];
+  let noteIndex=0;
+  function makeTone(freq,when,duration,volume){
+    const osc=ctx.createOscillator(), amp=ctx.createGain(), filter=ctx.createBiquadFilter();
+    osc.type='triangle'; osc.frequency.setValueAtTime(freq,when);
+    filter.type='lowpass'; filter.frequency.setValueAtTime(950,when);
+    amp.gain.setValueAtTime(0.0001,when);
+    amp.gain.exponentialRampToValueAtTime(volume,when+0.12);
+    amp.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    osc.connect(filter); filter.connect(amp); amp.connect(master);
+    osc.start(when); osc.stop(when+duration+0.05);
+    voices.push(osc);
+    osc.onended=()=>{voices=voices.filter(v=>v!==osc);try{osc.disconnect();filter.disconnect();amp.disconnect()}catch(e){}};
+  }
+  function startMusic(){
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) throw new Error('مرورگر از پخش موسیقی پشتیبانی نمی‌کند.');
+    if(!ctx){
+      ctx=new AC();
+      master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination);
+      const droneFilter=ctx.createBiquadFilter(); droneFilter.type='lowpass'; droneFilter.frequency.value=360;
+      const droneGain=ctx.createGain(); droneGain.gain.value=0.22;
+      const drone1=ctx.createOscillator(); drone1.type='sine'; drone1.frequency.value=55;
+      const drone2=ctx.createOscillator(); drone2.type='sine'; drone2.frequency.value=82.41; drone2.detune.value=-7;
+      const drone3=ctx.createOscillator(); drone3.type='triangle'; drone3.frequency.value=110; drone3.detune.value=5;
+      drone1.connect(droneFilter); drone2.connect(droneFilter); drone3.connect(droneFilter);
+      droneFilter.connect(droneGain); droneGain.connect(master);
+      drone1.start(); drone2.start(); drone3.start();
+      const lfo=ctx.createOscillator(), lfoGain=ctx.createGain();
+      lfo.frequency.value=0.09; lfoGain.gain.value=0.07;
+      lfo.connect(lfoGain); lfoGain.connect(droneGain.gain); lfo.start();
+    }
+    ctx.resume();
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(0.72,ctx.currentTime,1.4);
+    if(loopId) clearInterval(loopId);
+    noteIndex=0;
+    const playPhrase=()=>{
+      if(!playing) return;
+      const now=ctx.currentTime;
+      const f=notes[noteIndex%notes.length];
+      makeTone(f,now,2.5,0.035);
+      if(noteIndex%4===0) makeTone(f/2,now,3.1,0.022);
+      noteIndex++;
+    };
+    playPhrase();
+    loopId=setInterval(playPhrase,1900);
+  }
+  function stopMusic(){
+    playing=false;
+    if(loopId){clearInterval(loopId);loopId=null}
+    if(ctx&&master){
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setTargetAtTime(0.0001,ctx.currentTime,0.45);
+    }
+  }
+  function install(){
+    if(document.getElementById('mafiaMusicToggle')) return;
+    const button=document.createElement('button');
+    button.id='mafiaMusicToggle'; button.type='button';
+    button.setAttribute('aria-pressed','false');
+    button.setAttribute('aria-label','روشن یا خاموش کردن موسیقی مرموز');
+    button.innerHTML='<span class="music-symbol" aria-hidden="true">♫</span><span class="music-label">موسیقی خاموش</span>';
+    button.addEventListener('click',()=>{
+      const label=button.querySelector('.music-label');
+      try{
+        if(!playing){
+          playing=true; startMusic();
+          button.setAttribute('aria-pressed','true');
+          label.textContent='موسیقی روشن';
+        }else{
+          stopMusic();
+          button.setAttribute('aria-pressed','false');
+          label.textContent='موسیقی خاموش';
+        }
+      }catch(error){
+        playing=false; button.setAttribute('aria-pressed','false');
+        label.textContent='پخش در دسترس نیست';
+        console.warn('MAFIA MAN soundtrack:',error);
+      }
+    });
+    document.body.appendChild(button);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install,{once:true});
+  else install();
+})();
+</script>
+
 </body>
 </html>
