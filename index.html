@@ -1552,6 +1552,18 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 .mafia-narrator-panel{margin:14px 0;padding:14px;border:1px solid #8d6b35;border-radius:16px;background:radial-gradient(ellipse at top right,#302414 0%,#15120e 48%,#090909 100%);color:#f5e6c7;box-shadow:0 10px 28px #0008}.mafia-narrator-head{display:flex;align-items:center;gap:10px}.mafia-narrator-emblem{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#e2c27c,#8b6225);color:#17110a;font-size:23px}.mafia-narrator-head b{display:block;color:#f2d28b;font-size:14px}.mafia-narrator-head small{display:block;color:#b9a98c;font-size:10px;margin-top:3px}.mafia-narrator-live{margin-right:auto;color:#9ed6a4;font-size:10px;white-space:nowrap}.mafia-narrator-latest{margin:12px 0 9px;padding:10px 12px;border-right:3px solid #d2ac61;background:#ffffff09;border-radius:8px;color:#fff0d0;font-size:13px;line-height:1.9}.mafia-narrator-feed{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto}.mafia-narrator-item{padding:8px 10px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff06;color:#d8cfbd;font-size:11px;line-height:1.8}.mafia-narrator-item time{display:block;color:#ad9366;font-size:9px}.mafia-narrator-empty{color:#a99c86;font-size:11px;padding:8px}
 
 
+/* Professional league panel */
+#lobbyWorkspace .professional-lobby-panel{border:1px solid #b98e4b;background:radial-gradient(ellipse at 95% 0%,#b98e4b24,transparent 48%),linear-gradient(145deg,#1c160e,#090909 75%);padding:17px;border-radius:18px;margin-bottom:16px}
+.pro-arena-head{display:flex;align-items:center;gap:13px}.pro-arena-emblem{width:48px;height:48px;display:grid;place-items:center;flex:none;border:1px solid #bd9655;border-radius:14px;color:#f3d18e;font-size:26px;background:#21180d}
+.pro-arena-head h3{margin:3px 0;color:#f4d79e;font-size:18px}.pro-arena-head p{margin:0;color:#bba987;font-size:11px;line-height:1.8}
+.pro-stats-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0}
+.pro-stats-grid>div{padding:10px 5px;text-align:center;border:1px solid #634b2a;border-radius:11px;background:#0b0907}
+.pro-stats-grid small{display:block;color:#bba987;font-size:10px}.pro-stats-grid strong{display:block;margin-top:5px;color:#f5d995;font-size:19px}
+.pro-access-note{padding:10px 12px;border-radius:10px;background:#17130c;border:1px solid #66502f;color:#e7d4ad;font-size:11px;line-height:1.9}
+.pro-access-note.is-locked{border-color:#8b4a3d;color:#f0b5a9}.pro-access-note.is-open{border-color:#557c5d;color:#b8e0bd}
+.pro-arena-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pro-arena-actions button{font-size:11px;padding:9px 5px}
+@media(max-width:390px){.pro-arena-actions{grid-template-columns:1fr}.pro-arena-head h3{font-size:16px}}
+
 /* MAFIA MAN — refined lobby selection */
 #lobbyChooser.lobby-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;margin-top:18px}
 #lobbyChooser .lobby-choice{min-height:250px;padding:20px 12px 13px;gap:10px;border-radius:20px;border:1px solid rgba(202,162,91,.62);background:radial-gradient(ellipse at 50% 0%,rgba(197,151,72,.19),transparent 62%),linear-gradient(155deg,#211c15 0%,#111113 68%,#090909 100%);box-shadow:0 12px 28px #0008,inset 0 1px 0 #fff1}
@@ -2603,6 +2615,17 @@ body:has(#welcome:not(.hidden))::before{
       </div>
     </div>
 
+    <section id="professionalLobbyPanel" class="panel luxury-panel professional-lobby-panel hidden">
+      <div class="pro-arena-head"><span class="pro-arena-emblem">♛</span><div><div class="section-eyebrow">ELITE ARENA</div><h3>لیگ رقابت حرفه‌ای</h3><p>ورود از سطح ۳ به بالا · رقابت بر پایه تجربه و عملکرد</p></div></div>
+      <div class="pro-stats-grid">
+        <div><small>سطح فعلی</small><strong id="proPlayerLevel">—</strong></div>
+        <div><small>امتیاز تجربه</small><strong id="proPlayerXp">—</strong></div>
+        <div><small>رتبه کلی</small><strong id="proPlayerRank">—</strong></div>
+      </div>
+      <div class="pro-access-note" id="proAccessNote" role="status">در حال بررسی شرایط ورود...</div>
+      <div class="pro-arena-actions"><button type="button" class="secondary" onclick="openMafiaHub('leaderboard')">مشاهده جدول رتبه‌بندی</button><button type="button" class="secondary" onclick="openMafiaHub('profile')">پروفایل و سوابق</button></div>
+    </section>
+
     <div id="trainingLobbyPanel" class="panel luxury-panel training-lobby-panel hidden">
       <div class="academy-hero">
         <div class="academy-emblem">♛</div>
@@ -3566,19 +3589,20 @@ function toggleRoomCreationSettings(open){
   }
 }
 
-function selectLobbyMode(mode){
+async function selectLobbyMode(mode){
   window.mafiaLobbyMode=mode;
   $('lobbyChooser').classList.add('hidden');
   $('lobbyWorkspace').classList.remove('hidden');
   const training=mode==='training';
-  document.querySelectorAll('#lobbyWorkspace > .luxury-panel').forEach(panel=>{
-    if(panel.id!=='trainingLobbyPanel') panel.classList.toggle('hidden',training);
-  });
   $('trainingLobbyPanel').classList.toggle('hidden',!training);
-
+  $('professionalLobbyPanel').classList.toggle('hidden',mode!=='professional');
+  document.querySelectorAll('#lobbyWorkspace > .luxury-panel').forEach(panel=>{
+    if(!['trainingLobbyPanel','professionalLobbyPanel'].includes(panel.id)) panel.classList.toggle('hidden',training);
+  });
   if(mode==='professional'){
     $('lobbyModeLabel').textContent='لابی حرفه‌ای';
-    $('lobbyModeSubtitle').textContent='ELITE ARENA • رقابت حرفه‌ای';
+    $('lobbyModeSubtitle').textContent='ELITE ARENA • لیگ رقابت';
+    await refreshProfessionalLobby();
   }else if(training){
     $('lobbyModeLabel').textContent='لابی آموزشی';
     $('lobbyModeSubtitle').textContent='MAFIA ACADEMY • مسیر یادگیری';
@@ -3587,6 +3611,29 @@ function selectLobbyMode(mode){
     $('lobbyModeSubtitle').textContent='PRIVATE CLUB • بازی دوستانه';
   }
   if(!training) loadPublicRooms();
+}
+
+let professionalProgressCache=null;
+async function refreshProfessionalLobby(){
+  const note=$('proAccessNote');
+  if(note){note.className='pro-access-note';note.textContent='در حال دریافت سطح و امتیاز از سرور...'}
+  try{
+    const result=await callSocial('getProgressHub');
+    if(!result?.success)throw new Error(result?.message||'اطلاعات پیشرفت در دسترس نیست.');
+    professionalProgressCache=result.myProfile||null;
+    const p=professionalProgressCache||{};
+    const level=Math.max(1,Number(p.level)||1),xp=Math.max(0,Number(p.xp)||0);
+    $('proPlayerLevel').textContent=level.toLocaleString('fa-IR');
+    $('proPlayerXp').textContent=xp.toLocaleString('fa-IR');
+    $('proPlayerRank').textContent=p.rank?('#'+Number(p.rank)).toLocaleString('fa-IR'):'—';
+    const unlocked=level>=3;
+    if(note){note.classList.toggle('is-locked',!unlocked);note.classList.toggle('is-open',unlocked);note.textContent=unlocked?'♛ دسترسی فعال است؛ می‌توانی اتاق‌های لیگ حرفه‌ای را ببینی و بسازی.':'🔒 برای ورود به لیگ حرفه‌ای به سطح ۳ نیاز داری. '+Math.max(0,500-xp).toLocaleString('fa-IR')+' XP تا حداقل امتیاز پیشنهادی باقی مانده است.'}
+    const builder=$('openRoomBuilder');if(builder)builder.disabled=!unlocked;
+  }catch(error){
+    if(note){note.className='pro-access-note is-locked';note.textContent='امکان بررسی رتبه از سرور وجود ندارد؛ برای جلوگیری از نمایش رتبه نادرست، ورود حرفه‌ای موقتاً غیرفعال است.'}
+    const builder=$('openRoomBuilder');if(builder)builder.disabled=true;
+    console.warn('Professional lobby progress:',error);
+  }
 }
 
 function toggleTrainingLesson(lesson){
@@ -4414,6 +4461,13 @@ async function createRoom() {
 
     const mode = window.mafiaLobbyMode || 'friendly';
     const roomSettings = collectRoomSettings();
+    if(mode==='professional'){
+      const progress=professionalProgressCache||await callSocial('getProgressHub');
+      const profile=progress?.myProfile||{};
+      if(Number(profile.level||1)<3)throw new Error('برای ساخت اتاق حرفه‌ای باید به سطح ۳ برسی.');
+      roomSettings.minimumPlayerLevel=Math.max(3,Number(roomSettings.minimumPlayerLevel)||1);
+    }
+    roomSettings.lobbyMode=mode;
     const roomcode =
       (roomSettings.privacy === 'private' ? 'R-' : roomSettings.privacy === 'invite' ? 'I-' : (mode === 'professional' ? 'P-' : 'F-')) +
       Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -4544,6 +4598,24 @@ async function enterRoom(code) {
 
     if (room.status === 'closed' || room.status === 'finished') {
       throw new Error('این اتاق بسته شده است.');
+    }
+
+    let roomMeta={};
+    try{
+      const metaRows=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.equal('messageType','room_settings'),Appwrite.Query.limit(1)]});
+      if(metaRows.rows?.[0]?.content)roomMeta=JSON.parse(metaRows.rows[0].content);
+    }catch(metaError){console.warn('Room access metadata unavailable:',metaError)}
+    const professionalRoom=roomMeta.lobbyMode==='professional'||code.startsWith('P-');
+    const requiredLevel=professionalRoom?Math.max(3,Number(roomMeta.minimumPlayerLevel)||3):Math.max(1,Number(roomMeta.minimumPlayerLevel)||1);
+    if(professionalRoom){
+      let progress=professionalProgressCache;
+      if(!progress){const response=await callSocial('getProgressHub');progress=response?.myProfile||{};professionalProgressCache=progress}
+      const playerLevel=Math.max(1,Number(progress?.level)||1);
+      if(playerLevel<requiredLevel)throw new Error('ورود به این اتاق نیازمند سطح '+requiredLevel+' است. سطح فعلی شما: '+playerLevel);
+    }else if(requiredLevel>1){
+      let progress=professionalProgressCache;
+      if(!progress){const response=await callSocial('getProgressHub');progress=response?.myProfile||{};professionalProgressCache=progress}
+      if(Math.max(1,Number(progress?.level)||1)<requiredLevel)throw new Error('حداقل سطح لازم برای این اتاق '+requiredLevel+' است.');
     }
 
     const existingResult = await db.listRows({
