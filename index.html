@@ -2608,6 +2608,27 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
 }
 </style>
 
+
+<style id="mafia-man-dedicated-subpages-v1">
+/* Every menu destination opens as its own full-screen page */
+#menuInfo.menu-modal:not(.hidden){
+ position:fixed!important;inset:0!important;z-index:99999!important;
+ display:block!important;box-sizing:border-box!important;width:100vw!important;
+ height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;
+ margin:0!important;padding:calc( max(14px, env(safe-area-inset-top)) + 8px ) 16px calc(22px + env(safe-area-inset-bottom))!important;
+ border:0!important;border-radius:0!important;
+ background:radial-gradient(ellipse at 50% 0%,#503719 0%,#1a120b 42%,#050505 100%)!important;
+ box-shadow:none!important;color:#f8e8c2!important;
+}
+#menuInfo .menu-subpage-header{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-4px -4px 20px;padding:8px 4px 14px;background:linear-gradient(180deg,#160f09 75%,transparent)}
+#menuInfo .menu-subpage-back{min-height:42px;padding:8px 14px;border:1px solid #bd914b;border-radius:12px;background:linear-gradient(135deg,#2c2112,#090909);color:#ffe2a2;font:inherit;font-size:13px;box-shadow:0 4px 14px #0008}
+#menuInfo .menu-subpage-brand{direction:ltr;color:#d9b66d;font:700 12px Georgia,serif;letter-spacing:2px}
+#menuInfo #menuInfoTitle{margin:8px 0 12px;padding-bottom:12px;border-bottom:1px solid #8e6b36;color:#f4d58d;font-size:23px}
+#menuInfo #menuInfoText{line-height:2;color:#e8d3ad}
+#menuInfo .game-settings-card,#menuInfo #profileContent{max-width:680px;margin:0 auto}
+@media(min-width:700px){#menuInfo.menu-modal:not(.hidden){padding-left:max(24px,calc((100vw - 680px)/2))!important;padding-right:max(24px,calc((100vw - 680px)/2))!important}}
+</style>
 </head>
 <body>
 <main>
@@ -2742,7 +2763,8 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
 </div>
 
 
-<div id="menuInfo" class="menu-modal hidden">
+<div id="menuInfo" class="menu-modal hidden" role="region" aria-label="صفحه بخش انتخاب‌شده">
+  <div class="menu-subpage-header"><button type="button" class="menu-subpage-back" onclick="closeMenuSection()">← بازگشت به صفحه اصلی</button><span class="menu-subpage-brand">MAFIA MAN</span></div>
   <h3 id="menuInfoTitle">پروفایل من</h3>
    <p id="menuInfoText"
    class="small"
@@ -4233,6 +4255,7 @@ async function openPlayerProfile() {
       : 'پروفایل هنوز ساخته نشده است؛ اطلاعات را تکمیل کن.';
 
     $('menuInfo').classList.remove('hidden');
+    document.body.classList.add('menu-subpage-open');
 
     } catch (error) {
     console.error('Profile error:', error);
