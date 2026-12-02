@@ -4080,6 +4080,22 @@ function collectRoomSettings(){
  const duration=id=>Number($(id)?.value||60);
  return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,assistantModeratorName:($('assistantModeratorName')?.value||'').trim().slice(0,40),autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:duration('nightDuration'),day:duration('dayDuration'),vote:duration('voteDuration'),defense:60},enableMusic:!!$('enableMusic')?.checked};
 }
+
+async function prepareRoomSettingsForStorage(settings){
+ const safe={...settings};
+ if(safe.privacy!=='private'){delete safe.password;return safe;}
+ const password=String(safe.password||'');
+ if(password.length<4)throw new Error('رمز اتاق خصوصی باید حداقل ۴ کاراکتر باشد.');
+ if(!window.crypto?.subtle)throw new Error('مرورگر شما از رمزنگاری امن پشتیبانی نمی‌کند؛ ساخت اتاق خصوصی ممکن نیست.');
+ const salt=window.crypto.getRandomValues(new Uint8Array(16));
+ const key=await window.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+ const bits=await window.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},key,256);
+ const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+ safe.passwordSalt=hex(salt);
+ safe.passwordHash=hex(new Uint8Array(bits));
+ delete safe.password;
+ return safe;
+}
 function toggleRoomCreationSettings(open){
   const panel=$('roomCreationSettings');
   const button=$('openRoomBuilder');
@@ -5046,6 +5062,7 @@ async function createRoom() {
 
     const mode = window.mafiaLobbyMode || 'friendly';
     const roomSettings = collectRoomSettings();
+    const storedRoomSettings = await prepareRoomSettingsForStorage(roomSettings);
     if(mode==='professional'){
       const access=await callSocial('checkOfficialModerator');
       if(access?.authorized!==true)throw new Error('فقط گردانندگان رسمی و مدیر اصلی اجازه ساخت اتاق در لابی حرفه‌ای را دارند.');
@@ -5085,7 +5102,7 @@ async function createRoom() {
       try {
         await db.createRow({
           databaseId: CFG.database, tableId: CFG.messages, rowId: Appwrite.ID.unique(),
-          data: { roomcode, userId, PlayerName: userName || getName(), content: JSON.stringify(roomSettings),
+          data: { roomcode, userId, PlayerName: userName || getName(), content: JSON.stringify(storedRoomSettings),
             phase: 'lobby', messageType: 'room_settings', targetUserId: '', isRead: false }
         });
       } catch (settingsError) { console.warn('Room settings metadata could not be saved:', settingsError); }
@@ -5240,6 +5257,12 @@ async function enterRoom(code) {
       const metaRows=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.equal('messageType','room_settings'),Appwrite.Query.limit(1)]});
       if(metaRows.rows?.[0]?.content)roomMeta=JSON.parse(metaRows.rows[0].content);
     }catch(metaError){console.warn('Room access metadata unavailable:',metaError)}
+    const isPrivateRoom=roomMeta.privacy==='private'||code.startsWith('R-');
+    if(isPrivateRoom){
+      const password=window.prompt('این اتاق خصوصی است. رمز ورود را وارد کن:');
+      if(password===null)throw new Error('ورود به اتاق خصوصی لغو شد.');
+      await callSocial('verifyRoomAccess',{roomcode:code,password});
+    }
     const professionalRoom=roomMeta.lobbyMode==='professional'||code.startsWith('P-');
     const requiredLevel=professionalRoom?Math.max(3,Number(roomMeta.minimumPlayerLevel)||3):Math.max(1,Number(roomMeta.minimumPlayerLevel)||1);
     if(professionalRoom){
