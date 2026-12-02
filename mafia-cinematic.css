@@ -542,3 +542,22 @@ button.secondary,.secondary,.royal-leave-button,.royal-audio-enable{
   }
   #mainMenu .menu-icons button.mafia-shortcut span{font-size:15px!important}
 }
+
+
+/* Custom illustrated mafia menu shortcut icons */
+#mainMenu .menu-icons button.mafia-shortcut .shortcut-art{
+  display:block!important;width:22px!important;height:22px!important;
+  overflow:visible!important;color:#f2d28f!important;
+  filter:drop-shadow(0 0 4px rgba(220,174,86,.38));
+}
+#mainMenu .menu-icons .ranking-shortcut .shortcut-art{color:#f6d88f!important}
+#mainMenu .menu-icons .alert-shortcut .shortcut-art{color:#e9c78c!important}
+#mainMenu .menu-icons button.mafia-shortcut:focus-visible{
+  outline:2px solid #f5d99c!important;outline-offset:3px!important;
+}
+@media(max-width:430px){
+  #mainMenu .menu-icons button.mafia-shortcut .shortcut-art{width:20px!important;height:20px!important}
+}
+@media(max-width:350px){
+  #mainMenu .menu-icons button.mafia-shortcut .shortcut-art{width:18px!important;height:18px!important}
+}
