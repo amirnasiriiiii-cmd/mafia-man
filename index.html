@@ -1984,6 +1984,39 @@ body:has(#welcome:not(.hidden))::before{content:"";position:fixed;inset:0;backgr
 #guestPresetAvatarPanel .preset-avatar-option.selected{border:2px solid #edc879;background:#392a14;box-shadow:0 0 13px #d5a84d55}
 @media(max-width:520px){body:has(#welcome:not(.hidden)){background-position:center;background-attachment:scroll}#welcome.welcome{margin:10px 9px;padding:21px 15px;border-radius:20px}}
 
+
+/* MAFIA MAN — show the cinematic background, remove heavy card framing */
+body:has(#welcome:not(.hidden))::before{
+  background:linear-gradient(90deg,rgba(4,4,4,.48),rgba(5,5,5,.22) 50%,rgba(3,3,3,.42))!important;
+}
+#welcome.welcome{
+  max-width:760px!important;
+  margin:0 auto!important;
+  padding:28px 22px 32px!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#welcome .auth-profile-fields,
+#welcome .guest-avatar-wrap{
+  border:0!important;
+  border-radius:0!important;
+  background:rgba(5,5,5,.22)!important;
+  box-shadow:none!important;
+  backdrop-filter:blur(2px);
+}
+#welcome .logo,#welcome .brand,#welcome .small,#welcome label,
+#welcome .guest-avatar-heading{
+  text-shadow:0 2px 12px #000,0 1px 3px #000!important;
+}
+@media(max-width:520px){
+  #welcome.welcome{margin:0!important;padding:22px 14px 28px!important}
+  body:has(#welcome:not(.hidden)){background-position:center center!important}
+}
+
 </style>
 <link rel="stylesheet" href="luxury-enhancements.css?v=25453d1"></head>
 <body>
