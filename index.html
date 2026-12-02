@@ -2603,10 +2603,13 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
     <div class="small">🟢 آنلاین</div>
    </div>
   </div>
+  <div class="menu-player-status" aria-label="وضعیت بازیکن">
+   <span class="status-label">وضعیت بازیکن</span>
+   <span class="status-value"><i aria-hidden="true"></i> آنلاین</span>
+  </div>
   <div class="menu-icons" aria-label="میانبرهای بازی">
    <button class="mafia-shortcut settings-shortcut" type="button" onclick="openGameSettings()" aria-label="تنظیمات بازی" title="تنظیمات"><svg class="shortcut-art" viewBox="0 0 48 48" aria-hidden="true"><path d="M19 5h10l1.5 5.2a15 15 0 0 1 3.7 2.1l5.1-1.1 5 8.7-3.7 3.8a15 15 0 0 1 0 4.3l3.7 3.8-5 8.7-5.1-1.1a15 15 0 0 1-3.7 2.1L29 47H19l-1.5-5.2a15 15 0 0 1-3.7-2.1l-5.1 1.1-5-8.7 3.7-3.8a15 15 0 0 1 0-4.3l-3.7-3.8 5-8.7 5.1 1.1a15 15 0 0 1 3.7-2.1L19 5Z" transform="translate(2 -2) scale(.92)" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><circle cx="24" cy="24" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg></button>
    <button class="mafia-shortcut ranking-shortcut" type="button" onclick="openMafiaHub('leaderboard')" aria-label="رتبه‌بندی" title="رتبه‌بندی"><svg class="shortcut-art" viewBox="0 0 48 48" aria-hidden="true"><path d="m8 11 9 7 7-12 7 12 9-7-3 23H11L8 11Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 39h22M18 44h12M9 9l-3-3m33 3 3-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="24" cy="7" r="2" fill="currentColor"/></svg></button>
-   <button class="mafia-shortcut alert-shortcut" type="button" onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')" aria-label="اعلان‌ها" title="اعلان‌ها"><svg class="shortcut-art" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 31c3-3 3-7 3-12a9 9 0 0 1 18 0c0 5 0 9 3 12l3 3H9l3-3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 39a4.5 4.5 0 0 0 8 0M24 6V3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="m37 9 2-2m-28 2L9 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="33" cy="13" r="3" fill="#e8bd68" stroke="#171008" stroke-width="1"/></svg></button>
   </div>
  </div>
 
@@ -8450,6 +8453,39 @@ body:has(#mainMenu:not(.hidden)){
  #mainMenu .menu-hero{min-height:310px!important}
 }
 @media(prefers-reduced-motion:reduce){#mainMenu .menu-tile{transition:none!important}}
+</style>
+
+
+<style id="mafia-menu-topbar-player-status-v1">
+#mainMenu .menu-top{direction:rtl!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important}
+#mainMenu .menu-profile{order:1!important;flex:0 1 auto!important}
+#mainMenu .menu-player-status{
+ order:2!important;margin-inline-start:auto!important;margin-inline-end:4px!important;
+ display:flex!important;flex-direction:column!important;justify-content:center!important;
+ gap:4px!important;min-width:88px!important;padding:7px 11px!important;
+ border:1px solid #78613e!important;border-radius:4px!important;
+ background:linear-gradient(145deg,#171a1d,#0b0d10)!important;
+ text-align:center!important;white-space:nowrap!important;
+}
+#mainMenu .menu-player-status .status-label{font-size:9px!important;color:#a99a7c!important}
+#mainMenu .menu-player-status .status-value{display:flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;font-size:11px!important;font-weight:800!important;color:#d8e8c9!important}
+#mainMenu .menu-player-status i{width:7px!important;height:7px!important;border-radius:50%!important;background:#65d28a!important;box-shadow:0 0 9px #65d28a!important}
+#mainMenu .menu-icons{order:3!important;display:flex!important;align-items:center!important;gap:8px!important;flex:0 0 auto!important}
+#mainMenu .menu-icons .mafia-shortcut{width:42px!important;height:42px!important;min-width:42px!important;flex-basis:42px!important}
+@media(max-width:430px){
+ #mainMenu .menu-top{gap:7px!important}
+ #mainMenu .menu-profile{gap:7px!important}
+ #mainMenu .menu-player-status{min-width:72px!important;padding:6px 7px!important}
+ #mainMenu .menu-player-status .status-label{font-size:8px!important}
+ #mainMenu .menu-player-status .status-value{font-size:10px!important}
+ #mainMenu .menu-icons{gap:5px!important}
+ #mainMenu .menu-icons .mafia-shortcut{width:34px!important;height:34px!important;min-width:34px!important;flex-basis:34px!important;padding:5px!important}
+}
+@media(max-width:350px){
+ #mainMenu .menu-avatar{width:34px!important;height:34px!important;flex-basis:34px!important}
+ #mainMenu .menu-profile strong{font-size:10px!important}
+ #mainMenu .menu-player-status{min-width:64px!important;margin-inline-end:0!important}
+}
 </style>
 
 </body>
