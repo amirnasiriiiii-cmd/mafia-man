@@ -252,6 +252,76 @@ async function getPlayers(roomcode) {
   ]);
 }
 
+
+async function ensureRoomPlayer(userId, roomcode, body = {}) {
+  const code = clean(roomcode, 20).toUpperCase();
+  if (!code) throw new Error('کد اتاق ارسال نشده است.');
+
+  const room = await getRoom(code);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (['closed', 'finished'].includes(String(room.status || '').toLowerCase())) {
+    throw new Error('این اتاق بسته شده است.');
+  }
+
+  const playerName = clean(body.PlayerName || 'بازیکن', 60) || 'بازیکن';
+  const avatarFileId = clean(body.avatarFileId, 120);
+  const players = await getPlayers(code);
+  const existing = players.find(player => player.UserId === userId);
+
+  if (existing) {
+    const updates = {};
+    if (existing.isReady !== true) updates.isReady = true;
+    if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
+    if (room.hostId === userId && existing.isModerator !== true) updates.isModerator = true;
+    if (avatarFileId && existing.avatarFileId !== avatarFileId) updates.avatarFileId = avatarFileId;
+
+    if (Object.keys(updates).length) {
+      try {
+        await updateRow(CONFIG.playersTable, existing.$id, updates);
+      } catch (error) {
+        if (!Object.prototype.hasOwnProperty.call(updates, 'avatarFileId')) throw error;
+        delete updates.avatarFileId;
+        if (Object.keys(updates).length) {
+          await updateRow(CONFIG.playersTable, existing.$id, updates);
+        }
+      }
+    }
+
+    return { success: true, playerRow: { ...existing, ...updates, isReady: true } };
+  }
+
+  if (String(room.status || '').toLowerCase() !== 'waiting') {
+    throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
+  }
+
+  const maxPlayers = Number(room.maxplayers) || 10;
+  if (players.length >= maxPlayers) throw new Error('ظرفیت اتاق تکمیل است.');
+
+  const playerData = {
+    roomcode: code,
+    PlayerName: playerName,
+    UserId: userId,
+    isReady: true,
+    isAlive: true,
+    isSilenced: false,
+    canVote: true,
+    hasSpoken: false,
+    isModerator: room.hostId === userId
+  };
+  if (avatarFileId) playerData.avatarFileId = avatarFileId;
+
+  let created;
+  try {
+    created = await createRow(CONFIG.playersTable, playerData);
+  } catch (error) {
+    if (!Object.prototype.hasOwnProperty.call(playerData, 'avatarFileId')) throw error;
+    delete playerData.avatarFileId;
+    created = await createRow(CONFIG.playersTable, playerData);
+  }
+
+  return { success: true, playerRow: created };
+}
+
 async function checkMembership(roomcode, userId) {
   const players = await getPlayers(roomcode);
   const me = players.find(p => p.UserId === userId);
@@ -2446,6 +2516,10 @@ module.exports = async (context) => {
           // --------------------------
           // ROOM
           // --------------------------
+
+          case 'ensureRoomPlayer':
+            result = await ensureRoomPlayer(userId, roomcode, body);
+            break;
 
           case 'leaveRoom':
             result = await leaveRoom(userId, roomcode);
