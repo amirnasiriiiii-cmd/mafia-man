@@ -2,7 +2,7 @@
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
-const { randomUUID } = require('node:crypto');
+const { randomUUID, randomBytes, pbkdf2Sync, timingSafeEqual, createHash } = require('node:crypto');
 const { AccessToken, TrackSource } = require('livekit-server-sdk');
 
 const requestContext = new AsyncLocalStorage();
@@ -172,6 +172,63 @@ async function getRoom(roomcode) {
     equalQuery('roomcode', roomcode)
   ]);
   return rows[0] || null;
+}
+
+async function getRoomSettingsRecord(roomcode) {
+  const rows = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('messageType', 'room_settings')
+  ]);
+  const row = rows[0] || null;
+  if (!row?.content) return { row, settings: {} };
+  try {
+    const settings = JSON.parse(row.content);
+    return { row, settings: settings && typeof settings === 'object' ? settings : {} };
+  } catch {
+    return { row, settings: {} };
+  }
+}
+
+function createRoomPasswordRecord(password) {
+  const salt = randomBytes(16);
+  const hash = pbkdf2Sync(String(password), salt, 150000, 32, 'sha256');
+  return { passwordSalt: salt.toString('hex'), passwordHash: hash.toString('hex') };
+}
+
+function verifyRoomPassword(password, saltHex, hashHex) {
+  if (!/^[a-f0-9]{32}$/i.test(String(saltHex || '')) ||
+      !/^[a-f0-9]{64}$/i.test(String(hashHex || ''))) return false;
+  const salt = Buffer.from(saltHex, 'hex');
+  const expected = Buffer.from(hashHex, 'hex');
+  const actual = pbkdf2Sync(String(password), salt, 150000, 32, 'sha256');
+  return timingSafeEqual(actual, expected);
+}
+
+async function verifyRoomAccess(userId, roomcode, password) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  const { row, settings } = await getRoomSettingsRecord(roomcode);
+  if (settings.privacy !== 'private') return { success: true, requiresPassword: false };
+
+  const supplied = String(password || '');
+  if (!supplied) return { success: true, requiresPassword: true };
+  let valid = false;
+  if (settings.passwordHash && settings.passwordSalt) {
+    valid = verifyRoomPassword(supplied, settings.passwordSalt, settings.passwordHash);
+  } else if (typeof settings.password === 'string' && settings.password) {
+    // سازگاری با اتاق‌های خصوصی قدیمی؛ پس از ورود موفق، رمز خام به هش تبدیل می‌شود.
+    const a = createHash('sha256').update(supplied).digest();
+    const b = createHash('sha256').update(settings.password).digest();
+    valid = timingSafeEqual(a, b);
+    if (valid && row) {
+      const record = createRoomPasswordRecord(supplied);
+      const upgraded = { ...settings, ...record };
+      delete upgraded.password;
+      await updateRow(CONFIG.messagesTable, row.$id, { content: JSON.stringify(upgraded) });
+    }
+  }
+  if (!valid) throw new Error('رمز اتاق خصوصی اشتباه است.');
+  return { success: true, requiresPassword: true };
 }
 
 async function getPlayers(roomcode) {
@@ -1117,6 +1174,12 @@ async function createProfessionalRoom(userId, body) {
     lobbyMode: 'professional'
   };
   if (privacy === 'private' && settings.password.length < 4) throw new Error('برای اتاق خصوصی، رمز حداقل ۴ کاراکتری لازم است.');
+  if (privacy === 'private') {
+    Object.assign(settings, createRoomPasswordRecord(settings.password));
+    delete settings.password;
+  } else {
+    delete settings.password;
+  }
 
   const prefix = privacy === 'private' ? 'R-' : privacy === 'invite' ? 'I-' : 'P-';
   const roomcode = prefix + makeId().slice(0, 6).toUpperCase();
@@ -2310,6 +2373,10 @@ module.exports = async (context) => {
 
           case 'checkOfficialModerator':
             result = await isOfficialModerator(userId);
+            break;
+
+          case 'verifyRoomAccess':
+            result = await verifyRoomAccess(userId, roomcode, body.password);
             break;
 
           case 'createProfessionalRoom':
