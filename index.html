@@ -3600,6 +3600,25 @@ async function syncAdminMenuVisibility(){
   }
 }
 
+// انتقال یکپارچه از ثبت‌نام/ورود به محیط بازی
+function showMainGameScreen(){
+  const welcome=$('welcome');
+  const app=$('app');
+  if(welcome){
+    welcome.classList.add('hidden');
+    welcome.hidden=true;
+    welcome.setAttribute('aria-hidden','true');
+  }
+  if(app){
+    app.hidden=false;
+    app.classList.remove('hidden');
+    app.removeAttribute('aria-hidden');
+  }
+  $('mainMenu')?.classList.remove('hidden');
+  $('entry')?.classList.add('hidden');
+  $('game')?.classList.add('hidden');
+}
+
 async function guestLogin() {
   const button = $('emailMode')?.querySelector('button[onclick="guestLogin()"]');
 
@@ -3643,8 +3662,7 @@ async function guestLogin() {
     authSay('ورود موفق بود؛ در حال باز کردن بازی...');
 
     // ورود به برنامه حتی اگر دریافت فهرست اتاق‌ها با خطا مواجه شود
-    $('welcome').classList.add('hidden');
-    $('app').classList.remove('hidden');
+    showMainGameScreen();
 
     $('userLabel').textContent = 'بازیکن: ' + userName;
     $('menuUserName').textContent = userName;
@@ -4386,8 +4404,7 @@ async function enterApp(){
  }catch(error){console.warn('Profile preferences unavailable:',error)}
  userName=$('welcomeName')?.value.trim()||prefs.playerName||u.name||'بازیکن';
  $('welcomeName').value=userName;
- $('welcome').classList.add('hidden');
- $('app').classList.remove('hidden');
+ showMainGameScreen();
  $('userLabel').textContent='بازیکن: '+userName;
  $('menuUserName').textContent=userName;
  $('mainMenu').classList.remove('hidden');
