@@ -1929,6 +1929,12 @@ module.exports = async (context) => {
           'equipStoreItem',
           'giftStoreItem',
           'getStoreTransactions',
+          // Player hub actions do not belong to a game room.
+          'getProgressHub',
+          'recordHubEvent',
+          'createHubTournament',
+          'joinHubTournament',
+          'listHubTournamentMembers',
           'adminDashboard',
           'adminGrantModerator',
          'adminRevokeModerator',
