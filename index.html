@@ -2693,6 +2693,10 @@ body:has(#welcome:not(.hidden))::before{
             <option value="classic">کلاسیک</option>
             <option value="commando">تکاور</option>
             <option value="negotiation">مذاکره</option>
+            <option value="shadow_family">خاندان سایه‌ها</option>
+            <option value="blood_contract">پیمان خون</option>
+            <option value="blackout">خاموشی شهر</option>
+            <option value="double_agent">جاسوس دوچهره</option>
           </select>
           <div class="scenario-preview">
             <img id="scenarioPreviewImage" src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900" alt="تصویر سناریوی کلاسیک">
@@ -3553,6 +3557,34 @@ const SCENARIO_INFO = {
     image: 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?w=900',
     alt: 'جلسه گروهی برای سناریوی مذاکره',
     icon: '♜'
+  },
+  shadow_family: {
+    label: 'خاندان سایه‌ها',
+    english: 'SHADOW FAMILY',
+    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900',
+    alt: 'عمارت تاریک خاندان مافیا',
+    icon: '♛'
+  },
+  blood_contract: {
+    label: 'پیمان خون',
+    english: 'BLOOD CONTRACT',
+    image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=900',
+    alt: 'فضای رازآلود پیمان خون',
+    icon: '⚔'
+  },
+  blackout: {
+    label: 'خاموشی شهر',
+    english: 'CITY BLACKOUT',
+    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900',
+    alt: 'شهر تاریک در شب',
+    icon: '🌑'
+  },
+  double_agent: {
+    label: 'جاسوس دوچهره',
+    english: 'DOUBLE AGENT',
+    image: 'https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?w=900',
+    alt: 'مامور مخفی در فضای تاریک',
+    icon: '🕵'
   }
 };
 
@@ -3564,6 +3596,14 @@ $('scenarioInfo').textContent =
     ? 'سناریوی مذاکره: پدرخوانده، مافیا، مذاکره‌کننده، دکتر، کارآگاه، تک‌تیرانداز، خبرنگار، زره‌پوش و شهروند.'
     : value === 'commando'
     ? 'سناریوی تکاور: پدرخوانده، ناتو، گروگان‌گیر، تکاور، کارآگاه، دکتر، نگهبان، تفنگدار و شهروند.'
+    : value === 'shadow_family'
+    ? 'خاندان سایه‌ها: پدرخوانده، مافیا، مذاکره‌کننده، گروگان‌گیر، دکتر، کارآگاه، خبرنگار، نگهبان و زره‌پوش.'
+    : value === 'blood_contract'
+    ? 'پیمان خون: پدرخوانده، مافیا، گروگان‌گیر، تک‌تیرانداز، دکتر، نگهبان، کارآگاه، تفنگدار و زره‌پوش.'
+    : value === 'blackout'
+    ? 'خاموشی شهر: پدرخوانده، مافیا، ناتو، تکاور، تفنگدار، دکتر، کارآگاه، خبرنگار و نگهبان.'
+    : value === 'double_agent'
+    ? 'جاسوس دوچهره: پدرخوانده، مافیا، مذاکره‌کننده، ناتو، خبرنگار، کارآگاه، تک‌تیرانداز، زره‌پوش و نگهبان.'
     : 'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
 
   const image = $('scenarioPreviewImage');
