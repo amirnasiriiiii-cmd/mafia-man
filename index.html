@@ -2396,7 +2396,7 @@ body:has(#welcome:not(.hidden))::before{
     <span>🛒</span> فروشگاه مافیا
   </button>
 
-  <button class="menu-tile" onclick="openAdminPanel()">
+  <button id="adminMenuButton" class="menu-tile hidden" onclick="openAdminPanel()" hidden>
     <span>♛</span> پنل مدیریت
   </button>
 </div>
@@ -3300,6 +3300,22 @@ function authSay(m){
 }
   
 
+async function syncAdminMenuVisibility(){
+  const button = document.getElementById('adminMenuButton');
+  if (!button) return;
+  button.hidden = true;
+  button.classList.add('hidden');
+  if (!userId) return;
+  try {
+    const access = await callSocial('checkOfficialModerator');
+    const isOwner = access?.authorized === true && access?.isOwner === true;
+    button.hidden = !isOwner;
+    button.classList.toggle('hidden', !isOwner);
+  } catch (error) {
+    console.warn('Admin menu visibility check failed:', error);
+  }
+}
+
 async function guestLogin() {
   const button = $('guestMode')?.querySelector('button');
 
@@ -3332,6 +3348,7 @@ async function guestLogin() {
     }
 
     userId = currentUser.$id;
+    await syncAdminMenuVisibility();
 
     authSay('در حال بررسی اطلاعات بازیکن...');
 
