@@ -2350,7 +2350,15 @@ body:has(#welcome:not(.hidden))::before{
   </div>
 
   <div id="lobbyChooser" class="lobby-grid">
-    <button class="lobby-choice friendly-choice" onclick="selectLobbyMode('friendly')">
+   <button class="lobby-choice training-choice" onclick="selectLobbyMode('training')">
+      <div class="choice-icon">✦</div>
+      <span class="choice-kicker">MAFIA ACADEMY</span>
+      <strong>لابی آموزشی</strong>
+      <span class="choice-desc">یادگیری نقش‌ها، قوانین و فنون بازی قدم‌به‌قدم</span>
+      <span class="choice-features">آموزش مبتدی · راهنمای نقش‌ها · تمرین رأی‌گیری</span>
+      <span class="choice-enter">ورود به آکادمی <b>←</b></span>
+    </button>
+   <button class="lobby-choice friendly-choice" onclick="selectLobbyMode('friendly')">
       <div class="choice-icon">♟</div>
       <span class="choice-kicker">PRIVATE CLUB</span>
       <strong>لابی دوستانه</strong>
@@ -2358,23 +2366,13 @@ body:has(#welcome:not(.hidden))::before{
       <span class="choice-features">دعوت دوستان · کد اختصاصی · بدون رتبه‌بندی</span>
       <span class="choice-enter">ورود به لابی <b>←</b></span>
     </button>
-
-    <button class="lobby-choice pro-choice" onclick="selectLobbyMode('professional')">
+   <button class="lobby-choice pro-choice" onclick="selectLobbyMode('professional')">
       <div class="choice-icon">♛</div>
       <span class="choice-kicker">ELITE ARENA</span>
       <strong>لابی حرفه‌ای</strong>
       <span class="choice-desc">رقابت جدی برای بازیکنان حرفه‌ای</span>
       <span class="choice-features">بازی رقابتی · امتیاز · رتبه‌بندی</span>
       <span class="choice-enter">ورود به لابی <b>←</b></span>
-    </button>
-
-    <button class="lobby-choice training-choice" onclick="selectLobbyMode('training')">
-      <div class="choice-icon">✦</div>
-      <span class="choice-kicker">MAFIA ACADEMY</span>
-      <strong>لابی آموزشی</strong>
-      <span class="choice-desc">یادگیری نقش‌ها، قوانین و فنون بازی قدم‌به‌قدم</span>
-      <span class="choice-features">آموزش مبتدی · راهنمای نقش‌ها · تمرین رأی‌گیری</span>
-      <span class="choice-enter">ورود به آکادمی <b>←</b></span>
     </button>
   </div>
 
