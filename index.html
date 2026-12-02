@@ -2115,7 +2115,7 @@ body:has(#welcome:not(.hidden))::before{
    </div>
   </div>
   <div class="menu-icons">
-   <button onclick="showMenuSection('تنظیمات','تنظیمات بازی به‌زودی فعال می‌شود.')">⚙</button>
+   <button onclick="openGameSettings()" aria-label="تنظیمات بازی">⚙</button>
    <button onclick="showMenuSection('رتبه‌بندی','بخش رتبه‌بندی در مرحله بعد متصل می‌شود.')">🏆</button>
    <button onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')">♧</button>
   </div>
@@ -2178,6 +2178,15 @@ body:has(#welcome:not(.hidden))::before{
    role="status"
    aria-live="polite">
 </p>
+  <div id="settingsContent" hidden>
+    <section class="game-settings-card">
+      <div class="settings-heading"><span>♫</span><div><strong>موسیقی مرموز بازی</strong><small>صدای پس‌زمینه فضای MAFIA MAN</small></div></div>
+      <button id="mafiaMusicToggle" type="button" aria-pressed="false" aria-label="روشن یا خاموش کردن موسیقی مرموز">
+        <span class="music-symbol" aria-hidden="true">♫</span><span class="music-label">موسیقی خاموش</span>
+      </button>
+      <p class="settings-note">برای شروع پخش، دکمه را لمس کن. هر زمان بخواهی می‌توانی آن را خاموش کنی.</p>
+    </section>
+  </div>
   <div id="profileContent">
 
     <div style="text-align:center;margin:15px 0">
@@ -3239,6 +3248,16 @@ function backToMainMenu(){
 function showMenuSection(title,message){
  $('menuInfoTitle').textContent=title;
  $('menuInfoText').textContent=message;
+ const settings=$('settingsContent'), profile=$('profileContent');
+ if(settings) settings.hidden=true;
+ if(profile) profile.hidden=false;
+ $('menuInfo').classList.remove('hidden');
+}
+function openGameSettings(){
+ $('menuInfoTitle').textContent='تنظیمات بازی';
+ $('menuInfoText').textContent='تنظیمات تجربه بازی خود را مدیریت کن.';
+ $('profileContent').hidden=true;
+ $('settingsContent').hidden=false;
  $('menuInfo').classList.remove('hidden');
 }
 
@@ -6179,12 +6198,9 @@ setupVoiceControls();
     }
   }
   function install(){
-    if(document.getElementById('mafiaMusicToggle')) return;
-    const button=document.createElement('button');
-    button.id='mafiaMusicToggle'; button.type='button';
-    button.setAttribute('aria-pressed','false');
-    button.setAttribute('aria-label','روشن یا خاموش کردن موسیقی مرموز');
-    button.innerHTML='<span class="music-symbol" aria-hidden="true">♫</span><span class="music-label">موسیقی خاموش</span>';
+    const button=document.getElementById('mafiaMusicToggle');
+    if(!button || button.dataset.musicBound==='true') return;
+    button.dataset.musicBound='true';
     button.addEventListener('click',()=>{
       const label=button.querySelector('.music-label');
       try{
@@ -6203,7 +6219,6 @@ setupVoiceControls();
         console.warn('MAFIA MAN soundtrack:',error);
       }
     });
-    document.body.appendChild(button);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install,{once:true});
   else install();
