@@ -6461,7 +6461,48 @@ function missions(c){
     };
     row.append(main,action);c.append(row);
   });
-}function tournaments(c){c.innerHTML='<h3>⚔️ مسابقات و تورنمنت‌ها</h3><label>نام مسابقه</label><input id="htName" maxlength="80" placeholder="جام شب طلایی"><label>توضیحات</label><textarea id="htDesc" maxlength="300" rows="2"></textarea><label>ظرفیت</label><select id="htCap"><option>8</option><option selected>16</option><option>32</option><option>64</option></select><button class="hub-action primary" id="htCreate">ساخت تورنمنت</button><p id="htMsg" class="hub-muted"></p><h3>مسابقات فعال</h3><div id="htList"></div>';H('htCreate').onclick=async()=>{try{const r=await req('createHubTournament',{name:H('htName').value,description:H('htDesc').value,maxPlayers:Number(H('htCap').value)});H('htMsg').textContent=r.message;await load()}catch(e){H('htMsg').textContent=e.message}};const list=H('htList');if(!data.tournaments.length)list.textContent='هنوز مسابقه‌ای ساخته نشده است.';data.tournaments.forEach(t=>{const d=document.createElement('article');d.className='hub-tournament-card';const title=document.createElement('strong');title.textContent=t.name;const p=document.createElement('p');p.className='hub-muted';p.textContent=(t.description||'مسابقه آزاد')+' · ظرفیت '+t.maxPlayers;const b=document.createElement('button');b.className='hub-action';const joined=data.myTournamentIds.includes(t.$id);b.textContent=joined?'ثبت‌نام شده‌ای':'شرکت در مسابقه';b.disabled=joined||t.status!=='open';b.onclick=async()=>{try{await req('joinHubTournament',{tournamentId:t.$id,playerName:userName});await load()}catch(e){alert(e.message)}};const detail=document.createElement('button');detail.className='hub-action';detail.textContent='شرکت‌کنندگان';detail.onclick=async()=>{try{const r=await req('listHubTournamentMembers',{tournamentId:t.$id});alert(r.members.map(x=>x.playerName).join('\n')||'هنوز کسی ثبت‌نام نکرده است.')}catch(e){alert(e.message)}};d.append(title,p,b,detail);list.append(d)})}
+}function tournaments(c){
+ c.innerHTML='<h3>⚔️ مسابقات و تورنمنت‌ها</h3><label>نام مسابقه</label><input id="htName" maxlength="80" placeholder="جام شب طلایی"><label>توضیحات</label><textarea id="htDesc" maxlength="300" rows="2"></textarea><label>ظرفیت</label><select id="htCap"><option>8</option><option selected>16</option><option>32</option><option>64</option></select><button class="hub-action primary" id="htCreate">ساخت تورنمنت</button><p id="htMsg" class="hub-muted"></p><h3>مسابقات</h3><div id="htList"></div><div id="htBracket"></div>';
+ H('htCreate').onclick=async()=>{try{const r=await req('createHubTournament',{name:H('htName').value,description:H('htDesc').value,maxPlayers:Number(H('htCap').value),playerName:userName});H('htMsg').textContent=r.message;await load()}catch(e){H('htMsg').textContent=e.message}};
+ const list=H('htList');if(!data.tournaments.length)list.textContent='هنوز مسابقه‌ای ساخته نشده است.';
+ data.tournaments.forEach(t=>{
+  const d=document.createElement('article');d.className='hub-tournament-card';
+  const title=document.createElement('strong');title.textContent=t.name;
+  const p=document.createElement('p');p.className='hub-muted';const status=t.status==='open'?'ثبت‌نام آزاد':t.status==='in_progress'?'در حال برگزاری':t.status==='completed'?'پایان یافته':'متوقف';p.textContent=(t.description||'مسابقه آزاد')+' · ظرفیت '+t.maxPlayers+' · '+status;
+  const joined=data.myTournamentIds.includes(t.$id);
+  const b=document.createElement('button');b.className='hub-action';b.textContent=joined?'ثبت‌نام شده‌ای':'شرکت در مسابقه';b.disabled=joined||t.status!=='open';b.onclick=async()=>{try{await req('joinHubTournament',{tournamentId:t.$id,playerName:userName});await load()}catch(e){alert(e.message)}};
+  const detail=document.createElement('button');detail.className='hub-action';detail.textContent='مشاهده جدول و شرکت‌کنندگان';detail.onclick=()=>showTournamentBracket(t);
+  d.append(title,p,b,detail);list.append(d);
+ });
+}
+async function showTournamentBracket(t){
+ const root=H('htBracket');root.textContent='در حال دریافت جدول مسابقات...';
+ try{
+  const r=await req('listHubTournamentMembers',{tournamentId:t.$id});root.replaceChildren();
+  const title=document.createElement('h3');title.textContent='جدول '+t.name;root.append(title);
+  const members=document.createElement('p');members.className='hub-muted';members.textContent='شرکت‌کنندگان: '+r.members.length+'/'+t.maxPlayers;root.append(members);
+  if(t.ownerId===userId&&t.status==='open'){
+   const start=document.createElement('button');start.className='hub-action primary';start.textContent='آغاز تورنمنت و قرعه‌کشی';start.onclick=async()=>{try{const result=await req('startHubTournament',{tournamentId:t.$id});alert(result.message);await load();const updated=data.tournaments.find(x=>x.$id===t.$id)||t;showTournamentBracket(updated)}catch(e){alert(e.message)}};root.append(start);
+  }
+  if(!r.matches?.length){const list=document.createElement('div');list.className='hub-muted';list.textContent='جدول حذفی پس از آغاز مسابقه ساخته می‌شود.';root.append(list)}
+  const rounds=[...new Set((r.matches||[]).map(m=>m.roundNumber))].sort((a,b)=>a-b);
+  rounds.forEach(round=>{
+   const heading=document.createElement('h4');heading.textContent='دور '+round;root.append(heading);
+   r.matches.filter(m=>m.roundNumber===round).forEach(m=>{
+    const card=document.createElement('article');card.className='hub-tournament-card';
+    const matchup=document.createElement('p');matchup.textContent=m.playerAName+'  VS  '+(m.playerBName||'استراحت');card.append(matchup);
+    const result=document.createElement('small');result.className='hub-muted';result.textContent=m.status==='completed'?'برنده: '+m.winnerName:'در انتظار ثبت نتیجه';card.append(result);
+    if(m.status==='pending'&&t.ownerId===userId){
+     [ [m.playerAId,m.playerAName],[m.playerBId,m.playerBName] ].filter(x=>x[0]).forEach(([id,name])=>{
+      const win=document.createElement('button');win.className='hub-action';win.textContent='ثبت برنده: '+name;win.onclick=async()=>{try{const out=await req('reportHubTournamentMatch',{tournamentId:t.$id,matchId:m.$id,winnerId:id});alert(out.message);showTournamentBracket(t);await load()}catch(e){alert(e.message)}};card.append(win);
+     });
+    }
+    root.append(card);
+   });
+  });
+  if(r.tournament.status==='completed'){const done=document.createElement('p');done.className='hub-badge';done.textContent='تورنمنت به پایان رسید';root.append(done)}
+ }catch(e){root.textContent='دریافت جدول ناموفق بود: '+e.message}
+}
 function archive(c){c.innerHTML='<h3>🎬 آرشیو بازی‌ها</h3><p class="hub-muted">خلاصه نتیجه بازی‌های ثبت‌شده شما.</p>';const rows=data.activities.filter(a=>a.type==='game_result');if(!rows.length)c.insertAdjacentHTML('beforeend','<p class="hub-empty">پس از پایان بازی، خلاصه آن اینجا ثبت می‌شود.</p>');rows.forEach(a=>{let p={};try{p=JSON.parse(a.payload||'{}')}catch(e){}c.insertAdjacentHTML('beforeend','<div class="hub-row"><span class="hub-rank">♛</span><div class="hub-row-main"><strong>'+esc(a.title)+'</strong><small>'+esc(p.winnerLabel||'نتیجه ثبت‌شده')+' · '+new Date(a.createdAt).toLocaleString('fa-IR')+'</small></div><span class="hub-badge">'+(p.won?'پیروزی':'پایان')+'</span></div>')})}
 function watch(c){
  c.innerHTML='<h3>👁 تماشای زنده بازی‌ها</h3><p class="hub-muted">فهرست اتاق‌های در حال بازی و وضعیت عمومی بازیکنان؛ اطلاعات نقش‌ها و رأی‌های مخفی نمایش داده نمی‌شود.</p><button class="hub-action primary" id="watchRefresh">به‌روزرسانی</button><div id="liveGamesList" class="hub-live-list">در حال جست‌وجوی بازی‌های فعال...</div><div id="spectatorPanel"></div>';
