@@ -459,6 +459,7 @@ async function checkWinner() {
           roomcode: room.roomcode,
           status: room.status,
           currentphase: room.currentphase,
+          currentSpeakerId: room.currentSpeakerId || '',
           isPaused: room.isPaused,
           phaseDuration: room.phaseDuration,
           phaseStartedAt: room.phaseStartedAt,
@@ -506,7 +507,10 @@ async function checkWinner() {
       }
 
       const readyPlayers = players.filter(player =>
-        player.isReady === true || player.isReady === 1 || player.isReady === 'true'
+        player.isReady === true ||
+        player.isReady === 1 ||
+        player.isReady === '1' ||
+        String(player.isReady).toLowerCase() === 'true'
       );
       if (readyPlayers.length < 4) {
         return res.json({
