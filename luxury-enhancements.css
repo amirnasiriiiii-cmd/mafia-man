@@ -1515,3 +1515,81 @@ body:has(#welcome:not(.hidden)) #welcome .guest-avatar-wrap{
  body:has(#welcome:not(.hidden)){background-position:center center !important;background-attachment:scroll !important}
  body:has(#welcome:not(.hidden)) #welcome{padding:22px 14px 28px !important}
 }
+
+
+/* MAFIA MAN — unify the complete app with the existing cinematic mafia backdrop */
+body{
+  min-height:100vh!important;
+  background:#050505 url('assets/mafia-login-bg.webp') center center/cover fixed no-repeat!important;
+  background-color:#050505!important;
+  background-attachment:fixed!important;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(3,3,4,.36),rgba(3,3,4,.72) 72%,rgba(3,3,4,.88));
+}
+#app, #app main, #mainMenu, #lobbyChooser, #lobbyWorkspace, #gameEntry,
+#profileContent, #store, #storePanel, #adminPanel{
+  background:transparent!important;
+}
+#app>header.panel,
+#mainMenu .menu-profile,
+#mainMenu .menu-hero,
+#mainMenu .menu-seal,
+#mainMenu .menu-promo,
+#mainMenu .menu-tile,
+#lobbyChooser, #lobbyWorkspace,
+#gameEntry, #profileContent, #storeItems, #storeInventory{
+  border-color:rgba(211,174,103,.42)!important;
+  background:linear-gradient(145deg,rgba(24,20,15,.78),rgba(5,6,8,.88))!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.38),inset 0 1px rgba(255,231,183,.055)!important;
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
+}
+#mainMenu .menu-hero{
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(221,184,112,.55)!important;
+}
+#mainMenu .menu-hero:after{
+  content:"♛";
+  position:absolute;
+  right:5%;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:clamp(100px,24vw,210px);
+  line-height:1;
+  color:rgba(220,181,105,.07);
+  pointer-events:none;
+}
+#mainMenu .menu-title{
+  color:#f0d394!important;
+  text-shadow:0 3px 20px #000,0 0 22px rgba(219,174,91,.28)!important;
+}
+#mainMenu .menu-subtitle,
+#mainMenu .menu-seal strong{
+  color:#c9a96c!important;
+  letter-spacing:2px;
+}
+#mainMenu .menu-tile{
+  min-height:86px!important;
+  color:#f2e5ca!important;
+  border-radius:16px!important;
+}
+#mainMenu .menu-tile span{
+  color:#e2bd76!important;
+  text-shadow:0 0 16px rgba(220,177,97,.3);
+}
+#app .panel, #app .modal, #app .menu-modal{
+  color:#f1e5ce;
+}
+#app .small{color:#c5b28e}
+@media(max-width:600px){
+  body{background-attachment:scroll!important}
+  #mainMenu .menu-hero{min-height:230px}
+  #mainMenu .menu-tile{min-height:76px!important}
+}
