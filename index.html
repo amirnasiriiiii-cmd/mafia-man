@@ -3594,6 +3594,8 @@ async function selectLobbyMode(mode){
   $('lobbyChooser').classList.add('hidden');
   $('lobbyWorkspace').classList.remove('hidden');
   const training=mode==='training';
+  const builderButton=$('openRoomBuilder');
+  if(builderButton)builderButton.disabled=false;
   $('trainingLobbyPanel').classList.toggle('hidden',!training);
   $('professionalLobbyPanel').classList.toggle('hidden',mode!=='professional');
   document.querySelectorAll('#lobbyWorkspace > .luxury-panel').forEach(panel=>{
