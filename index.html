@@ -2677,13 +2677,13 @@ body.menu-subpage-open{overflow:hidden!important}
       <label for="welcomeName">نام بازیکن *</label>
       <input id="welcomeName" type="text" maxlength="50" autocomplete="nickname" placeholder="نام نمایشی خود را وارد کن" required>
       <label for="playerAge">سن *</label>
-      <input id="playerAge" type="number" min="1" max="120" inputmode="numeric" placeholder="سن خود را وارد کن" required>
+      <input id="playerAge" type="number" min="13" max="100" inputmode="numeric" placeholder="سن خود را وارد کن" required>
       <label for="playerGender">جنسیت *</label>
       <select id="playerGender" required>
         <option value="">انتخاب جنسیت</option>
         <option value="male">مرد</option>
         <option value="female">زن</option>
-        <option value="other">سایر</option>
+        <option value="prefer_not_to_say">ترجیح می‌دهم نگویم</option>
       </select>
     </div>
 
@@ -3900,8 +3900,8 @@ async function saveRequiredProfile(options = {}) {
   const gender = genderInput?.value || oldPrefs?.playerGender ||
     localStorage.getItem('mafiaManGuestGender') || '';
   const age = ageText ? Number(ageText) : null;
-  const validAge = Number.isInteger(age) && age >= 1 && age <= 120;
-  const validGender = ['male', 'female', 'other'].includes(gender);
+  const validAge = Number.isInteger(age) && age >= 13 && age <= 100;
+  const validGender = ['male', 'female', 'prefer_not_to_say'].includes(gender);
 
   if (!name || name.length < 2) throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
   if (requireDemographics && !validAge) throw new Error('سن معتبر را وارد کن.');
@@ -4487,8 +4487,8 @@ async function emailRegister() {
     const gender=$('playerGender').value;
     if(!name||name.length<2)throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
     const age=Number(ageText);
-    if(!ageText||!Number.isInteger(age)||age<1||age>120)throw new Error('سن معتبر بین ۱ تا ۱۲۰ سال وارد کن.');
-    if(!['male','female','other'].includes(gender))throw new Error('لطفاً جنسیت را انتخاب کن.');
+    if(!ageText||!Number.isInteger(age)||age<13||age>100)throw new Error('سن معتبر بین ۱۳ تا ۱۰۰ سال وارد کن.');
+    if(!['male','female','prefer_not_to_say'].includes(gender))throw new Error('لطفاً جنسیت را انتخاب کن.');
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('یک ایمیل معتبر وارد کن.');
     if(!password||password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
     authSay('در حال ساخت حساب امن...');
