@@ -5105,7 +5105,21 @@ async function createRoom() {
           data: { roomcode, userId, PlayerName: userName || getName(), content: JSON.stringify(storedRoomSettings),
             phase: 'lobby', messageType: 'room_settings', targetUserId: '', isRead: false }
         });
-      } catch (settingsError) { console.warn('Room settings metadata could not be saved:', settingsError); }
+      } catch (settingsError) {
+        console.warn('Room settings metadata could not be saved:', settingsError);
+        if (roomSettings.privacy === 'private') {
+          try {
+            await db.deleteRow({
+              databaseId: CFG.database,
+              tableId: CFG.rooms,
+              rowId: roomId
+            });
+          } catch (cleanupError) {
+            console.error('Private room cleanup failed:', cleanupError);
+          }
+          throw new Error('تنظیمات امن اتاق خصوصی ذخیره نشد؛ برای جلوگیری از ورود بدون رمز، ساخت اتاق لغو شد.');
+        }
+      }
     }
     const joined = await enterRoom(roomcode);
 
