@@ -4065,10 +4065,12 @@ $('scenarioInfo').textContent =
 
 function openGameEntry(){
   $('mainMenu').classList.add('hidden');
-  $('entry').classList.remove('hidden');
   $('game').classList.add('hidden');
+  $('entry').classList.remove('hidden');
   $('lobbyChooser').classList.remove('hidden');
   $('lobbyWorkspace').classList.add('hidden');
+  document.body.classList.add('mafia-entry-open');
+  window.scrollTo({top:0,behavior:'instant'});
 }
 
 function updateRoomPrivacyFields(){const p=$('roomPrivacy')?.value||'public';$('roomPasswordWrap')?.classList.toggle('hidden',p!=='private')}
@@ -4093,6 +4095,7 @@ function toggleRoomCreationSettings(open){
 }
 
 async function selectLobbyMode(mode){
+  window.scrollTo({top:0,behavior:'instant'});
   window.mafiaLobbyMode=mode;
   $('lobbyChooser').classList.add('hidden');
   $('lobbyWorkspace').classList.remove('hidden');
@@ -4178,6 +4181,8 @@ function backToMainMenu(){
  $('game').classList.add('hidden');
  $('entry').classList.add('hidden');
  $('mainMenu').classList.remove('hidden');
+ document.body.classList.remove('mafia-entry-open');
+ window.scrollTo({top:0,behavior:'instant'});
 }
 
 function showMenuSection(title,message){
@@ -8904,4 +8909,25 @@ body:has(#mainMenu:not(.hidden)){
   #mainMenu .menu-profile.menu-avatar-profile{max-width:55vw!important;gap:5px!important}
   #mainMenu .menu-avatar-profile #menuPlayerName{max-width:calc(55vw - 54px)!important;font-size:10px!important}
 }
+</style>
+
+
+<style id="mafia-entry-fullscreen-fix-v1">
+/* شروع بازی و انتخاب لابی باید یک صفحه مستقل تمام‌صفحه باشند */
+body.mafia-entry-open{overflow:hidden!important}
+#entry.mafia-lobby{
+  position:fixed!important;inset:0!important;z-index:100000!important;
+  width:100%!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+  margin:0!important;padding: max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom))!important;
+  border:0!important;border-radius:0!important;overflow-y:auto!important;overscroll-behavior:contain;
+  box-sizing:border-box!important;background:
+    radial-gradient(ellipse at 50% -8%,#8a642b36,transparent 42%),
+    linear-gradient(155deg,#11100e 0%,#080807 58%,#15100a 100%)!important;
+  -webkit-overflow-scrolling:touch;
+}
+#entry.mafia-lobby .menu-back{position:sticky!important;top:4px!important;z-index:5}
+#entry #lobbyChooser,#entry #lobbyWorkspace{width:100%;max-width:1120px;margin-left:auto;margin-right:auto}
+#entry #lobbyWorkspace{min-height:calc(100dvh - 30px)}
+#entry #lobbyWorkspace .workspace-top{position:sticky;top:0;z-index:4}
+#entry.hidden{display:none!important}
 </style>
