@@ -3810,7 +3810,7 @@ async function guestLogin() {
     // ورود به برنامه حتی اگر دریافت فهرست اتاق‌ها با خطا مواجه شود
     showMainGameScreen();
 
-    $('userLabel').textContent = 'بازیکن: ' + userName;
+    if ($('userLabel')) $('userLabel').textContent = 'بازیکن: ' + userName;
     if ($('menuPlayerName')) $('menuPlayerName').textContent = userName;
 
     $('mainMenu').classList.remove('hidden');
@@ -4589,7 +4589,7 @@ async function enterApp(){
  userName=$('welcomeName')?.value.trim()||prefs.playerName||u.name||'بازیکن';
  $('welcomeName').value=userName;
  showMainGameScreen();
- $('userLabel').textContent='بازیکن: '+userName;
+ if ($('userLabel')) $('userLabel').textContent='بازیکن: '+userName;
  if ($('menuPlayerName')) $('menuPlayerName').textContent=userName;
  $('mainMenu').classList.remove('hidden');
  $('entry').classList.add('hidden');
