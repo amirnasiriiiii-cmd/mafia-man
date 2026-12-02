@@ -191,3 +191,125 @@ button.secondary,.secondary,.royal-leave-button,.royal-audio-enable{
  #mainMenu .menu-tile,#entry .lobby-choice,#game .royal-player-card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
  #mainMenu .menu-tile:hover,#entry .lobby-choice:hover{transform:translateY(-3px);border-color:#e5c27b!important;box-shadow:0 20px 45px #000b,0 0 22px #d3a34a1c!important}
 }
+
+
+/* ===== FINAL OVERRIDE: MAFIA MAN GRAND ENTRANCE =====
+   Strong, visible cinematic artwork on the actual post-login start screen.
+   Existing asset is reused; all original buttons and game handlers stay intact. */
+#mainMenu{
+  position:relative!important;
+  isolation:isolate!important;
+  overflow:hidden!important;
+  min-height:calc(100svh - 34px)!important;
+  border:1px solid rgba(239,199,119,.78)!important;
+  background:
+    linear-gradient(180deg,rgba(3,3,3,.24) 0%,rgba(4,4,4,.40) 30%,rgba(5,5,5,.88) 72%,#050505 100%),
+    linear-gradient(90deg,rgba(0,0,0,.28),transparent 48%,rgba(0,0,0,.30)),
+    url("assets/mafia-login-bg.webp") center 24%/cover no-repeat,
+    #050505!important;
+  box-shadow:0 30px 100px #000e,0 0 55px rgba(207,158,76,.14),inset 0 0 80px #0008!important;
+}
+#mainMenu:before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 22%,rgba(232,190,111,.17),transparent 42%),
+    linear-gradient(180deg,transparent 0 38%,rgba(0,0,0,.28) 60%,#050505 100%);
+}
+#mainMenu:after{
+  content:"";position:absolute;inset:12px;z-index:0;pointer-events:none;
+  border:1px solid rgba(228,187,108,.18);border-radius:19px;
+  box-shadow:inset 0 0 34px rgba(215,173,98,.045);
+}
+#mainMenu>*{position:relative;z-index:1}
+#mainMenu .menu-top{
+  background:rgba(5,5,5,.50)!important;
+  border:1px solid rgba(230,190,113,.48)!important;
+  border-radius:18px!important;
+  backdrop-filter:blur(13px) saturate(145%)!important;
+  -webkit-backdrop-filter:blur(13px) saturate(145%)!important;
+  box-shadow:0 12px 35px #0009,inset 0 1px #fff2!important;
+}
+#mainMenu .menu-hero{
+  min-height:clamp(360px,58vh,590px)!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;
+  margin:14px 0!important;padding:clamp(28px,7vh,70px) 14px 34px!important;
+  border:1px solid rgba(235,194,116,.43)!important;
+  border-radius:24px!important;
+  background:
+    linear-gradient(180deg,rgba(5,5,5,.13),rgba(5,5,5,.40) 52%,rgba(4,4,4,.86)),
+    url("assets/mafia-login-bg.webp") center 35%/cover no-repeat!important;
+  box-shadow:0 24px 70px #000b,inset 0 0 65px #0008!important;
+  overflow:hidden!important;
+}
+#mainMenu .menu-hero:before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 38%,rgba(235,193,113,.22),transparent 54%);
+}
+#mainMenu .menu-hero>*{position:relative;z-index:1}
+#mainMenu .menu-crown{
+  margin-bottom:5px!important;font-size:clamp(68px,15vw,108px)!important;
+  color:#f8dfaa!important;
+  text-shadow:0 0 18px #e3b75f99,0 0 55px #d6a34b77,0 5px 18px #000!important;
+}
+#mainMenu .menu-title{
+  font-size:clamp(43px,11vw,82px)!important;
+  letter-spacing:clamp(3px,1.1vw,9px)!important;
+  background:linear-gradient(180deg,#fff4d4 0%,#f2d38f 45%,#b27a32 100%)!important;
+  -webkit-background-clip:text!important;background-clip:text!important;
+  color:transparent!important;
+  filter:drop-shadow(0 5px 14px #000)!important;
+}
+#mainMenu .menu-subtitle{
+  margin:6px 0 28px!important;color:#f0dfbd!important;
+  font-size:clamp(11px,2.8vw,15px)!important;letter-spacing:3px!important;
+  text-shadow:0 3px 12px #000!important;
+}
+#mainMenu .menu-start{
+  width:min(290px,90%)!important;min-height:62px!important;
+  border-radius:16px!important;font-size:19px!important;
+  box-shadow:0 12px 34px #000b,0 0 28px #d5a64c55,inset 0 1px #fff9!important;
+}
+#mainMenu .menu-side{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:12px!important;margin:14px 0!important;
+}
+#mainMenu .menu-seal,#mainMenu .menu-promo{
+  min-width:0!important;padding:18px 10px!important;text-align:center!important;
+  border:1px solid rgba(226,185,104,.46)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(23,17,9,.78),rgba(4,4,4,.78))!important;
+  backdrop-filter:blur(13px)!important;-webkit-backdrop-filter:blur(13px)!important;
+  box-shadow:0 15px 38px #0009,inset 0 1px #fff2!important;
+  color:#f0dfbd!important;
+}
+#mainMenu .menu-columns{margin-top:16px!important;gap:11px!important}
+#mainMenu .menu-tile{
+  min-height:96px!important;padding:14px 8px!important;
+  border:1px solid rgba(224,184,105,.48)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,rgba(30,22,12,.88),rgba(5,5,5,.88))!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+  box-shadow:0 13px 32px #0009,inset 0 1px #fff2!important;
+}
+#mainMenu .menu-tile>span{
+  display:block!important;font-size:28px!important;margin-bottom:6px!important;
+  color:#f5d99b!important;text-shadow:0 0 20px #d4a34d88!important;
+}
+#mainMenu .menu-tile:active{transform:scale(.975)!important}
+#welcome.welcome{
+  background:
+    linear-gradient(145deg,rgba(7,6,5,.58),rgba(5,5,5,.72)),
+    url("assets/mafia-login-bg.webp") center/cover no-repeat!important;
+  box-shadow:0 28px 95px #000e,0 0 48px #bd8d392c,inset 0 1px #fff3!important;
+}
+@media(max-width:600px){
+  #mainMenu{min-height:calc(100svh - 16px)!important;padding:10px!important}
+  #mainMenu .menu-hero{
+    min-height:clamp(340px,55svh,490px)!important;
+    background-position:center 30%!important;
+  }
+  #mainMenu .menu-side{grid-template-columns:1fr 1fr!important}
+  #mainMenu .menu-tile{min-height:88px!important}
+}
+@media(max-width:360px){
+  #mainMenu .menu-side{grid-template-columns:1fr!important}
+}
