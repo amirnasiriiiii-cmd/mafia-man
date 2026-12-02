@@ -1758,6 +1758,7 @@ async function listLiveGames(){
   const rooms=await listRows(CONFIG.roomsTable);
   const live=[];
   for(const room of rooms){
+    if(room.isPrivate===true||room.isPublic===false||String(room.visibility||'').toLowerCase()==='private') continue;
     const phase=String(room.currentphase||'lobby').toLowerCase();
     const status=String(room.status||'').toLowerCase();
     if(['finished','closed','cancelled','deleted'].includes(status)||['finished','ended','closed'].includes(phase)) continue;
@@ -1772,6 +1773,7 @@ async function getSpectatorSnapshot(userId,b){
   if(!roomcode) throw Error('کد اتاق وارد نشده است.');
   const room=await getRoom(roomcode);
   if(!room) throw Error('اتاق پیدا نشد.');
+  if(room.isPrivate===true||room.isPublic===false||String(room.visibility||'').toLowerCase()==='private') throw Error('این اتاق برای تماشای عمومی در دسترس نیست.');
   const phase=String(room.currentphase||'lobby').toLowerCase(),status=String(room.status||'').toLowerCase();
   if(['finished','closed','cancelled','deleted'].includes(status)||['finished','ended','closed'].includes(phase)) throw Error('این بازی پایان یافته است.');
   const players=await getPlayers(roomcode);
