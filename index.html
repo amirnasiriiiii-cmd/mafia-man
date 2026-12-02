@@ -2367,6 +2367,15 @@ body:has(#welcome:not(.hidden))::before{
       <span class="choice-features">بازی رقابتی · امتیاز · رتبه‌بندی</span>
       <span class="choice-enter">ورود به لابی <b>←</b></span>
     </button>
+
+    <button class="lobby-choice training-choice" onclick="selectLobbyMode('training')">
+      <div class="choice-icon">✦</div>
+      <span class="choice-kicker">MAFIA ACADEMY</span>
+      <strong>لابی آموزشی</strong>
+      <span class="choice-desc">یادگیری نقش‌ها، قوانین و فنون بازی قدم‌به‌قدم</span>
+      <span class="choice-features">آموزش مبتدی · راهنمای نقش‌ها · تمرین رأی‌گیری</span>
+      <span class="choice-enter">ورود به آکادمی <b>←</b></span>
+    </button>
   </div>
 
   <div id="lobbyWorkspace" class="hidden">
@@ -2376,6 +2385,36 @@ body:has(#welcome:not(.hidden))::before{
         <div id="lobbyModeLabel" class="workspace-title">لابی دوستانه</div>
         <div id="lobbyModeSubtitle" class="small">محیط اختصاصی بازی</div>
       </div>
+    </div>
+
+    <div id="trainingLobbyPanel" class="panel luxury-panel training-lobby-panel hidden">
+      <div class="academy-hero">
+        <div class="academy-emblem">♛</div>
+        <div class="section-eyebrow">MAFIA MAN ACADEMY</div>
+        <h3>آکادمی آموزش مافیا</h3>
+        <p>از قوانین پایه تا تصمیم‌های حرفه‌ای؛ قدم‌به‌قدم آماده بازی شو.</p>
+        <div class="academy-levels"><span>سطح ۱ · مبتدی</span><span>آموزش کوتاه و کاربردی</span></div>
+      </div>
+      <div class="academy-lessons">
+        <article class="academy-lesson">
+          <span class="lesson-number">01</span><div><b>شروع بازی و قوانین</b><p>هدف شهروندان، مافیا و روند شب و روز را بشناس.</p></div>
+          <button class="secondary" onclick="toggleTrainingLesson('basics')">مشاهده درس</button>
+        </article>
+        <article class="academy-lesson">
+          <span class="lesson-number">02</span><div><b>آشنایی با نقش‌ها</b><p>وظایف گادفادر، مافیا، دکتر، کارآگاه و نقش‌های مستقل.</p></div>
+          <button class="secondary" onclick="toggleTrainingLesson('roles')">مشاهده درس</button>
+        </article>
+        <article class="academy-lesson">
+          <span class="lesson-number">03</span><div><b>صحبت و دفاع حرفه‌ای</b><p>چطور تحلیل بدهی، از خودت دفاع کنی و تناقض‌ها را پیدا کنی.</p></div>
+          <button class="secondary" onclick="toggleTrainingLesson('speech')">مشاهده درس</button>
+        </article>
+        <article class="academy-lesson">
+          <span class="lesson-number">04</span><div><b>رأی‌گیری و خروج</b><p>روند رأی اولیه، زمان دفاع و رأی نهایی را یاد بگیر.</p></div>
+          <button class="secondary" onclick="toggleTrainingLesson('voting')">مشاهده درس</button>
+        </article>
+      </div>
+      <div id="trainingLessonContent" class="academy-lesson-content" aria-live="polite">برای شروع، یکی از درس‌های آکادمی را انتخاب کن.</div>
+      <button class="wide gold-action" onclick="backToLobbyChooser()">بازگشت به انتخاب لابی</button>
     </div>
 
     <div class="panel luxury-panel">
@@ -3224,15 +3263,35 @@ function selectLobbyMode(mode){
   window.mafiaLobbyMode=mode;
   $('lobbyChooser').classList.add('hidden');
   $('lobbyWorkspace').classList.remove('hidden');
+  const training=mode==='training';
+  document.querySelectorAll('#lobbyWorkspace > .luxury-panel').forEach(panel=>{
+    if(panel.id!=='trainingLobbyPanel') panel.classList.toggle('hidden',training);
+  });
+  $('trainingLobbyPanel').classList.toggle('hidden',!training);
 
   if(mode==='professional'){
     $('lobbyModeLabel').textContent='لابی حرفه‌ای';
-    $('lobbyModeSubtitle').textContent='ARENA • رقابت حرفه‌ای';
+    $('lobbyModeSubtitle').textContent='ELITE ARENA • رقابت حرفه‌ای';
+  }else if(training){
+    $('lobbyModeLabel').textContent='لابی آموزشی';
+    $('lobbyModeSubtitle').textContent='MAFIA ACADEMY • مسیر یادگیری';
   }else{
     $('lobbyModeLabel').textContent='لابی دوستانه';
     $('lobbyModeSubtitle').textContent='PRIVATE CLUB • بازی دوستانه';
   }
-  loadPublicRooms();
+  if(!training) loadPublicRooms();
+}
+
+function toggleTrainingLesson(lesson){
+  const lessons={
+    basics:{title:'شروع بازی و قوانین',body:'بازی با تقسیم مخفی نقش‌ها آغاز می‌شود. در شب، نقش‌های دارای توانایی اقدام می‌کنند؛ در روز، همه بازیکنان گفت‌وگو و تحلیل می‌کنند. هدف شهروندان شناسایی مافیاست و هدف مافیا حذف مهره‌های شهروندی و رسیدن به برتری عددی است.'},
+    roles:{title:'آشنایی با نقش‌ها',body:'گادفادر رهبر گروه مافیاست. مافیا شبانه هماهنگ عمل می‌کند. دکتر می‌تواند از یک بازیکن محافظت کند و کارآگاه با بررسی هدف، سرنخ می‌گیرد. نقش‌های مستقل هدف و شرط پیروزی مخصوص خودشان را دارند؛ جزئیات هر سناریو ممکن است متفاوت باشد.'},
+    speech:{title:'صحبت و دفاع حرفه‌ای',body:'به‌جای اتهام بدون دلیل، رفتارها و تناقض‌ها را با مثال توضیح بده. زمان صحبت را مدیریت کن، به سؤال‌ها مستقیم جواب بده و هنگام دفاع، مسیر تصمیم‌ها و رأی‌هایت را روشن کن. به یک نشانه اکتفا نکن؛ چند سرنخ را کنار هم بگذار.'},
+    voting:{title:'رأی‌گیری و خروج',body:'در رأی‌گیری اولیه، بازیکنان به هدف موردنظر رأی می‌دهند. فردی که بیشترین رأی را بگیرد فرصت دفاع یک‌دقیقه‌ای دارد. سپس رأی نهایی خروج برگزار می‌شود و نتیجه بر اساس حدنصاب تعیین‌شده در قوانین همان بازی محاسبه می‌شود.'}
+  };
+  const item=lessons[lesson];
+  if(!item)return;
+  $('trainingLessonContent').innerHTML='<strong>'+item.title+'</strong><p>'+item.body+'</p>';
 }
 
 function backToLobbyChooser(){
