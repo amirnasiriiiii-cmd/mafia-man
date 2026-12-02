@@ -3594,13 +3594,29 @@ function chooseProfileAvatar() {
 }
 // ذخیره و بازیابی آواتار از حساب کاربر
 async function loadSavedAvatar(fallbackRef = '') {
+  let prefs = {};
   try {
-    const prefs = await account.getPrefs();
-    savedAvatarRef = String(prefs?.avatarFileId || fallbackRef || '');
+    const result = await account.getPrefs();
+    prefs = result?.prefs && typeof result.prefs === 'object'
+      ? result.prefs
+      : (result || {});
   } catch (error) {
     console.warn('Load saved avatar:', error);
-    savedAvatarRef = String(fallbackRef || '');
   }
+
+  // پروفایل‌های قدیمی/مهمان avatarFileId نداشتند و از playerAvatarRef استفاده می‌کردند.
+  const storedRef = prefs.avatarFileId || prefs.playerAvatarRef ||
+    localStorage.getItem('mafiaManGuestAvatar') || fallbackRef || '';
+  savedAvatarRef = String(storedRef);
+
+  const storedName = prefs.playerName ||
+    localStorage.getItem('mafiaManGuestName') || userName || '';
+  if (storedName) {
+    userName = String(storedName);
+    if ($('menuPlayerName')) $('menuPlayerName').textContent = userName;
+    if ($('userLabel')) $('userLabel').textContent = 'بازیکن: ' + userName;
+  }
+
   renderPlayerAvatar($('menuAvatar'), savedAvatarRef, '♟');
 }
 
