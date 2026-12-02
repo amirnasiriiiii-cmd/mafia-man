@@ -1144,10 +1144,8 @@ async function adminDashboard(userId) {
 
   const moderators = await getOfficialModerators();
   const isOwner = userId === ownerId;
-  const isModerator = moderators.some(item => item.userId === userId);
-
-  if (!isOwner && !isModerator) {
-    throw new Error('شما اجازه ورود به پنل مدیریت را ندارید.');
+  if (!isOwner) {
+    throw new Error('فقط مدیر اصلی اجازه ورود به پنل مدیریت را دارد.');
   }
 
   const [rooms, players] = await Promise.all([
