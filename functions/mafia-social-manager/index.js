@@ -1848,8 +1848,7 @@ async function recordHubEvent(userId,b){
     createdAt:new Date().toISOString()
   });
   if(type==='game_result'){
-    const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);
-    if(memberships.length){const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];if(family)await updateRow(FAMILY_TABLES.families,family.$id,{score:Number(family.score||0)+(b.payload&&b.payload.won?100:20)});}
+    try{await ensureFamilyStorage();const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);if(memberships.length){const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];if(family)await updateRow(FAMILY_TABLES.families,family.$id,{score:Number(family.score||0)+(b.payload&&b.payload.won?100:20)});}}catch(familyError){console.warn('Family score update skipped:',familyError.message)}
     const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
     const profile=profiles[0];
     if(profile){
@@ -1885,7 +1884,7 @@ async function getProgressHub(userId){
   const todayGames=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='game_result').length;
   const todaySpeech=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='speech').length;
   return {
-    success:true,leaderboard:ranked,families:(await listRows(FAMILY_TABLES.families)).sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,20).map((f,i)=>({rank:i+1,name:f.name,tag:f.tag,score:Number(f.score||0),memberCount:Number(f.memberCount||0)})),activities:activities.slice(-40).reverse(),
+    success:true,leaderboard:ranked,families:await (async()=>{try{await ensureFamilyStorage();return (await listRows(FAMILY_TABLES.families)).sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,20).map((f,i)=>({rank:i+1,name:f.name,tag:f.tag,score:Number(f.score||0),memberCount:Number(f.memberCount||0)}))}catch(e){console.warn('Family honors unavailable:',e.message);return []}})(),activities:activities.slice(-40).reverse(),
     tournaments:tournaments.filter(t=>t.status!=='cancelled').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),
     myTournamentIds:members.map(m=>m.tournamentId),
     claimedMissionIds:(await listRows(HUB_TABLES.missionClaims,[equalQuery('userId',userId),equalQuery('dateKey',today)])).map(x=>x.missionId),
