@@ -1824,3 +1824,10 @@ body:has(#welcome:not(.hidden)) #welcome #authMessage{
     border-radius:20px!important;
   }
 }
+
+
+/* FROSTED GLASS LOGIN PANEL */
+body:has(#welcome:not(.hidden)) #welcome.welcome{position:relative!important;background:linear-gradient(145deg,rgba(18,17,16,.42),rgba(8,8,10,.27))!important;border:1px solid rgba(239,207,145,.48)!important;box-shadow:0 24px 80px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,246,220,.22)!important;-webkit-backdrop-filter:blur(22px) saturate(145%)!important;backdrop-filter:blur(22px) saturate(145%)!important}
+body:has(#welcome:not(.hidden)) #welcome input,body:has(#welcome:not(.hidden)) #welcome select,body:has(#welcome:not(.hidden)) #welcome .tabs button{background:rgba(4,5,7,.34)!important;border-color:rgba(235,202,137,.38)!important;-webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important}
+body:has(#welcome:not(.hidden)) #welcome .auth-profile-fields,body:has(#welcome:not(.hidden)) #welcome .guest-avatar-wrap{background:rgba(255,255,255,.025)!important}
+@media(max-width:600px){body:has(#welcome:not(.hidden)) #welcome.welcome{background:linear-gradient(145deg,rgba(18,17,16,.48),rgba(8,8,10,.32))!important;-webkit-backdrop-filter:blur(18px) saturate(140%)!important;backdrop-filter:blur(18px) saturate(140%)!important}}
