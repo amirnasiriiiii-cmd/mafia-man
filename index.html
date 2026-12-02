@@ -8283,5 +8283,174 @@ window.spinLuckyWheel=function(){
   #mainMenu .menu-tile,#mainMenu .menu-start{transition:none!important}
 }
 </style>
+
+<style id="mafia-main-menu-total-rebuild-v3">
+/* TOTAL VISUAL REBUILD — layout, scale, hierarchy and atmosphere */
+html:has(#mainMenu:not(.hidden)),body:has(#mainMenu:not(.hidden)){
+ background:#050609!important;
+}
+body:has(#mainMenu:not(.hidden)){
+ background:
+ radial-gradient(ellipse at 50% 5%,#342718 0,transparent 38%),
+ linear-gradient(180deg,#080a0f,#030405 75%)!important;
+}
+#mainMenu{
+ --mm-gold:#e8c47d;--mm-muted:#9b8b70;
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column!important;
+ width:100%!important;max-width:1100px!important;min-height:calc(100svh - 18px)!important;
+ margin:9px auto!important;padding:clamp(12px,3vw,30px)!important;
+ border:0!important;border-radius:0!important;
+ background:
+  radial-gradient(ellipse at 50% 28%,#49351d55,transparent 43%),
+  linear-gradient(180deg,#11151d 0%,#080a0e 55%,#050607 100%)!important;
+ box-shadow:none!important;
+}
+#mainMenu:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+ opacity:.58;
+ background:
+  linear-gradient(90deg,transparent 0 8%,#d8b36b0a 8.1%,transparent 8.2% 91.8%,#d8b36b0a 91.9%,transparent 92%),
+  repeating-linear-gradient(0deg,transparent 0 68px,#d8b36b08 69px,#d8b36b08 70px),
+  radial-gradient(ellipse at 50% 35%,transparent 0 20%,#0008 82%);
+}
+#mainMenu:after{
+ content:"";position:absolute;top:0;left:7%;right:7%;height:2px;z-index:5;
+ background:linear-gradient(90deg,transparent,#82602d,#f4dca7,#82602d,transparent);
+ box-shadow:0 0 22px #d9ad5a66;pointer-events:none;
+}
+#mainMenu .menu-top{
+ order:0!important;display:flex!important;justify-content:space-between!important;
+ align-items:center!important;gap:14px!important;padding:8px 0 17px!important;
+ border:0!important;border-bottom:1px solid #c4a46b44!important;
+}
+#mainMenu .menu-profile{
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;padding:0!important;gap:11px!important;
+}
+#mainMenu .menu-avatar{
+ width:48px!important;height:48px!important;flex-basis:48px!important;
+ border:1px solid #e5c27d!important;border-radius:15px!important;
+ background:linear-gradient(145deg,#d8b36b,#4a3216)!important;
+ color:#130e07!important;font-size:25px!important;
+ box-shadow:0 0 24px #d4a65033!important;
+}
+#mainMenu .menu-profile strong{color:#fff0cf!important;font-size:14px!important}
+#mainMenu .menu-profile .small{color:#a8a08f!important}
+#mainMenu .menu-icons{gap:10px!important}
+#mainMenu .menu-icons .mafia-shortcut{
+ width:43px!important;height:43px!important;min-width:43px!important;flex-basis:43px!important;
+ border:1px solid #6d5a3b!important;border-radius:13px!important;
+ background:#12151b!important;color:#e6c681!important;box-shadow:none!important;
+}
+#mainMenu .menu-hero{
+ order:1!important;position:relative!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ min-height:clamp(310px,48vh,490px)!important;margin:20px 0 16px!important;
+ padding:34px 15px!important;border:1px solid #c4a46b66!important;border-radius:4px!important;
+ background:
+  linear-gradient(180deg,#06080a35 0%,#07090bd9 75%,#07090b 100%),
+  linear-gradient(90deg,#08090b88,#08090b11 50%,#08090b88),
+  url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1800&q=85') center 48%/cover!important;
+ box-shadow:inset 0 0 90px #000b,0 18px 55px #0009!important;
+}
+#mainMenu .menu-hero:before{
+ content:"THE CITY NEVER SLEEPS";position:absolute;top:22px;left:0;right:0;
+ color:#f1d6a0a8;font:10px Georgia,serif;letter-spacing:5px;text-align:center;
+}
+#mainMenu .menu-hero:after{
+ content:"";position:absolute;left:12%;right:12%;bottom:17px;height:1px;
+ background:linear-gradient(90deg,transparent,#c49b57,transparent);
+}
+#mainMenu .menu-crown{
+ display:grid!important;place-items:center!important;width:86px!important;height:86px!important;
+ margin:0 auto 14px!important;border:1px solid #e3c17e!important;border-radius:50%!important;
+ background:#090b0dbb!important;color:#f4d99e!important;font-size:48px!important;
+ box-shadow:0 0 0 8px #d5a94b13,0 0 45px #d5a94b55!important;
+}
+#mainMenu .menu-title{
+ font:900 clamp(43px,10vw,88px)/1 Georgia,serif!important;letter-spacing:clamp(3px,1vw,10px)!important;
+ color:#f2dfb8!important;background:none!important;-webkit-text-fill-color:#f2dfb8!important;
+ text-shadow:0 5px 25px #000,0 0 32px #d6ad5b44!important;filter:none!important;
+}
+#mainMenu .menu-subtitle{
+ margin:14px 0 24px!important;color:#d5b779!important;
+ font:10px Georgia,serif!important;letter-spacing:5px!important;
+}
+#mainMenu .menu-subtitle:before,#mainMenu .menu-subtitle:after{display:none!important}
+#mainMenu .menu-start{
+ width:min(88%,370px)!important;min-height:62px!important;margin:0!important;
+ border:1px solid #f5dfad!important;border-radius:3px!important;
+ background:linear-gradient(100deg,#a57936,#f1d99f 48%,#a57936)!important;
+ color:#171006!important;font-size:19px!important;letter-spacing:1px!important;
+ box-shadow:0 8px 30px #d0a34a35!important;
+}
+#mainMenu .menu-side{
+ order:2!important;display:grid!important;grid-template-columns:1fr 1fr!important;
+ gap:12px!important;margin:0 0 23px!important;
+}
+#mainMenu .menu-seal,#mainMenu .menu-promo{
+ min-height:105px!important;display:flex!important;flex-direction:column!important;
+ justify-content:center!important;align-items:center!important;text-align:center!important;
+ padding:14px!important;border:1px solid #8b7047!important;border-radius:3px!important;
+ background:linear-gradient(145deg,#1a1c20,#0a0c10)!important;box-shadow:none!important;
+ color:#cdb27c!important;
+}
+#mainMenu .menu-seal{font-size:22px!important}
+#mainMenu .menu-seal strong{font:12px Georgia,serif!important;letter-spacing:2px!important;color:#f0d9a7!important}
+#mainMenu .menu-promo strong{font-size:15px!important;color:#f0d9a7!important}
+#mainMenu .menu-promo .small{color:#a99b81!important}
+#mainMenu .menu-promo>div:last-child{display:none!important}
+#mainMenu .menu-columns{
+ order:3!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:10px!important;margin:0!important;padding:0!important;
+}
+#mainMenu .menu-tile{
+ position:relative!important;display:grid!important;grid-template-columns:46px 1fr!important;
+ grid-template-rows:1fr!important;align-items:center!important;justify-content:start!important;
+ min-height:76px!important;gap:10px!important;padding:10px 13px!important;
+ border:1px solid #4f493d!important;border-radius:3px!important;
+ background:linear-gradient(110deg,#171a20,#0b0d11)!important;
+ color:#e8d5ae!important;font-size:12px!important;font-weight:700!important;
+ text-align:right!important;box-shadow:inset 3px 0 #b38b4b!important;
+}
+#mainMenu .menu-tile>span{
+ width:42px!important;height:42px!important;flex-basis:42px!important;
+ display:grid!important;place-items:center!important;margin:0!important;
+ border:1px solid #80683f!important;border-radius:2px!important;
+ background:#211b12!important;color:#e9c77f!important;font-size:22px!important;
+ box-shadow:none!important;
+}
+#mainMenu .menu-tile:hover{transform:translateY(-3px)!important;border-color:#c6a363!important;background:#202027!important}
+#mainMenu .menu-modal{border:1px solid #b89559!important;border-radius:5px!important;background:#101217!important}
+@media(max-width:600px){
+ #mainMenu{min-height:calc(100svh - 10px)!important;margin:5px auto!important;padding:10px!important}
+ #mainMenu .menu-top{padding:6px 0 12px!important}
+ #mainMenu .menu-avatar{width:40px!important;height:40px!important;flex-basis:40px!important}
+ #mainMenu .menu-icons{gap:5px!important}
+ #mainMenu .menu-icons .mafia-shortcut{width:34px!important;height:34px!important;min-width:34px!important;flex-basis:34px!important;padding:5px!important}
+ #mainMenu .menu-hero{min-height:340px!important;margin:12px 0!important;padding:35px 8px!important;background-position:center!important}
+ #mainMenu .menu-crown{width:70px!important;height:70px!important;font-size:40px!important}
+ #mainMenu .menu-title{font-size:clamp(39px,12vw,57px)!important;letter-spacing:3px!important}
+ #mainMenu .menu-subtitle{font-size:8px!important;letter-spacing:3px!important;margin:12px 0 22px!important}
+ #mainMenu .menu-start{width:92%!important;min-height:57px!important;font-size:17px!important}
+ #mainMenu .menu-side{gap:7px!important;margin-bottom:15px!important}
+ #mainMenu .menu-seal,#mainMenu .menu-promo{min-height:91px!important;padding:8px 5px!important}
+ #mainMenu .menu-seal{font-size:17px!important}
+ #mainMenu .menu-seal strong{font-size:9px!important;letter-spacing:1px!important}
+ #mainMenu .menu-promo strong{font-size:12px!important}
+ #mainMenu .menu-promo .small{font-size:9px!important}
+ #mainMenu .menu-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ #mainMenu .menu-tile{grid-template-columns:36px 1fr!important;min-height:67px!important;padding:8px!important;gap:8px!important;font-size:10px!important}
+ #mainMenu .menu-tile>span{width:34px!important;height:34px!important;flex-basis:34px!important;font-size:18px!important}
+}
+@media(max-width:360px){
+ #mainMenu .menu-icons .mafia-shortcut{width:30px!important;height:30px!important;min-width:30px!important;flex-basis:30px!important}
+ #mainMenu .menu-profile strong{font-size:11px!important}
+ #mainMenu .menu-hero{min-height:310px!important}
+}
+@media(prefers-reduced-motion:reduce){#mainMenu .menu-tile{transition:none!important}}
+</style>
+
 </body>
 </html>
