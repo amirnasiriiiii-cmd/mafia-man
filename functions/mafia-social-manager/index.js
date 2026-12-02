@@ -1742,7 +1742,41 @@ async function ensureFamilyStorage(){await ensureFamilyTable(FAMILY_TABLES.famil
 async function listFamilies(userId){await ensureFamilyStorage();const [families,members]=await Promise.all([listRows(FAMILY_TABLES.families),listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)])]);return{success:true,families,myFamilies:members.map(m=>({familyId:m.familyId,role:m.role}))}}
 async function createFamily(userId,b){await ensureFamilyStorage();const name=clean(b.name,80),tag=clean(b.tag,5).toUpperCase(),description=clean(b.description,240);if(name.length<3)throw Error('نام خانواده باید حداقل ۳ حرف باشد.');if(!/^[A-Z0-9]{2,5}$/.test(tag))throw Error('نشان خانواده باید ۲ تا ۵ حرف انگلیسی یا عدد باشد.');if((await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)])).length)throw Error('هر بازیکن فقط می‌تواند عضو یک خانواده باشد.');if((await listRows(FAMILY_TABLES.families,[equalQuery('tag',tag)])).length)throw Error('این نشان قبلاً انتخاب شده است.');const inviteCode=randomUUID().replace(/-/g,'').slice(0,8).toUpperCase();const family=await createRow(FAMILY_TABLES.families,{name,tag,description,ownerId:userId,inviteCode,memberCount:1,score:0});await createRow(FAMILY_TABLES.members,{familyId:family.$id,userId,playerName:'رئیس خانواده',role:'leader'});return{success:true,family,inviteCode}}
 async function joinFamily(userId,b){await ensureFamilyStorage();const code=clean(b.inviteCode,12).toUpperCase(),f=(await listRows(FAMILY_TABLES.families,[equalQuery('inviteCode',code)]))[0];if(!f)throw Error('کد دعوت معتبر نیست.');const mine=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);if(mine.some(m=>m.familyId===f.$id))return{success:true,message:'از قبل عضو این خانواده هستی.'};if(mine.length)throw Error('ابتدا باید از خانواده فعلی خارج شوی.');if(Number(f.memberCount||0)>=30)throw Error('ظرفیت خانواده تکمیل شده است.');await createRow(FAMILY_TABLES.members,{familyId:f.$id,userId,playerName:'عضو خانواده',role:'member'});await updateRow(FAMILY_TABLES.families,f.$id,{memberCount:Number(f.memberCount||0)+1});return{success:true,family:f}}
-async function getFamilyDetails(userId,b){await ensureFamilyStorage();const id=clean(b.familyId,100),mine=await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id),equalQuery('userId',userId)]);if(!mine.length)throw Error('فقط اعضای خانواده می‌توانند جزئیات آن را ببینند.');const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',id)]))[0];if(!family)throw Error('خانواده پیدا نشد.');return{success:true,family,members:await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id)])}}
+async function getFamilyDetails(userId,b){await ensureFamilyStorage();const id=clean(b.familyId,100),mine=await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id),equalQuery('userId',userId)]);if(!mine.length)throw Error('فقط اعضای خانواده می‌توانند جزئیات آن را ببینند.');const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',id)]))[0];if(!family)throw Error('خانواده پیدا نشد.');const members=await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id)]);const alliances=await listRows(FAMILY_TABLES.alliances);return{success:true,family,members,alliances:alliances.filter(a=>a.familyId===id||a.targetFamilyId===id)}}
+async function respondFamilyAlliance(userId,b){
+  await ensureFamilyStorage();
+  const allianceId=clean(b.allianceId,100),decision=clean(b.decision,20);
+  if(!['accepted','rejected'].includes(decision)) throw Error('پاسخ اتحاد معتبر نیست.');
+  const alliance=(await listRows(FAMILY_TABLES.alliances,[equalQuery('$id',allianceId)]))[0];
+  if(!alliance||alliance.status!=='pending') throw Error('درخواست اتحاد معتبر یا فعال نیست.');
+  const mine=(await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]))[0];
+  if(!mine||mine.familyId!==alliance.targetFamilyId||mine.role!=='leader') throw Error('فقط رئیس خانواده مقصد می‌تواند درخواست را تأیید کند.');
+  await updateRow(FAMILY_TABLES.alliances,alliance.$id,{status:decision,respondedAt:new Date().toISOString(),respondedBy:userId});
+  return {success:true,message:decision==='accepted'?'اتحاد دو خانواده برقرار شد.':'درخواست اتحاد رد شد.'};
+}
+async function listLiveGames(){
+  const rooms=await listRows(CONFIG.roomsTable);
+  const live=[];
+  for(const room of rooms){
+    const phase=String(room.currentphase||'lobby').toLowerCase();
+    const status=String(room.status||'').toLowerCase();
+    if(['finished','closed','cancelled','deleted'].includes(status)||['finished','ended','closed'].includes(phase)) continue;
+    const players=await getPlayers(room.roomcode);
+    if(!players.length||(phase==='lobby'&&status!=='active'&&status!=='playing')) continue;
+    live.push({roomcode:room.roomcode,phase:room.currentphase||'lobby',status:room.status||'active',playerCount:players.length,maxPlayers:Number(room.maxplayers||10),hostName:players.find(p=>p.UserId===room.hostId)?.PlayerName||'گرداننده',updatedAt:room.$updatedAt||room.$createdAt||''});
+  }
+  return {success:true,rooms:live.slice(0,30)};
+}
+async function getSpectatorSnapshot(userId,b){
+  const roomcode=clean(b.roomcode,20);
+  if(!roomcode) throw Error('کد اتاق وارد نشده است.');
+  const room=await getRoom(roomcode);
+  if(!room) throw Error('اتاق پیدا نشد.');
+  const phase=String(room.currentphase||'lobby').toLowerCase(),status=String(room.status||'').toLowerCase();
+  if(['finished','closed','cancelled','deleted'].includes(status)||['finished','ended','closed'].includes(phase)) throw Error('این بازی پایان یافته است.');
+  const players=await getPlayers(roomcode);
+  return {success:true,room:{roomcode:room.roomcode,phase:room.currentphase||'lobby',status:room.status||'active',playerCount:players.length,maxPlayers:Number(room.maxplayers||10),players:players.map(p=>({name:p.PlayerName||'بازیکن',alive:isAlive(p),host:p.UserId===room.hostId}))}};
+}
 async function requestFamilyAlliance(userId,b){await ensureFamilyStorage();const mine=(await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]))[0];if(!mine)throw Error('ابتدا عضو یک خانواده شو.');if(mine.role!=='leader')throw Error('فقط رئیس خانواده می‌تواند درخواست اتحاد بدهد.');const targetId=clean(b.targetFamilyId,100);if(targetId===mine.familyId)throw Error('نمی‌توانی با خانواده خودت متحد شوی.');if(!(await listRows(FAMILY_TABLES.families,[equalQuery('$id',targetId)])).length)throw Error('خانواده مقصد پیدا نشد.');if((await listRows(FAMILY_TABLES.alliances,[equalQuery('familyId',mine.familyId),equalQuery('targetFamilyId',targetId)])).length)throw Error('درخواست اتحاد قبلاً ثبت شده است.');await createRow(FAMILY_TABLES.alliances,{familyId:mine.familyId,targetFamilyId:targetId,createdBy:userId,status:'pending'});return{success:true}}
 
 
@@ -1814,6 +1848,8 @@ async function recordHubEvent(userId,b){
     createdAt:new Date().toISOString()
   });
   if(type==='game_result'){
+    const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);
+    if(memberships.length){const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];if(family)await updateRow(FAMILY_TABLES.families,family.$id,{score:Number(family.score||0)+(b.payload&&b.payload.won?100:20)});}
     const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
     const profile=profiles[0];
     if(profile){
@@ -1849,7 +1885,7 @@ async function getProgressHub(userId){
   const todayGames=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='game_result').length;
   const todaySpeech=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='speech').length;
   return {
-    success:true,leaderboard:ranked,activities:activities.slice(-40).reverse(),
+    success:true,leaderboard:ranked,families:(await listRows(FAMILY_TABLES.families)).sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,20).map((f,i)=>({rank:i+1,name:f.name,tag:f.tag,score:Number(f.score||0),memberCount:Number(f.memberCount||0)})),activities:activities.slice(-40).reverse(),
     tournaments:tournaments.filter(t=>t.status!=='cancelled').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),
     myTournamentIds:members.map(m=>m.tournamentId),
     claimedMissionIds:(await listRows(HUB_TABLES.missionClaims,[equalQuery('userId',userId),equalQuery('dateKey',today)])).map(x=>x.missionId),
@@ -1989,7 +2025,7 @@ module.exports = async (context) => {
 'createFamily',
 'joinFamily',
 'getFamilyDetails',
-'requestFamilyAlliance'
+'requestFamilyAlliance','respondFamilyAlliance','listLiveGames','getSpectatorSnapshot'
         ];
 
         if (!noRoomActions.includes(action) && !roomcode) {
@@ -2140,6 +2176,9 @@ case 'createFamily': result=await createFamily(userId,body); break;
 case 'joinFamily': result=await joinFamily(userId,body); break;
 case 'getFamilyDetails': result=await getFamilyDetails(userId,body); break;
 case 'requestFamilyAlliance': result=await requestFamilyAlliance(userId,body); break;
+case 'respondFamilyAlliance': result=await respondFamilyAlliance(userId,body); break;
+case 'listLiveGames': result=await listLiveGames(); break;
+case 'getSpectatorSnapshot': result=await getSpectatorSnapshot(userId,body); break;
 
 
           case 'getProgressHub':
