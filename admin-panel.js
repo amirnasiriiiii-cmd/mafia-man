@@ -73,8 +73,10 @@ async function adminRefresh() {
   try {
     const result = await adminRequest('adminDashboard');
 
-    if (!result || result.authorized !== true) {
-      throw new Error('شما اجازه ورود به پنل مدیریت را ندارید.');
+    if (!result || result.authorized !== true || result.isOwner !== true) {
+      document.getElementById('adminPanel')?.classList.add('hidden');
+      document.getElementById('mainMenu')?.classList.remove('hidden');
+      throw new Error('فقط مدیر اصلی اجازه ورود به پنل مدیریت را دارد.');
     }
 
     adminData = {
