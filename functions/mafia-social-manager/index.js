@@ -190,11 +190,30 @@ async function getRoom(roomcode) {
 }
 
 async function getRoomSettingsRecord(roomcode) {
-  const rows = await listRows(CONFIG.messagesTable, [
-    equalQuery('roomcode', roomcode),
-    equalQuery('messageType', 'room_settings')
-  ]);
-  const row = rows[0] || null;
+  let rows = [];
+  try {
+    // مسیر اصلی: فیلتر دقیق روی کد اتاق و نوع پیام تنظیمات.
+    rows = await listRows(CONFIG.messagesTable, [
+      equalQuery('roomcode', roomcode),
+      equalQuery('messageType', 'room_settings')
+    ]);
+  } catch (primaryError) {
+    // بعضی دیتابیس‌ها ایندکس ترکیبی این دو ستون را ندارند.
+    // در این حالت فقط با roomcode می‌خوانیم و نوع پیام را در سرور فیلتر می‌کنیم.
+    try {
+      const roomMessages = await listRows(CONFIG.messagesTable, [
+        equalQuery('roomcode', roomcode)
+      ]);
+      rows = roomMessages.filter(item => item.messageType === 'room_settings');
+    } catch (fallbackError) {
+      throw new Error(
+        'خواندن تنظیمات اتاق ناموفق بود: ' +
+        clean(fallbackError?.message || primaryError?.message || fallbackError, 300)
+      );
+    }
+  }
+
+  const row = rows.find(item => item.messageType === 'room_settings') || rows[0] || null;
   if (!row?.content) return { row, settings: {} };
   try {
     const settings = JSON.parse(row.content);
