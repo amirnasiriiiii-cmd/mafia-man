@@ -276,10 +276,8 @@ export default async ({ req, res, log, error }) => {
     }
 
     const isHost = room.hostId === userId;
-    const isModerator =
-      isHost ||
-      room.assistantModeratorId === userId ||
-      me.isModerator === true;
+    // دستیار تا زمان پیاده‌سازی انتخاب امن با شناسه حساب، دسترسی مدیریتی ندارد.
+    const isModerator = isHost;
 
     const getRole = uid =>
       roles.find(r => r.userId === uid)?.role || '';
@@ -489,7 +487,7 @@ async function checkWinner() {
           isAlive: p.isAlive,
           isSilenced: p.isSilenced,
           canVote: p.canVote,
-          isModerator: p.isModerator
+          isModerator: p.UserId === room.hostId
         })),
         myRole: getRole(userId)
       });
@@ -611,8 +609,24 @@ async function checkWinner() {
         if (players.length >= 7) selected.push('detective');
       }
 
+      const targetMafiaCount = mafiaCount(players.length);
       let assignedMafiaCount = selected.filter(role => MAFIA_ROLES.includes(role)).length;
-      while (assignedMafiaCount < mafiaCount(players.length)) {
+
+      // ابتدا مافیای معمولی اضافی را حذف می‌کنیم تا نقش‌های ویژه حفظ شوند.
+      for (let i = selected.length - 1;
+           i >= 0 && assignedMafiaCount > targetMafiaCount;
+           i--) {
+        if (selected[i] === 'mafia') {
+          selected.splice(i, 1);
+          assignedMafiaCount--;
+        }
+      }
+
+      if (assignedMafiaCount > targetMafiaCount) {
+        throw new Error('تعداد نقش‌های ویژه مافیا از ظرفیت مجاز این اتاق بیشتر است.');
+      }
+
+      while (assignedMafiaCount < targetMafiaCount) {
         selected.push('mafia');
         assignedMafiaCount++;
       }
