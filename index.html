@@ -4033,10 +4033,12 @@ async function emailRegister() {
   const button=document.querySelector('#emailMode .wide.secondary');
   if(button?.disabled)return;
   const oldLabel=button?.textContent||'ساخت حساب جدید';
+  let attemptedEmail='';
   try {
     if(button){button.disabled=true;button.textContent='در حال ساخت حساب...'}
     requireSdk();
     const email=$('email').value.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'').trim().toLowerCase();
+    attemptedEmail=email;
     const password=$('password').value;
     const name=$('welcomeName').value.trim();
     const ageText=$('playerAge').value.trim();
@@ -4055,8 +4057,14 @@ async function emailRegister() {
     await enterApp();
     authSay('');
   } catch(error) {
-    console.error('Register error:',error);
-    authSay(error?.message||'ساخت حساب ناموفق بود. دوباره تلاش کن.');
+    console.error('Register error details:', {
+      message:error?.message, type:error?.type, code:error?.code,
+      email:attemptedEmail, emailJSON:JSON.stringify(attemptedEmail),
+      emailCodePoints:Array.from(attemptedEmail).map(ch=>ch.codePointAt(0))
+    });
+    const detail=error?.message||'ساخت حساب ناموفق بود. دوباره تلاش کن.';
+    const code=error?.type||error?.code||'بدون کد';
+    authSay(detail+' [کد: '+code+'] ایمیل ارسالی: '+JSON.stringify(attemptedEmail));
   } finally {
     if(button){button.disabled=false;button.textContent=oldLabel}
   }
