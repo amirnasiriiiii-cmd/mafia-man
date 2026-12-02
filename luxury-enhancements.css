@@ -1137,3 +1137,119 @@ label { display:block; margin:12px 2px 7px; color:#d9c59e; font-weight:700; font
   #game .royal-player-card { min-height:61px; padding:8px; }
   #game .moderator-owner-note { font-size:9px; }
 }
+
+
+/* MAFIA MAN — CINEMATIC NOIR FAMILY THEME */
+:root{
+  --mm-gold:#d7b36c;--mm-gold-light:#f4dfad;--mm-ink:#070809;
+  --mm-panel:#11100e;--mm-red:#6f171b;--mm-muted:#b5a27d;
+}
+body{
+  color:#f3ead8!important;
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(166,111,39,.24),transparent 42%),
+    radial-gradient(ellipse at 0% 55%,rgba(96,23,26,.13),transparent 36%),
+    radial-gradient(ellipse at 100% 88%,rgba(172,126,51,.12),transparent 34%),
+    linear-gradient(160deg,#090a0c 0%,#11100d 48%,#070809 100%)!important;
+  background-attachment:fixed!important;
+}
+body:before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.23;
+  background-image:linear-gradient(115deg,transparent 0 48%,rgba(214,177,103,.08) 49%,transparent 50%),
+    repeating-linear-gradient(0deg,transparent 0 79px,rgba(214,177,103,.035) 80px,transparent 81px);
+  mask-image:linear-gradient(to bottom,black,transparent 90%);
+}
+main{position:relative;z-index:1}
+.welcome,.auth-profile-fields,.tabs,.panel,.card,.menu-card,.profile-card,
+#entry,#lobbyChooser,#lobbyWorkspace,#app,#mainMenu,#profileContent,
+#adminPanel,#gamePanel,.modal-content{
+  border-color:rgba(215,179,108,.34)!important;
+  background:linear-gradient(145deg,rgba(39,31,20,.92),rgba(10,11,12,.97) 58%,rgba(22,15,13,.96))!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.045)!important;
+  backdrop-filter:blur(12px);
+}
+.logo,.brand,.brand span,h1,h2,h3{
+  text-shadow:0 0 24px rgba(218,174,91,.22);
+}
+.brand,.brand span{color:var(--mm-gold-light)!important;letter-spacing:2px}
+button,.btn,.menu-button,.tab-button{
+  border:1px solid rgba(215,179,108,.48)!important;
+  border-radius:13px!important;
+  background:linear-gradient(135deg,#d9b66f,#98703a)!important;
+  color:#17120b!important;font-weight:850!important;
+  box-shadow:0 7px 20px rgba(171,122,47,.16),inset 0 1px rgba(255,255,255,.28)!important;
+  transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
+}
+button:active,.btn:active{transform:translateY(1px) scale(.99)}
+button.secondary,.secondary,button.ghost,.ghost,
+.royal-leave-button{
+  color:#e5d5b4!important;
+  background:linear-gradient(145deg,#27211a,#111214)!important;
+  border-color:rgba(215,179,108,.28)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.04)!important;
+}
+input,select,textarea{
+  color:#f7edda!important;background:rgba(5,6,8,.78)!important;
+  border:1px solid rgba(199,160,91,.38)!important;border-radius:12px!important;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none!important;border-color:#e2bd73!important;
+  box-shadow:0 0 0 3px rgba(215,179,108,.13)!important;
+}
+#game .royal-room{
+  overflow:hidden;position:relative;
+  background:
+    linear-gradient(180deg,rgba(7,8,10,.28),rgba(7,8,10,.88)),
+    radial-gradient(ellipse at 50% 0%,rgba(196,144,62,.30),transparent 45%),
+    linear-gradient(145deg,#21180f,#08090b 54%,#17100d)!important;
+  border:1px solid rgba(225,190,119,.72)!important;
+}
+#game .royal-room:before{
+  content:"";position:absolute;inset:8px;border:1px solid rgba(216,178,105,.15);
+  border-radius:20px;pointer-events:none;z-index:0;
+}
+#game .royal-room>*{position:relative;z-index:1}
+#game .royal-header{background:linear-gradient(90deg,transparent,rgba(172,126,51,.10),transparent)}
+#game .moderator-seat{
+  background:radial-gradient(ellipse at 50% 0%,rgba(221,174,91,.28),transparent 68%),
+    linear-gradient(145deg,#382817,#100d09 72%)!important;
+}
+#game .royal-players-frame,#game .royal-game-panel,#game #chatBox,
+#game .club-control-panel{
+  background:linear-gradient(145deg,rgba(35,28,19,.94),rgba(8,9,11,.98))!important;
+  border-color:rgba(205,164,91,.40)!important;
+}
+#game #players .royal-player-card{
+  background:linear-gradient(135deg,rgba(53,39,23,.92),rgba(13,14,16,.98))!important;
+  border:1px solid rgba(195,153,79,.38)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.045),0 8px 20px rgba(0,0,0,.32)!important;
+}
+#game .royal-player-avatar,#game .moderator-avatar{
+  border-color:#cda65e!important;box-shadow:0 0 0 4px rgba(215,179,108,.10),0 0 22px rgba(195,145,64,.18);
+}
+#game #chatBox{border-radius:17px!important}
+#game #chatInput{background:rgba(4,5,7,.86)!important}
+#game #myRole,#game .role-card{
+  border:1px solid rgba(219,177,98,.55)!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(173,39,39,.19),transparent 66%),
+    linear-gradient(145deg,#241b16,#090a0c)!important;
+  box-shadow:0 15px 35px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05)!important;
+}
+#game #voicePanel,#game .voice-panel{
+  border:1px solid rgba(215,179,108,.3)!important;
+  border-radius:16px!important;background:linear-gradient(145deg,#201910,#0b0c0e)!important;
+}
+#game #pttButton{background:linear-gradient(145deg,#842a2e,#451316)!important;color:#fff0dc!important;border-color:#c56a59!important}
+#game #timer{color:#f2d394!important;text-shadow:0 0 18px rgba(225,175,85,.38)}
+#game #phaseName{color:#e9d2a0!important}
+#game #roomStatus{color:#c8b48c!important}
+#publicRooms>*,#storeItems>*,#storeInventory>*{
+  border-color:rgba(215,179,108,.25)!important;
+  background:linear-gradient(145deg,rgba(40,31,21,.86),rgba(12,13,15,.96))!important;
+  border-radius:14px!important;
+}
+@media(max-width:600px){
+  body{background-attachment:scroll!important}
+  .welcome,#entry,#lobbyChooser,#lobbyWorkspace,#gamePanel{border-radius:19px!important}
+  button{min-height:43px}
+}
