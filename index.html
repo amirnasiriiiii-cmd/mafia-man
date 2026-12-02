@@ -5367,7 +5367,13 @@ async function nightAction(){
   if(hasNightWeapon && myRole!=='gunner')data.ability='gunner_shoot';
 
   const r=await callRole('nightAction',data);
-  say(r.message||'اقدام شب ثبت شد.');
+  if(myRole==='detective' && typeof r.isMafia==='boolean'){
+   const target=roomPlayers.find(p=>p.UserId===targetUserId);
+   const targetName=target?.PlayerName||'بازیکن انتخاب‌شده';
+   say(targetName+(r.isMafia?' عضو گروه مافیاست.':' عضو گروه مافیا نیست.'));
+  }else{
+   say(r.message||'اقدام شب ثبت شد.');
+  }
   await refreshGameState();
  }catch(e){say(e.message)}
 }
