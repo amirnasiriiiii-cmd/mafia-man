@@ -3253,24 +3253,40 @@ const $=id=>document.getElementById(id);
 const AVATAR_BUCKET = '6b0e0531001ffb14b30e';
 
 const PRESET_AVATARS = {
-  king: { emoji: '👑', label: 'پادشاه' },
-  queen: { emoji: '👸', label: 'ملکه' },
-  boss: { emoji: '🕴️', label: 'رئیس' },
-  masked: { emoji: '🎭', label: 'نقاب‌دار' },
-  detective: { emoji: '🕵️', label: 'کارآگاه' },
-  agent: { emoji: '🕶️', label: 'مامور' },
-  lion: { emoji: '🦁', label: 'شیر' },
-  wolf: { emoji: '🐺', label: 'گرگ' },
-  fox: { emoji: '🦊', label: 'روباه' },
-  eagle: { emoji: '🦅', label: 'عقاب' },
-  panther: { emoji: '🐆', label: 'پلنگ' },
-  knight: { emoji: '⚔️', label: 'شوالیه' }
+  king:{emoji:'👑',label:'پادشاه'}, queen:{emoji:'👸',label:'ملکه'},
+  boss:{emoji:'🕴️',label:'رئیس'}, masked:{emoji:'🎭',label:'نقاب‌دار'},
+  detective:{emoji:'🕵️',label:'کارآگاه'}, agent:{emoji:'🕶️',label:'مامور'},
+  lion:{emoji:'🦁',label:'شیر'}, wolf:{emoji:'🐺',label:'گرگ'},
+  fox:{emoji:'🦊',label:'روباه'}, eagle:{emoji:'🦅',label:'عقاب'},
+  panther:{emoji:'🐆',label:'پلنگ'}, knight:{emoji:'⚔️',label:'شوالیه'},
+  don:{emoji:'♟',label:'دون مافیا'}, capo:{emoji:'♜',label:'کاپو'},
+  shadow:{emoji:'🌑',label:'سایه'}, viper:{emoji:'🐍',label:'مار'},
+  phantom:{emoji:'🎩',label:'شبح'}, donna:{emoji:'👑',label:'بانوی مافیا'},
+  duchess:{emoji:'💎',label:'دوشس'}, rose:{emoji:'🌹',label:'رز سیاه'},
+  raven:{emoji:'🖤',label:'کلاغ سیاه'}, empress:{emoji:'✨',label:'امپراتریس'}
 };
 
 function mafiaAvatarArtwork(key) {
-  const themes={king:['#3b1d20','#d7ad62','#2a1715','#e8c18a'],queen:['#291b35','#c7a0d2','#21152b','#e8bd9a'],boss:['#172a35','#9eb5c0','#111c26','#dcae85'],masked:['#262626','#b9a36b','#161616','#c99572'],detective:['#1d2d35','#b58b54','#182127','#e0b48e'],agent:['#202d40','#8fa7b9','#111b2b','#c98f6d'],lion:['#3a2818','#c78a38','#21170f','#d8a77b'],wolf:['#26303a','#9ba9b5','#18212b','#c99b7b'],fox:['#3b241b','#d17d42','#211710','#e2b28c'],eagle:['#1c2c38','#c5a45f','#131e28','#d7a982'],panther:['#2d1d2c','#b58b9f','#1a111b','#c99576'],knight:['#29302c','#a8b09b','#171d1a','#d6a77f']};
+  const themes={
+    king:['#3b1d20','#d7ad62','#2a1715','#e8c18a'],queen:['#291b35','#c7a0d2','#21152b','#e8bd9a'],
+    boss:['#172a35','#9eb5c0','#111c26','#dcae85'],masked:['#262626','#b9a36b','#161616','#c99572'],
+    detective:['#1d2d35','#b58b54','#182127','#e0b48e'],agent:['#202d40','#8fa7b9','#111b2b','#c98f6d'],
+    lion:['#3a2818','#c78a38','#21170f','#d8a77b'],wolf:['#26303a','#9ba9b5','#18212b','#c99b7b'],
+    fox:['#3b241b','#d17d42','#211710','#e2b28c'],eagle:['#1c2c38','#c5a45f','#131e28','#d7a982'],
+    panther:['#2d1d2c','#b58b9f','#1a111b','#c99576'],knight:['#29302c','#a8b09b','#171d1a','#d6a77f'],
+    don:['#35251a','#d5ad65','#17110d','#d7a27c'],capo:['#202d37','#b9a06b','#101923','#dcae8a'],
+    shadow:['#24202f','#9b8bb7','#12101b','#c89578'],viper:['#263526','#a9b66c','#111b13','#d6a27c'],
+    phantom:['#252525','#d3bb88','#111111','#d7a17e'],donna:['#3b1e2d','#e1b66d','#24101c','#e9bd9e'],
+    duchess:['#272044','#c9a4e4','#17132d','#e9c1a4'],rose:['#40202b','#d78c9e','#211019','#e4b294'],
+    raven:['#1b2933','#9eb8c4','#0c141d','#d2a080'],empress:['#3c2a1b','#e0c078','#25160f','#eac2a5']
+  };
   const c=themes[key]||themes.boss,bg=c[0],accent=c[1],hair=c[2],skin=c[3];
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="#08090c"/></linearGradient><linearGradient id="a" x2="0" y2="1"><stop stop-color="'+accent+'"/><stop offset="1" stop-color="#76512b"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><circle cx="60" cy="43" r="27" fill="'+skin+'"/><path d="M31 45Q29 10 61 12Q94 13 89 48L79 37Q62 25 42 39L35 55Z" fill="'+hair+'"/><path d="M13 120Q17 78 46 73L60 83L75 73Q105 81 108 120Z" fill="url(#a)"/><path d="M48 75L60 91L77 75L85 120H35Z" fill="#11151b"/><path d="M43 49h12m10 0h12" stroke="#30221d" stroke-width="3" stroke-linecap="round"/><path d="M53 63Q60 68 67 63" fill="none" stroke="#7e4d43" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="60" r="56" fill="none" stroke="'+accent+'" stroke-width="3"/><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-opacity=".12"/></svg>';
+  const female=['queen','donna','duchess','rose','raven','empress'].includes(key);
+  const hairShape=female
+    ? '<path d="M29 57Q17 14 59 10Q103 12 91 65L82 88L74 53Q61 29 43 47L37 88Z" fill="'+hair+'"/><path d="M35 24Q60 0 84 25" fill="none" stroke="'+accent+'" stroke-width="3" opacity=".8"/>'
+    : '<path d="M31 46Q29 10 61 12Q94 13 89 48L79 37Q62 25 42 39L35 55Z" fill="'+hair+'"/>';
+  const beard=female?'':'<path d="M43 65Q60 82 77 65L73 78Q60 89 47 78Z" fill="'+hair+'" opacity=".9"/>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="#08090c"/></linearGradient><linearGradient id="a" x2="0" y2="1"><stop stop-color="'+accent+'"/><stop offset="1" stop-color="#76512b"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><circle cx="60" cy="45" r="26" fill="'+skin+'"/>'+hairShape+'<path d="M13 120Q17 78 46 73L60 83L75 73Q105 81 108 120Z" fill="url(#a)"/><path d="M48 75L60 91L77 75L85 120H35Z" fill="#11151b"/>'+beard+'<path d="M43 49h12m10 0h12" stroke="#30221d" stroke-width="3" stroke-linecap="round"/><path d="M53 63Q60 68 67 63" fill="none" stroke="#7e4d43" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="60" r="56" fill="none" stroke="'+accent+'" stroke-width="3"/><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-opacity=".12"/></svg>';
   return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
 }
 function makeMafiaAvatarImage(key,alt){const img=document.createElement('img');img.src=mafiaAvatarArtwork(key);img.alt=alt||'آواتار مافیایی';img.loading='lazy';return img;}
@@ -7964,5 +7980,13 @@ window.spinLuckyWheel=function(){
 #welcome #registerGuestButton:active{transform:scale(.985)}
 </style>
 
+
+<style id="mafia-man-avatar-motion">
+#guestPresetAvatarPanel .mafia-avatar-art,#presetAvatarPanel .mafia-avatar-art{animation:mafiaAvatarFloat 3.2s ease-in-out infinite,mafiaAvatarGlow 2.8s ease-in-out infinite alternate;transform-origin:50% 55%}
+#guestPresetAvatarPanel .preset-avatar-option:nth-child(2n) .mafia-avatar-art,#presetAvatarPanel .preset-avatar-option:nth-child(2n) .mafia-avatar-art{animation-delay:-1.1s}
+@keyframes mafiaAvatarFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.025)}}
+@keyframes mafiaAvatarGlow{from{filter:drop-shadow(0 0 2px #b88a3d55)}to{filter:drop-shadow(0 0 8px #e3bd6d99)}}
+@media(prefers-reduced-motion:reduce){#guestPresetAvatarPanel .mafia-avatar-art,#presetAvatarPanel .mafia-avatar-art{animation:none}}
+</style>
 </body>
 </html>
