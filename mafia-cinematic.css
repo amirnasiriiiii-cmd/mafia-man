@@ -313,3 +313,65 @@ button.secondary,.secondary,.royal-leave-button,.royal-audio-enable{
 @media(max-width:360px){
   #mainMenu .menu-side{grid-template-columns:1fr!important}
 }
+
+
+/* MAFIA MAN — refined icon system for the main menu */
+#mainMenu .menu-icons{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:10px!important;flex-wrap:nowrap!important;
+}
+#mainMenu .menu-icons button{
+  width:43px!important;height:43px!important;min-width:43px!important;
+  padding:0!important;display:grid!important;place-items:center!important;
+  border:1px solid rgba(224,190,124,.52)!important;border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(58,43,23,.82),rgba(8,8,8,.88))!important;
+  color:#f3d79d!important;font-family:inherit!important;font-size:20px!important;
+  line-height:1!important;text-shadow:0 0 12px rgba(226,183,103,.62)!important;
+  box-shadow:0 7px 18px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.13)!important;
+  transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease!important;
+}
+#mainMenu .menu-icons button:active{transform:scale(.94)!important}
+#mainMenu .menu-hero{align-items:center!important;text-align:center!important}
+#mainMenu .menu-crown{
+  display:grid!important;place-items:center!important;
+  width:58px!important;height:58px!important;margin:0 auto 10px!important;
+  border:1px solid rgba(230,193,122,.7)!important;border-radius:19px!important;
+  background:linear-gradient(145deg,rgba(75,55,27,.82),rgba(10,9,8,.92))!important;
+  color:#f7dfa9!important;font-size:35px!important;line-height:1!important;
+  box-shadow:0 0 28px rgba(209,164,82,.19),inset 0 1px rgba(255,255,255,.18)!important;
+}
+#mainMenu .menu-start{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:10px!important;min-height:50px!important;padding:0 26px!important;
+  border-radius:15px!important;letter-spacing:.1px!important;
+}
+#mainMenu .menu-side .menu-seal,
+#mainMenu .menu-side .menu-promo{text-align:center!important}
+#mainMenu .menu-columns{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;gap:13px!important;
+}
+#mainMenu .menu-tile{
+  min-width:0!important;min-height:116px!important;padding:14px 8px 13px!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:9px!important;text-align:center!important;
+  line-height:1.45!important;font-size:13px!important;font-weight:700!important;
+  white-space:normal!important;
+}
+#mainMenu .menu-tile>span{
+  width:46px!important;height:46px!important;min-width:46px!important;
+  margin:0!important;display:grid!important;place-items:center!important;
+  border:1px solid rgba(230,190,112,.58)!important;border-radius:15px!important;
+  background:radial-gradient(circle at 35% 25%,rgba(230,192,119,.2),rgba(20,15,9,.94) 72%)!important;
+  color:#f5d99b!important;font-size:25px!important;line-height:1!important;
+  text-shadow:0 0 15px rgba(221,174,91,.65)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.14),0 5px 14px rgba(0,0,0,.3)!important;
+}
+#mainMenu .menu-tile:active{transform:translateY(1px) scale(.98)!important}
+@media(max-width:600px){
+  #mainMenu .menu-icons{gap:8px!important}
+  #mainMenu .menu-icons button{width:40px!important;height:40px!important;min-width:40px!important;border-radius:13px!important}
+  #mainMenu .menu-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  #mainMenu .menu-tile{min-height:98px!important;padding:11px 7px!important;font-size:12px!important;gap:7px!important}
+  #mainMenu .menu-tile>span{width:42px!important;height:42px!important;min-width:42px!important;border-radius:13px!important;font-size:23px!important}
+}
