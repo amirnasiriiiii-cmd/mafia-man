@@ -1751,7 +1751,7 @@ async function respondFamilyAlliance(userId,b){
   if(!alliance||alliance.status!=='pending') throw Error('درخواست اتحاد معتبر یا فعال نیست.');
   const mine=(await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]))[0];
   if(!mine||mine.familyId!==alliance.targetFamilyId||mine.role!=='leader') throw Error('فقط رئیس خانواده مقصد می‌تواند درخواست را تأیید کند.');
-  await updateRow(FAMILY_TABLES.alliances,alliance.$id,{status:decision,respondedAt:new Date().toISOString(),respondedBy:userId});
+  await updateRow(FAMILY_TABLES.alliances,alliance.$id,{status:decision});
   return {success:true,message:decision==='accepted'?'اتحاد دو خانواده برقرار شد.':'درخواست اتحاد رد شد.'};
 }
 async function listLiveGames(){
