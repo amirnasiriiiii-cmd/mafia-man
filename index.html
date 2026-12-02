@@ -3606,6 +3606,19 @@ const SCENARIO_INFO = {
   }
 };
 
+function applyScenarioRoomBackground(scenarioKey){
+  const roomPanel=document.querySelector('#game .royal-room');
+  if(!roomPanel)return;
+  const scenario=SCENARIO_INFO[scenarioKey]||SCENARIO_INFO.classic;
+  const safeImage=String(scenario.image||'').replace(/["\\\\]/g,'');
+  roomPanel.style.backgroundImage=
+    'linear-gradient(180deg,rgba(5,5,5,.70),rgba(5,5,5,.82)),url("'+safeImage+'")';
+  roomPanel.style.backgroundSize='cover';
+  roomPanel.style.backgroundPosition='center';
+  roomPanel.style.backgroundRepeat='no-repeat';
+  roomPanel.dataset.scenario=String(scenarioKey||'classic');
+}
+
 function scenarioHint(){
   const value = $('scenario').value;
   const info = SCENARIO_INFO[value] || SCENARIO_INFO.classic;
@@ -4888,6 +4901,7 @@ async function enterRoom(code) {
 
     $('entry').classList.add('hidden');
     $('game').classList.remove('hidden');
+    applyScenarioRoomBackground(room.scenario);
 
     $('currentRoomLabel').textContent = code;
     $('roomStatus').textContent = 'وضعیت: ' + room.status;
