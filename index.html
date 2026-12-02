@@ -8941,3 +8941,36 @@ body.mafia-entry-open{overflow:hidden!important}
 #lobbyChooser .lobby-choice{min-height:250px}
 @media(max-width:700px){#lobbyChooser .lobby-choice{min-height:170px}}
 </style>
+
+
+<style id="mafia-lobby-artwork-visible-fix-v3">
+/* اصلاح منبع تصاویر: نسخه قبلی در pseudo-element با URLهای نامعتبر override شده بود */
+#entry #lobbyChooser .lobby-choice{
+  position:relative!important;isolation:isolate!important;overflow:hidden!important;
+  background:#090807!important;
+}
+#entry #lobbyChooser .lobby-choice::before{
+  content:""!important;position:absolute!important;z-index:-2!important;
+  inset:0 0 28% 0!important;display:block!important;
+  background-repeat:no-repeat!important;background-size:cover!important;
+  background-position:center 38%!important;opacity:1!important;
+  transform:none!important;
+}
+#entry #lobbyChooser .training-choice::before{
+  background-image:url("https://images.unsplash.com/photo-1507842217343-583bb7270b66?auto=format&fit=crop&w=1200&q=85")!important;
+}
+#entry #lobbyChooser .friendly-choice::before{
+  background-image:url("https://www.you-event.ru/wp-content/uploads/2023/07/group-gangsters-playing-poker-around-dark-room-with-lights-smoke-generative-ai.jpg.webp")!important;
+  background-position:center 44%!important;
+}
+#entry #lobbyChooser .pro-choice::before{
+  background-image:url("https://nezzal.com/assets/mafia-cover-C-iLFZqd.png")!important;
+  background-position:center 34%!important;
+}
+#entry #lobbyChooser .lobby-choice::after{
+  content:""!important;position:absolute!important;z-index:-1!important;inset:0!important;
+  display:block!important;pointer-events:none!important;
+  background:linear-gradient(180deg,rgba(5,5,5,.02) 0%,rgba(5,5,5,.12) 30%,rgba(8,8,8,.78) 66%,#080808 100%)!important;
+}
+#entry #lobbyChooser .lobby-choice>*{position:relative;z-index:1}
+</style>
