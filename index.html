@@ -5286,130 +5286,19 @@ async function enterRoom(code) {
       if(Math.max(1,Number(progress?.level)||1)<requiredLevel)throw new Error('حداقل سطح لازم برای این اتاق '+requiredLevel+' است.');
     }
 
-    const existingResult = await db.listRows({
-      databaseId: CFG.database,
-      tableId: CFG.players,
-      queries: [
-        Appwrite.Query.equal('roomcode', code),
-        Appwrite.Query.equal('UserId', userId),
-        Appwrite.Query.limit(1)
-      ]
+    const playerName = (userName || getName() || 'بازیکن').trim();
+    const ensured = await callSocial('ensureRoomPlayer', {
+      roomcode: code,
+      PlayerName: playerName,
+      avatarFileId: savedAvatarRef || ''
     });
-
-    let playerRowId = '';
-    let playerReady = false;
-
-    if (!existingResult.rows.length) {
-      if (room.status !== 'waiting') {
-        throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
-      }
-
-      const playersResult = await db.listRows({
-        databaseId: CFG.database,
-        tableId: CFG.players,
-        queries: [
-          Appwrite.Query.equal('roomcode', code),
-          Appwrite.Query.limit(100)
-        ]
-      });
-
-      const maxPlayers = Number(room.maxplayers) || 10;
-
-      if (playersResult.rows.length >= maxPlayers) {
-        throw new Error('ظرفیت اتاق تکمیل است.');
-      }
-
-      const playerName = (userName || getName() || 'بازیکن').trim();
-
-      const playerData = {
-        roomcode: code,
-        PlayerName: playerName,
-        UserId: userId,
-        isReady: true,
-        isAlive: true,
-        isSilenced: false,
-        canVote: true,
-        hasSpoken: false,
-        isModerator: room.hostId === userId
-      };
-
-      // avatarFileId در بعضی نسخه‌های جدول players هنوز ایجاد نشده است.
-      // ابتدا با فیلد آواتار تلاش می‌کنیم و در صورت ناسازگاری schema بدون آن ادامه می‌دهیم.
-      if (savedAvatarRef) playerData.avatarFileId = savedAvatarRef;
-      let playerRow;
-      try {
-        playerRow = await db.createRow({
-          databaseId: CFG.database,
-          tableId: CFG.players,
-          rowId: Appwrite.ID.unique(),
-          data: playerData
-        });
-      } catch (createPlayerError) {
-        if (!Object.prototype.hasOwnProperty.call(playerData, 'avatarFileId')) throw createPlayerError;
-        console.warn('Player avatar column unavailable; retrying without avatarFileId:', createPlayerError);
-        delete playerData.avatarFileId;
-        playerRow = await db.createRow({
-          databaseId: CFG.database,
-          tableId: CFG.players,
-          rowId: Appwrite.ID.unique(),
-          data: playerData
-        });
-      }
-
-      playerRowId = playerRow.$id;
-      playerReady = true;
-
-    } else {
-      const existingPlayer = existingResult.rows[0];
-
-      playerRowId = existingPlayer.$id;
-      playerReady = true;
-
-      const updates = {};
-      if (existingPlayer.isReady !== true) updates.isReady = true;
-      const correctName = (userName || getName() || 'بازیکن').trim();
-
-      // سازنده اتاق همیشه گرداننده اصلی همان اتاق باقی می‌ماند.
-      if (room.hostId === userId && existingPlayer.isModerator !== true) {
-        updates.isModerator = true;
-      }
-
-      if (existingPlayer.PlayerName !== correctName) {
-        updates.PlayerName = correctName;
-      }
-
-      if (
-        savedAvatarRef &&
-        existingPlayer.avatarFileId !== savedAvatarRef
-      ) {
-        updates.avatarFileId = savedAvatarRef;
-      }
-
-      if (Object.keys(updates).length) {
-        const avatarUpdate = updates.avatarFileId;
-        delete updates.avatarFileId;
-        if (Object.keys(updates).length) {
-          await db.updateRow({
-            databaseId: CFG.database,
-            tableId: CFG.players,
-            rowId: playerRowId,
-            data: updates
-          });
-        }
-        if (avatarUpdate) {
-          try {
-            await db.updateRow({
-              databaseId: CFG.database,
-              tableId: CFG.players,
-              rowId: playerRowId,
-              data: { avatarFileId: avatarUpdate }
-            });
-          } catch (avatarError) {
-            console.warn('Player avatar column unavailable; keeping room entry:', avatarError);
-          }
-        }
-      }
+    const playerRow = ensured?.playerRow;
+    if (!ensured?.success || !playerRow?.$id) {
+      throw new Error(ensured?.message || 'ثبت بازیکن در اتاق ناموفق بود.');
     }
+
+    const playerRowId = playerRow.$id;
+    const playerReady = playerRow.isReady === true;
 
     myPlayerRow = playerRowId;
     ready = playerReady;
