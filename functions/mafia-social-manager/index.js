@@ -1745,6 +1745,151 @@ async function joinFamily(userId,b){await ensureFamilyStorage();const code=clean
 async function getFamilyDetails(userId,b){await ensureFamilyStorage();const id=clean(b.familyId,100),mine=await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id),equalQuery('userId',userId)]);if(!mine.length)throw Error('فقط اعضای خانواده می‌توانند جزئیات آن را ببینند.');const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',id)]))[0];if(!family)throw Error('خانواده پیدا نشد.');return{success:true,family,members:await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id)])}}
 async function requestFamilyAlliance(userId,b){await ensureFamilyStorage();const mine=(await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]))[0];if(!mine)throw Error('ابتدا عضو یک خانواده شو.');if(mine.role!=='leader')throw Error('فقط رئیس خانواده می‌تواند درخواست اتحاد بدهد.');const targetId=clean(b.targetFamilyId,100);if(targetId===mine.familyId)throw Error('نمی‌توانی با خانواده خودت متحد شوی.');if(!(await listRows(FAMILY_TABLES.families,[equalQuery('$id',targetId)])).length)throw Error('خانواده مقصد پیدا نشد.');if((await listRows(FAMILY_TABLES.alliances,[equalQuery('familyId',mine.familyId),equalQuery('targetFamilyId',targetId)])).length)throw Error('درخواست اتحاد قبلاً ثبت شده است.');await createRow(FAMILY_TABLES.alliances,{familyId:mine.familyId,targetFamilyId:targetId,createdBy:userId,status:'pending'});return{success:true}}
 
+
+// ==========================================
+// MAFIA MAN PROGRESSION HUB
+// Leaderboard, missions, tournaments and match archive
+// ==========================================
+const HUB_TABLES = {
+  activity: 'mm_activity_2026',
+  tournaments: 'mm_tournaments_2026',
+  tournamentMembers: 'mm_tournament_members_2026'
+};
+async function ensureHubTable(id,name,columns){
+  try { await api('/tablesdb/'+CONFIG.databaseId+'/tables/'+id); return; }
+  catch(e){ if(!/not found|could not be found|404/i.test(e.message)) throw e; }
+  try {
+    await api('/tablesdb/'+CONFIG.databaseId+'/tables',{
+      method:'POST',
+      body:{tableId:id,name,columns,indexes:[],permissions:[],rowSecurity:false}
+    });
+  } catch(e){ if(!/already exists|duplicate|409/i.test(e.message)) throw e; }
+}
+async function ensureHubStorage(){
+  await ensureHubTable(HUB_TABLES.activity,'MAFIA MAN Activity',[
+    {key:'userId',type:'varchar',size:100,required:true},
+    {key:'type',type:'varchar',size:32,required:true},
+    {key:'title',type:'varchar',size:120,required:true},
+    {key:'payload',type:'varchar',size:5000,required:false},
+    {key:'referenceId',type:'varchar',size:100,required:false},
+    {key:'createdAt',type:'datetime',required:true}
+  ]);
+  await ensureHubTable(HUB_TABLES.tournaments,'MAFIA MAN Tournaments',[
+    {key:'ownerId',type:'varchar',size:100,required:true},
+    {key:'name',type:'varchar',size:80,required:true},
+    {key:'description',type:'varchar',size:300,required:false},
+    {key:'status',type:'varchar',size:20,required:true},
+    {key:'startsAt',type:'datetime',required:false},
+    {key:'maxPlayers',type:'integer',required:true},
+    {key:'createdAt',type:'datetime',required:true}
+  ]);
+  await ensureHubTable(HUB_TABLES.tournamentMembers,'MAFIA MAN Tournament Members',[
+    {key:'tournamentId',type:'varchar',size:100,required:true},
+    {key:'userId',type:'varchar',size:100,required:true},
+    {key:'playerName',type:'varchar',size:80,required:true},
+    {key:'joinedAt',type:'datetime',required:true}
+  ]);
+}
+async function recordHubEvent(userId,b){
+  await ensureHubStorage();
+  const type=clean(b.type,32);
+  const allowed=['game_result','phase','vote','night_action','speech'];
+  if(!allowed.includes(type)) throw Error('نوع رویداد معتبر نیست.');
+  const referenceId=clean(b.referenceId,100);
+  const payload=JSON.stringify(b.payload||{}).slice(0,4900);
+  if(type==='game_result' && referenceId){
+    const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId)]);
+    if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
+  }
+  await createRow(HUB_TABLES.activity,{
+    userId,type,title:clean(b.title||type,120),payload,referenceId,
+    createdAt:new Date().toISOString()
+  });
+  if(type==='game_result'){
+    const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
+    const profile=profiles[0];
+    if(profile){
+      const won=Boolean(b.payload&&b.payload.won);
+      const games=Number(profile.gamesPlayed||0)+1;
+      const wins=Number(profile.wins||0)+(won?1:0);
+      const losses=Number(profile.losses||0)+(won?0:1);
+      const xp=Number(profile.xp||0)+(won?50:20);
+      await updateRow(CONFIG.profilesTable,profile.$id,{
+        gamesPlayed:games,wins,losses,xp,level:Math.max(1,Math.floor(xp/250)+1)
+      });
+    }
+  }
+  return {success:true,message:'رویداد ثبت شد.'};
+}
+async function getProgressHub(userId){
+  await ensureHubStorage();
+  const [profiles,activities,tournaments,members]=await Promise.all([
+    listRows(CONFIG.profilesTable),
+    listRows(HUB_TABLES.activity,[equalQuery('userId',userId)]),
+    listRows(HUB_TABLES.tournaments),
+    listRows(HUB_TABLES.tournamentMembers,[equalQuery('userId',userId)])
+  ]);
+  const ranked=profiles.slice().sort((a,b)=>
+    (Number(b.xp||0)-Number(a.xp||0)) ||
+    (Number(b.wins||0)-Number(a.wins||0))
+  ).slice(0,50).map((p,i)=>({
+    rank:i+1,username:p.username||p.firstName||'بازیکن',
+    level:Number(p.level||1),xp:Number(p.xp||0),
+    wins:Number(p.wins||0),gamesPlayed:Number(p.gamesPlayed||0)
+  }));
+  const today=new Date().toISOString().slice(0,10);
+  const todayGames=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='game_result').length;
+  const todaySpeech=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='speech').length;
+  return {
+    success:true,leaderboard:ranked,activities:activities.slice(-40).reverse(),
+    tournaments:tournaments.filter(t=>t.status!=='cancelled').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),
+    myTournamentIds:members.map(m=>m.tournamentId),
+    missions:[
+      {id:'play1',title:'یک بازی کامل انجام بده',target:1,progress:Math.min(1,todayGames),reward:30},
+      {id:'play3',title:'سه بازی در یک روز انجام بده',target:3,progress:Math.min(3,todayGames),reward:80},
+      {id:'speech1',title:'در گفتگوی روز شرکت کن',target:1,progress:Math.min(1,todaySpeech),reward:20}
+    ]
+  };
+}
+async function createHubTournament(userId,b){
+  await ensureHubStorage();
+  const name=clean(b.name,80),description=clean(b.description,300);
+  const maxPlayers=Number(b.maxPlayers||16);
+  if(name.length<3) throw Error('نام مسابقه حداقل ۳ حرف باشد.');
+  if(!Number.isInteger(maxPlayers)||maxPlayers<4||maxPlayers>64) throw Error('ظرفیت مسابقه باید بین ۴ تا ۶۴ نفر باشد.');
+  const row=await createRow(HUB_TABLES.tournaments,{
+    ownerId:userId,name,description,status:'open',
+    startsAt:b.startsAt?new Date(b.startsAt).toISOString():'',
+    maxPlayers,createdAt:new Date().toISOString()
+  });
+  await createRow(HUB_TABLES.tournamentMembers,{
+    tournamentId:row.$id,userId,playerName:'میزبان',joinedAt:new Date().toISOString()
+  });
+  return {success:true,tournament:row,message:'مسابقه ساخته شد.'};
+}
+async function joinHubTournament(userId,b){
+  await ensureHubStorage();
+  const id=clean(b.tournamentId,100);
+  const tournament=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',id)]))[0];
+  if(!tournament||tournament.status!=='open') throw Error('این مسابقه در دسترس ثبت‌نام نیست.');
+  const existing=await listRows(HUB_TABLES.tournamentMembers,[equalQuery('tournamentId',id),equalQuery('userId',userId)]);
+  if(existing.length) return {success:true,message:'قبلاً در این مسابقه ثبت‌نام کرده‌ای.'};
+  const members=await listRows(HUB_TABLES.tournamentMembers,[equalQuery('tournamentId',id)]);
+  if(members.length>=Number(tournament.maxPlayers||16)) throw Error('ظرفیت مسابقه تکمیل شده است.');
+  await createRow(HUB_TABLES.tournamentMembers,{
+    tournamentId:id,userId,playerName:clean(b.playerName||'بازیکن',80),joinedAt:new Date().toISOString()
+  });
+  return {success:true,message:'ثبت‌نام در مسابقه انجام شد.'};
+}
+async function listHubTournamentMembers(userId,b){
+  await ensureHubStorage();
+  const id=clean(b.tournamentId,100);
+  const t=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',id)]))[0];
+  if(!t) throw Error('مسابقه پیدا نشد.');
+  const members=await listRows(HUB_TABLES.tournamentMembers,[equalQuery('tournamentId',id)]);
+  return {success:true,tournament:t,members};
+}
+
 // ==========================================
 // MAFIA MAN - MAIN FUNCTION HANDLER
 // ==========================================
@@ -1944,6 +2089,23 @@ case 'createFamily': result=await createFamily(userId,body); break;
 case 'joinFamily': result=await joinFamily(userId,body); break;
 case 'getFamilyDetails': result=await getFamilyDetails(userId,body); break;
 case 'requestFamilyAlliance': result=await requestFamilyAlliance(userId,body); break;
+
+
+          case 'getProgressHub':
+            result = await getProgressHub(userId);
+            break;
+          case 'recordHubEvent':
+            result = await recordHubEvent(userId, body);
+            break;
+          case 'createHubTournament':
+            result = await createHubTournament(userId, body);
+            break;
+          case 'joinHubTournament':
+            result = await joinHubTournament(userId, body);
+            break;
+          case 'listHubTournamentMembers':
+            result = await listHubTournamentMembers(userId, body);
+            break;
 
           // --------------------------
           // STORE - WALLET AND ITEMS
