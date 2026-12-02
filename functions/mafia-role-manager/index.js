@@ -257,6 +257,25 @@ export default async ({ req, res, log, error }) => {
     const isAlive = uid =>
       alive().some(p => p.UserId === uid);
 
+    async function hasUsed(uid, type) {
+      const history = await getVotes('abilityHistory');
+      return history.some(v => v.voterId === uid && v.voteType === type);
+    }
+
+    async function recordOnce(uid, type, targetId) {
+      return addVote({ voterId: uid, targetId: targetId || uid, phase: 'abilityHistory', voteType: type });
+    }
+
+    async function removePlayer(uid) {
+      const player = players.find(p => p.UserId === uid);
+      if (!player || player.isAlive === false) return false;
+      await update(C.players, player.$id, { isAlive: false, canVote: false, isSilenced: false });
+      player.isAlive = false;
+      player.canVote = false;
+      player.isSilenced = false;
+      return true;
+    }
+
     async function reload() {
       room = await getRoom();
       players = await getPlayers();
@@ -281,23 +300,14 @@ async function phase(next) {
     isPaused: false
   };
 
-  // هنگام ورود به بحث، اگر گوینده فعلی زنده نیست،
-  // اولین بازیکن زنده گوینده می‌شود.
   if (next === 'discussion') {
-    const currentSpeakerIsAlive = players.some(
-      p =>
-        p.UserId === room.currentSpeakerId &&
-        p.isAlive !== false
-    );
-
-    if (!currentSpeakerIsAlive) {
-      const firstAlive = players.find(
-        p => p.isAlive !== false
-      );
-
-      changes.currentSpeakerId = firstAlive?.UserId || '';
-      room.currentSpeakerId = changes.currentSpeakerId;
-    }
+    const livingPlayers = players.filter(p => p.isAlive !== false);
+    const previousIndex = livingPlayers.findIndex(p => p.UserId === room.currentSpeakerId);
+    const nextSpeaker = livingPlayers.length
+      ? livingPlayers[(previousIndex + 1 + livingPlayers.length) % livingPlayers.length]
+      : null;
+    changes.currentSpeakerId = nextSpeaker?.UserId || '';
+    room.currentSpeakerId = changes.currentSpeakerId;
   }
 
   await update(C.rooms, room.$id, changes);
@@ -398,6 +408,10 @@ async function checkWinner() {
     // ------------------------------------------
 
     if (action === 'getState') {
+      const nightRows = room.currentphase === 'night' ? await getVotes('night') : [];
+      const hasGun = nightRows.some(v => v.voteType === 'gunner_give' && v.targetId === userId) &&
+        !nightRows.some(v => v.voteType === 'gunner_shot' && v.voterId === userId) &&
+        !(await hasUsed(userId, 'gunner_shot'));
       const defenseRows = [
         'defense',
         'finalVoting'
@@ -422,6 +436,7 @@ async function checkWinner() {
           winner: room.winner,
           defenseTargetId: marker?.targetId || null
         },
+        hasGun,
         players: players.map(p => ({
           UserId: p.UserId,
           PlayerName: p.PlayerName,
@@ -525,6 +540,12 @@ async function checkWinner() {
         if (players.length >= 7) selected.push('detective');
       }
 
+      let assignedMafiaCount = selected.filter(role => MAFIA_ROLES.includes(role)).length;
+      while (assignedMafiaCount < mafiaCount(players.length)) {
+        selected.push('mafia');
+        assignedMafiaCount++;
+      }
+
       while (selected.length < players.length) {
         selected.push('citizen');
       }
@@ -574,7 +595,8 @@ async function checkWinner() {
         isPaused: false,
         winner: '',
         phaseDuration: C.night,
-        phaseStartedAt: new Date().toISOString()
+        phaseStartedAt: new Date().toISOString(),
+        currentSpeakerId: ''
       });
 
       return res.json({
@@ -758,6 +780,19 @@ async function checkWinner() {
           v.voterId === userId &&
           v.voteType === type
         );
+
+      if (ability === 'gunner_shoot') {
+        const receivedGun = nightVotes.some(v => v.voteType === 'gunner_give' && v.targetId === userId);
+        if (!receivedGun || await hasUsed(userId, 'gunner_shot')) {
+          return res.json({ success: false, message: 'برای شما اسلحه فعالی ثبت نشده یا قبلاً شلیک کرده‌اید.' }, 400);
+        }
+        if (alreadyActed('gunner_shot')) {
+          return res.json({ success: false, message: 'شلیک شما برای این شب قبلاً ثبت شده است.' }, 400);
+        }
+        await addVote({ voterId: userId, targetId, phase: 'night', voteType: 'gunner_shot' });
+        await recordOnce(userId, 'gunner_shot', targetId);
+        return res.json({ success: true, message: 'شلیک بازیکن مسلح ثبت شد.' });
+      }
 
       // مافیا و مافیای جذب‌شده
       if (MAFIA_ROLES.includes(myRole) &&
@@ -1184,12 +1219,11 @@ async function checkWinner() {
         );
 
         const sniperShots = night.filter(v =>
-          v.voteType === 'sniper_shot' &&
-          validNightAction(v)
+          v.voteType === 'sniper_shot' && validNightAction(v)
         );
-
-        // عملیات تفنگدار فعلاً فقط به‌عنوان انتخاب دریافت‌کننده ثبت می‌شود.
-        // شلیک دریافت‌کننده نیازمند کنترل جداگانه در رابط بازی است.
+        const gunnerShots = night.filter(v =>
+          v.voteType === 'gunner_shot' && validNightAction(v)
+        );
 
         const attackTargets = [];
 
@@ -1205,11 +1239,10 @@ async function checkWinner() {
         }
 
         for (const shot of sniperShots) {
-          attackTargets.push({
-            targetId: shot.targetId,
-            attackerIds: [shot.voterId],
-            type: 'sniper'
-          });
+          attackTargets.push({ targetId: shot.targetId, attackerIds: [shot.voterId], type: 'sniper' });
+        }
+        for (const shot of gunnerShots) {
+          attackTargets.push({ targetId: shot.targetId, attackerIds: [shot.voterId], type: 'gunner' });
         }
 
         const eliminated = new Set();
