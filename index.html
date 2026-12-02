@@ -5254,6 +5254,8 @@ async function enterRoom(code) {
     });
     const room = ensured?.room;
     if (!room?.$id) throw new Error('اطلاعات اتاق از سرور دریافت نشد.');
+    window.__mafiaCurrentRoomSettings = ensured?.settings || {};
+    window.__mafiaAutoStartAttempted = false;
     const playerRow = ensured?.playerRow;
     if (!ensured?.success || !playerRow?.$id) {
       throw new Error(ensured?.message || 'ثبت بازیکن در اتاق ناموفق بود.');
@@ -5307,6 +5309,8 @@ async function enterRoom(code) {
       roomPlayers = [];
       currentPhase = 'lobby';
       currentSpeakerId = '';
+      window.__mafiaCurrentRoomSettings = null;
+      window.__mafiaAutoStartAttempted = false;
       $('game')?.classList.add('hidden');
       $('entry')?.classList.remove('hidden');
     }
@@ -5647,6 +5651,31 @@ function startRoomLoops() {
     try {
       await refreshPlayers();
 await refreshGameState();
+
+      // شروع خودکار فقط توسط میزبان و پس از آماده‌شدن حداقل چهار بازیکن انجام می‌شود.
+      const roomSettings = window.__mafiaCurrentRoomSettings || {};
+      const readyCount = roomPlayers.filter(player =>
+        player.isReady === true || player.isReady === 1 ||
+        player.isReady === '1' || String(player.isReady).toLowerCase() === 'true'
+      ).length;
+      if (
+        roomSettings.autoStart === true &&
+        currentHost === userId &&
+        currentPhase === 'lobby' &&
+        readyCount >= 4 &&
+        !window.__mafiaAutoStartAttempted
+      ) {
+        window.__mafiaAutoStartAttempted = true;
+        try {
+          const startResult = await callRole('startGame');
+          if (startResult?.success === false) throw new Error(startResult.message || 'شروع خودکار ناموفق بود.');
+          say(startResult?.message || 'با آماده‌شدن چهار بازیکن، بازی به‌صورت خودکار شروع شد.');
+          await refreshGameState();
+        } catch (autoStartError) {
+          window.__mafiaAutoStartAttempted = false;
+          console.warn('Automatic room start:', autoStartError);
+        }
+      }
 
 if (['finished', 'closed'].includes(currentPhase)) {
   stopRoomLoops();
