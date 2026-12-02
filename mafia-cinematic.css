@@ -392,3 +392,28 @@ button.secondary,.secondary,.royal-leave-button,.royal-audio-enable{
 #mafiaMusicToggle[aria-pressed="true"]{border-color:#f3d99e!important;box-shadow:0 0 22px #d7ad5b55,inset 0 1px #fff3!important}
 #mafiaMusicToggle:active{transform:scale(.97)!important}
 @media(max-width:600px){#mafiaMusicToggle{left:12px!important;bottom:12px!important;min-height:42px!important;padding:0 13px!important}}
+
+
+/* Soundtrack control lives inside the in-game settings panel */
+#mafiaMusicToggle{
+  position:static!important;left:auto!important;bottom:auto!important;z-index:auto!important;
+  width:100%!important;min-height:52px!important;margin:14px 0 8px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:10px!important;padding:0 18px!important;border:1px solid rgba(225,190,119,.72)!important;
+  border-radius:14px!important;color:#f4d89f!important;
+  background:linear-gradient(145deg,#392a17,#090807)!important;
+  box-shadow:0 8px 24px #0008,0 0 18px #c89a4a20,inset 0 1px #fff2!important;
+  font:700 14px inherit!important;cursor:pointer!important;
+}
+#mafiaMusicToggle .music-symbol{font-size:21px!important;color:#f1d18b!important}
+#mafiaMusicToggle[aria-pressed="true"]{border-color:#f3d99e!important;box-shadow:0 0 22px #d7ad5b44,inset 0 1px #fff3!important}
+.game-settings-card{
+  margin:14px 0 18px;padding:18px 15px;border:1px solid rgba(220,180,103,.42);
+  border-radius:18px;background:linear-gradient(145deg,rgba(38,29,18,.88),rgba(7,7,7,.92));
+  box-shadow:0 14px 36px #0008,inset 0 1px #fff1;
+}
+.settings-heading{display:flex;align-items:center;gap:12px;color:#f3d99e}
+.settings-heading>span{display:grid;place-items:center;width:43px;height:43px;border:1px solid #9d783e;border-radius:13px;background:#21180c;font-size:23px}
+.settings-heading strong,.settings-heading small{display:block}
+.settings-heading small,.settings-note{margin-top:5px;color:#b9a27b;font-size:11px;line-height:1.9}
+#settingsContent[hidden],#profileContent[hidden]{display:none!important}
