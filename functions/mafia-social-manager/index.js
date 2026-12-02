@@ -1088,8 +1088,12 @@ async function createProfessionalRoom(userId, body) {
     throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
   }
   const scenario = clean(body.scenario || 'classic', 30).toLowerCase();
-  if (!['classic', 'commando', 'negotiation'].includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
-  if (scenario !== 'classic' && maxplayers < 10) throw new Error('سناریوهای مذاکره و تکاور حداقل به ۱۰ بازیکن نیاز دارند.');
+  const supportedScenarios = [
+    'classic', 'commando', 'negotiation', 'shadow_family',
+    'blood_contract', 'blackout', 'double_agent', 'jack', 'nostradamus'
+  ];
+  if (!supportedScenarios.includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
+  if (scenario !== 'classic' && maxplayers < 10) throw new Error('این سناریو حداقل به ۱۰ بازیکن نیاز دارد.');
   const phaseDuration = Number(body.phaseDuration || 60);
   if (![30, 45, 60, 90, 120].includes(phaseDuration)) throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
 
