@@ -312,8 +312,9 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const avatarFileId = clean(body.avatarFileId, 120);
   const players = await getPlayers(code);
   const existing = players.find(player => player.UserId === userId);
-  const isAssistant = !!settings.assistantModeratorName &&
-    playerName.localeCompare(clean(settings.assistantModeratorName, 40), 'fa', { sensitivity: 'base' }) === 0;
+  // امنیت: نام نمایشی قابل جعل است و هرگز نباید مبنای اعطای دسترسی مدیریتی باشد.
+  // تعیین دستیار باید فقط با انتخاب شناسه کاربری توسط میزبان انجام شود.
+  const isAssistant = false;
 
   if (existing) {
     const updates = {};
@@ -2337,7 +2338,8 @@ async function ensureHubStorage(){
 async function recordHubEvent(userId,b){
   await ensureHubStorage();
   const type=clean(b.type,32);
-  const allowed=['game_result','phase','vote','night_action','speech'];
+  // نتیجه برد/باخت از کلاینت پذیرفته نمی‌شود؛ این کار جلوی جعل XP و آمار را می‌گیرد.
+  const allowed=['phase','vote','night_action','speech'];
   if(!allowed.includes(type)) throw Error('نوع رویداد معتبر نیست.');
   const referenceId=clean(b.referenceId,100);
   const payload=JSON.stringify(b.payload||{}).slice(0,4900);
@@ -2566,6 +2568,7 @@ module.exports = async (context) => {
           'equipStoreItem',
           'giftStoreItem',
           'getStoreTransactions',
+          'getPublicRooms',
           // Player hub actions do not belong to a game room.
           'getProgressHub',
           'claimHubMission',
