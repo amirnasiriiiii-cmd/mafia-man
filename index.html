@@ -6032,7 +6032,7 @@ $('gamePanel').classList.toggle(
   'hidden',
   !['active', 'finished'].includes(room.status)
 );
-  $('startButton').classList.toggle('hidden',!isModerator||currentPhase!=='lobby'||room.status!=='waiting');
+  $('startButton').classList.toggle('hidden',!isModerator||currentPhase!=='lobby'||!['waiting','lobby'].includes(String(room.status||'').toLowerCase()));
   $('moderatorArea').classList.toggle('hidden',!isModerator||room.status!=='active');
   $('pauseStatus').textContent=isPaused?'بازی متوقف شده است.':'';
 
