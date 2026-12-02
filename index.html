@@ -2433,11 +2433,17 @@ body:has(#welcome:not(.hidden))::before{
         ♟
       </div>
 
-      <button class="wide secondary"
-        onclick="togglePresetAvatarPicker()">
-        انتخاب آواتار آماده
-      </button>
-
+      <div class="profile-avatar-actions">
+        <button class="profile-avatar-action primary" type="button"
+          onclick="chooseProfileAvatar()">📷 بارگذاری عکس شخصی</button>
+        <button class="profile-avatar-action" type="button"
+          onclick="togglePresetAvatarPicker()">♟ انتخاب آواتار آماده</button>
+      </div>
+      <input id="profileAvatarFileInput" type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onchange="uploadPlayerAvatar(this.files && this.files[0]); this.value='';">
+      <p class="profile-avatar-hint">JPG، PNG یا WEBP · حداکثر ۵ مگابایت</p>
       <div id="presetAvatarPanel" hidden></div>
 
     
@@ -2446,14 +2452,16 @@ body:has(#welcome:not(.hidden))::before{
     <div class="section-eyebrow">IDENTITY</div>
 
     <label for="profileUsername">نام کاربری یکتا</label>
-    <input id="profileUsername" type="text"
-      maxlength="50" placeholder="مثلاً mafia_king">
+    <input id="profileUsername" type="text" dir="ltr"
+      minlength="3" maxlength="20" autocapitalize="none"
+      autocomplete="username" spellcheck="false"
+      placeholder="مثلاً mafia_king">
 
     <label for="profileFirstName">نام</label>
-    <input id="profileFirstName" type="text" maxlength="50">
+    <input id="profileFirstName" type="text" maxlength="50" autocomplete="given-name">
 
     <label for="profileLastName">نام خانوادگی</label>
-    <input id="profileLastName" type="text" maxlength="50">
+    <input id="profileLastName" type="text" maxlength="50" autocomplete="family-name">
 
     <label for="profileAge">سن</label>
     <input id="profileAge" type="number"
@@ -3244,13 +3252,13 @@ function chooseProfileAvatar() {
   $('profileAvatarFileInput')?.click();
 }
 // ذخیره و بازیابی آواتار از حساب کاربر
-async function loadSavedAvatar() {
+async function loadSavedAvatar(fallbackRef = '') {
   try {
     const prefs = await account.getPrefs();
-    savedAvatarRef = String(prefs?.avatarFileId || '');
+    savedAvatarRef = String(prefs?.avatarFileId || fallbackRef || '');
   } catch (error) {
     console.warn('Load saved avatar:', error);
-    savedAvatarRef = '';
+    savedAvatarRef = String(fallbackRef || '');
   }
 }
 
@@ -3860,7 +3868,7 @@ async function openPlayerProfile() {
 
     $('profileBio').value = profile?.bio || '';
 
-    await loadSavedAvatar();
+    await loadSavedAvatar(profile?.avatarFileId || '');
 
     renderPlayerAvatar(
       $('profileAvatarPreview'),
