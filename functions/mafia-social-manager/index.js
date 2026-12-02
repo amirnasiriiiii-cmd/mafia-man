@@ -298,14 +298,18 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     if (!valid) throw new Error('رمز اتاق خصوصی اشتباه است.');
   }
 
-  const profileResult = await getMyProfile(userId);
-  const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
+  // برای اتاق‌های عادی با حداقل سطح ۱، نیازی به خواندن جدول پروفایل نیست.
+  // این کار ورود میزبان را از وابستگی غیرضروری به جدول profiles مستقل می‌کند.
   const minimumLevel = Math.max(
     settings.lobbyMode === 'professional' ? 3 : 1,
     Number(settings.minimumPlayerLevel) || 1
   );
-  if (playerLevel < minimumLevel) {
-    throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
+  if (minimumLevel > 1) {
+    const profileResult = await getMyProfile(userId);
+    const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
+    if (playerLevel < minimumLevel) {
+      throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
+    }
   }
 
   const playerName = clean(body.PlayerName || 'بازیکن', 60) || 'بازیکن';
