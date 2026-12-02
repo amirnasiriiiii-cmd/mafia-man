@@ -2135,32 +2135,54 @@ body:has(#welcome:not(.hidden))::before{
 @media(max-width:370px){.mafia-hub-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}}
 
 
-/* Room builder: dedicated entry button and contained setup panel */
+/* MAFIA MAN — premium room creation experience */
 #lobbyWorkspace .room-builder-toggle{
+  position:relative;isolation:isolate;overflow:hidden;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:5px;min-height:76px;margin:4px 0 14px;
-  border:1px solid #d4a957;border-radius:15px;
-  background:linear-gradient(125deg,#60451c,#1b140b 58%,#090909);
-  box-shadow:0 8px 24px #0008,inset 0 0 18px #e9bd681c;
-  color:#ffe2a1;font-size:17px;font-weight:800;
+  gap:5px;min-height:104px;margin:7px 0 18px;padding:15px;
+  border:1px solid #d7b36a;border-radius:19px;
+  background:radial-gradient(ellipse at 50% -30%,#d5a64b55,transparent 65%),linear-gradient(135deg,#302313,#100e0b 55%,#050505);
+  box-shadow:0 12px 30px #000b,inset 0 1px 0 #ffe5a455,inset 0 0 25px #d9a44118;
+  color:#ffe5ad;font-size:18px;font-weight:900;letter-spacing:.2px;
+  transition:transform .2s ease,box-shadow .2s ease;
 }
-#lobbyWorkspace .room-builder-toggle > span{font-size:22px;line-height:1}
-#lobbyWorkspace .room-builder-toggle small{font-size:11px;font-weight:400;color:#d8c39b}
-#lobbyWorkspace .room-creation-settings{margin:0 0 14px;scroll-margin-top:14px}
-#lobbyWorkspace .room-creation-settings .luxury-panel{
-  border-color:#bd9147;box-shadow:0 10px 30px #0009,inset 0 0 22px #d6a64a12;
+#lobbyWorkspace .room-builder-toggle:active{transform:scale(.985)}
+#lobbyWorkspace .builder-crown{font-size:24px;line-height:1;color:#f3ce83;text-shadow:0 0 16px #e5b75b99}
+#lobbyWorkspace .builder-button-title{font-size:18px;line-height:1.5}
+#lobbyWorkspace .room-builder-toggle small{font-size:9px;letter-spacing:2.4px;font-weight:700;color:#c4a66f}
+#lobbyWorkspace .builder-button-glow{position:absolute;inset:auto -20% -65%;height:90px;background:#dcae4b18;filter:blur(22px);z-index:-1}
+#lobbyWorkspace .room-creation-settings{margin:0 0 18px;scroll-margin-top:14px}
+#lobbyWorkspace .room-setup-card{
+  position:relative;overflow:hidden;padding:18px;
+  border:1px solid #c39a50;border-radius:20px;
+  background:radial-gradient(ellipse at 100% 0%,#b8863b22,transparent 42%),linear-gradient(155deg,#211a11,#0b0b0d 68%);
+  box-shadow:0 16px 38px #000b,inset 0 0 25px #d6a64a0d;
 }
-#lobbyWorkspace .room-builder-heading{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;
-}
-#lobbyWorkspace .room-builder-heading h3{margin:5px 0 12px}
-#lobbyWorkspace .room-builder-close{
-  flex:0 0 36px;width:36px;height:36px;padding:0;border-radius:50%;
-}
-#lobbyWorkspace .room-setting-hint{margin:5px 0 14px;color:#b9a783;font-size:11px;line-height:1.8}
+#lobbyWorkspace .room-setup-topline{display:flex;justify-content:space-between;gap:8px;align-items:center;padding-bottom:12px;margin-bottom:15px;border-bottom:1px solid #b68a4638;color:#c6a365;font-size:9px;letter-spacing:1.1px;font-weight:800}
+#lobbyWorkspace .room-setup-status{display:flex;align-items:center;gap:6px;letter-spacing:0;color:#b7a27e}
+#lobbyWorkspace .room-setup-status i{width:6px;height:6px;border-radius:50%;background:#d9ad5c;box-shadow:0 0 9px #d9ad5c}
+#lobbyWorkspace .room-builder-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#lobbyWorkspace .room-builder-heading h3{margin:5px 0 4px;color:#f3d69e;font-size:21px}
+#lobbyWorkspace .room-setup-subtitle{margin:0 0 14px;color:#b8a98c;font-size:11px;line-height:1.9}
+#lobbyWorkspace .room-builder-close{flex:0 0 36px;width:36px;height:36px;padding:0;border:1px solid #a9854a;border-radius:50%;background:#17130d;color:#f2d49a}
+#lobbyWorkspace .room-setting-block{margin:13px 0;padding:13px;border:1px solid #8f6c383d;border-radius:14px;background:linear-gradient(120deg,#ffffff08,#00000018)}
+#lobbyWorkspace .room-setting-title{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+#lobbyWorkspace .room-setting-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border:1px solid #b78d4b66;border-radius:10px;background:#b78d4b17;color:#f1cc83;font-size:17px}
+#lobbyWorkspace .room-setting-title b{display:block;color:#ead3a7;font-size:13px}
+#lobbyWorkspace .room-setting-title small{display:block;margin-top:3px;color:#a99a7d;font-size:10px}
+#lobbyWorkspace .room-setting-select{width:100%;min-height:46px;padding:10px 12px;border:1px solid #96733f;border-radius:11px;background:#0d0c0a;color:#f5e2bd;font-size:14px;outline:none}
+#lobbyWorkspace .room-setting-select:focus{border-color:#e0b65e;box-shadow:0 0 0 3px #d8aa4b20}
+#lobbyWorkspace .scenario-preview{height:125px;margin:12px 0 8px;border-radius:11px}
+#lobbyWorkspace .scenario-preview-label{font-size:15px}
+#lobbyWorkspace .room-setup-footer{margin-top:17px;padding-top:13px;border-top:1px solid #b68a4638}
+#lobbyWorkspace .room-setup-note{margin-bottom:12px;color:#c1ad87;font-size:10px;line-height:1.8}
+#lobbyWorkspace .room-setup-note span{color:#e0b65e;margin-left:5px}
+#lobbyWorkspace .room-create-submit{min-height:52px;border:1px solid #f0cd83;border-radius:13px;background:linear-gradient(110deg,#b17d32,#e1bb68 48%,#956522);color:#171006;font-weight:900;box-shadow:0 8px 20px #bd8c3c30}
+#lobbyWorkspace .room-create-submit span{margin-left:7px;font-size:17px}
 @media(max-width:430px){
-  #lobbyWorkspace .room-builder-toggle{min-height:70px;font-size:16px}
-  #lobbyWorkspace .room-creation-settings .luxury-panel{padding:14px}
+  #lobbyWorkspace .room-builder-toggle{min-height:96px}
+  #lobbyWorkspace .room-setup-card{padding:13px}
+  #lobbyWorkspace .room-setting-block{padding:11px}
 }
 
 </style>
@@ -2566,62 +2588,63 @@ body:has(#welcome:not(.hidden))::before{
 
     <button id="openRoomBuilder" class="wide gold-action room-builder-toggle" type="button"
       onclick="toggleRoomCreationSettings(true)" aria-expanded="false" aria-controls="roomCreationSettings">
-      <span aria-hidden="true">♛</span> ساخت بازی جدید
-      <small>تنظیمات اتاق و شروع بازی</small>
+      <span class="builder-crown" aria-hidden="true">♛</span>
+      <span class="builder-button-title">ساخت اتاق بازی</span>
+      <small>CREATE YOUR PRIVATE GAME</small>
+      <span class="builder-button-glow" aria-hidden="true"></span>
     </button>
 
     <div id="roomCreationSettings" class="room-creation-settings hidden">
-    <div class="panel luxury-panel">
-      <div class="room-builder-heading">
-        <div><div class="section-eyebrow">CREATE YOUR ROOM</div><h3>تنظیمات ساخت اتاق</h3></div>
-        <button class="secondary room-builder-close" type="button" onclick="toggleRoomCreationSettings(false)" aria-label="بستن تنظیمات">✕</button>
-      </div>
+      <section class="panel luxury-panel room-setup-card" aria-labelledby="roomSetupTitle">
+        <div class="room-setup-topline"><span>MAFIA MAN • PRIVATE ROOM</span><span class="room-setup-status"><i></i> پیکربندی اتاق</span></div>
+        <div class="room-builder-heading">
+          <div>
+            <div class="section-eyebrow">THE SECRET FAMILY</div>
+            <h3 id="roomSetupTitle">طراحی اتاق بازی</h3>
+            <p class="room-setup-subtitle">جزئیات بازی را انتخاب کن و اتاق اختصاصی خودت را بساز.</p>
+          </div>
+          <button class="secondary room-builder-close" type="button" onclick="toggleRoomCreationSettings(false)" aria-label="بستن تنظیمات">✕</button>
+        </div>
 
-      <label for="maxPlayers">ظرفیت اتاق</label>
-      <select id="maxPlayers">
-        <option value="4">۴ بازیکن</option>
-        <option value="5">۵ بازیکن</option>
-        <option value="6">۶ بازیکن</option>
-        <option value="7">۷ بازیکن</option>
-        <option value="8">۸ بازیکن</option>
-        <option value="9">۹ بازیکن</option>
-        <option value="10">۱۰ بازیکن</option>
-        <option value="11">۱۱ بازیکن</option>
-        <option value="12" selected>۱۲ بازیکن</option>
-      </select>
+        <div class="room-setting-block">
+          <div class="room-setting-title"><span class="room-setting-icon">♟</span><div><b>ظرفیت بازیکنان</b><small>تعداد صندلی‌های اتاق را مشخص کن</small></div></div>
+          <select id="maxPlayers" class="room-setting-select">
+            <option value="4">۴ بازیکن</option><option value="5">۵ بازیکن</option>
+            <option value="6">۶ بازیکن</option><option value="7">۷ بازیکن</option>
+            <option value="8">۸ بازیکن</option><option value="9">۹ بازیکن</option>
+            <option value="10">۱۰ بازیکن</option><option value="11">۱۱ بازیکن</option>
+            <option value="12" selected>۱۲ بازیکن</option>
+          </select>
+        </div>
 
-      <label>سناریو</label>
-      <select id="scenario" onchange="scenarioHint()">
-        <option value="classic">کلاسیک</option>
-        <option value="commando">تکاور</option>
-        <option value="negotiation">مذاکره</option>
-      </select>
+        <div class="room-setting-block">
+          <div class="room-setting-title"><span class="room-setting-icon">♛</span><div><b>سناریوی بازی</b><small>فضای رقابت و سبک داستان را انتخاب کن</small></div></div>
+          <select id="scenario" class="room-setting-select" onchange="scenarioHint()">
+            <option value="classic">کلاسیک</option>
+            <option value="commando">تکاور</option>
+            <option value="negotiation">مذاکره</option>
+          </select>
+          <div class="scenario-preview">
+            <img id="scenarioPreviewImage" src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900" alt="تصویر سناریوی کلاسیک">
+            <div id="scenarioPreviewLabel" class="scenario-preview-label">♛ سناریوی کلاسیک</div>
+          </div>
+          <div id="scenarioInfo" class="action-note">سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.</div>
+        </div>
 
-<div class="scenario-preview">
-  <img id="scenarioPreviewImage"
-       src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900"
-       alt="تصویر سناریوی کلاسیک">
-  <div id="scenarioPreviewLabel" class="scenario-preview-label">
-    ♛ سناریوی کلاسیک
-  </div>
-</div>
+        <div class="room-setting-block">
+          <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان هر مرحله</b><small>مدت زمان مرحله‌های زمان‌دار بازی</small></div></div>
+          <select id="phaseDuration" class="room-setting-select">
+            <option value="30">۳۰ ثانیه</option><option value="45">۴۵ ثانیه</option>
+            <option value="60" selected>۶۰ ثانیه</option><option value="90">۹۰ ثانیه</option>
+            <option value="120">۱۲۰ ثانیه</option>
+          </select>
+        </div>
 
-      <div id="scenarioInfo" class="action-note">
-        سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.
-      </div>
-
-      <label for="phaseDuration">مدت هر مرحله بازی</label>
-      <select id="phaseDuration">
-        <option value="30">۳۰ ثانیه</option>
-        <option value="45">۴۵ ثانیه</option>
-        <option value="60" selected>۶۰ ثانیه</option>
-        <option value="90">۹۰ ثانیه</option>
-        <option value="120">۱۲۰ ثانیه</option>
-      </select>
-      <p class="small room-setting-hint">این زمان برای مرحله‌های زمان‌دار بازی استفاده می‌شود.</p>
-
-      <button class="wide gold-action" onclick="createRoom()">♛ ساخت اتاق و ورود</button>
-    </div>
+        <div class="room-setup-footer">
+          <div class="room-setup-note"><span>◆</span> تو به‌عنوان سازنده، گرداننده این اتاق خواهی بود.</div>
+          <button class="wide gold-action room-create-submit" onclick="createRoom()"><span>♛</span> ساخت اتاق و ورود به بازی</button>
+        </div>
+      </section>
     </div>
 
     <div class="panel luxury-panel">
