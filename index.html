@@ -4645,8 +4645,8 @@ function startLobbyExpiryWatch() {
     $('mainMenu')?.classList.remove('hidden');
     say('این اتاق تا ۳۰ دقیقه شروع نشد و به‌صورت خودکار بسته شد.');
   };
-  update();
   lobbyExpiryInterval=setInterval(update,1000);
+  update();
 }
 
 /* ورود با کد اتاق */
@@ -5005,6 +5005,7 @@ async function loadPublicRooms() {
       const expiryChip = document.createElement('span');
       expiryChip.className = 'room-detail-chip';
       expiryChip.style.color = '#e9bd68';
+      let countdown=null;
       const updateExpiryChip = () => {
         if(!item.expiresAt){expiryChip.textContent='⏳ مهلت شروع: ۳۰ دقیقه';return;}
         const remaining=Math.max(0,item.expiresAt-Date.now());
@@ -5012,12 +5013,12 @@ async function loadPublicRooms() {
         const ss=String(Math.floor((remaining%60000)/1000)).padStart(2,'0');
         expiryChip.textContent='⏳ مهلت شروع: '+mm+':'+ss;
         if(remaining<=0){
-          clearInterval(countdown);
+          if(countdown)clearInterval(countdown);
           loadPublicRooms();
         }
       };
+      countdown=setInterval(updateExpiryChip,1000);
       updateExpiryChip();
-      const countdown=setInterval(updateExpiryChip,1000);
       lobbyCountdownIntervals.push(countdown);
 
       details.append(playerChip, scenarioChip, expiryChip);
