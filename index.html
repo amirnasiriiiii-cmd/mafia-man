@@ -1564,6 +1564,46 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 .pro-arena-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.pro-arena-actions button{font-size:11px;padding:9px 5px}
 @media(max-width:390px){.pro-arena-actions{grid-template-columns:1fr}.pro-arena-head h3{font-size:16px}}
 
+
+/* MAFIA MAN — mafia artwork for the three lobby choices */
+#lobbyChooser .lobby-choice{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background-color:#090909;
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:cover;
+  text-shadow:0 2px 8px #000;
+}
+#lobbyChooser .lobby-choice::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(180deg,rgba(5,5,5,.22) 0%,rgba(5,5,5,.58) 42%,rgba(5,5,5,.96) 100%);
+}
+#lobbyChooser .lobby-choice > *{position:relative}
+#lobbyChooser .training-choice{
+  background-image:linear-gradient(145deg,rgba(8,15,13,.25),rgba(4,8,8,.78)),url('https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1000&auto=format&fit=crop');
+}
+#lobbyChooser .friendly-choice{
+  background-image:linear-gradient(145deg,rgba(15,10,5,.2),rgba(7,6,5,.82)),url('https://www.you-event.ru/wp-content/uploads/2023/07/group-gangsters-playing-poker-around-dark-room-with-lights-smoke-generative-ai.jpg.webp');
+}
+#lobbyChooser .pro-choice{
+  background-image:linear-gradient(145deg,rgba(10,7,4,.18),rgba(4,4,4,.84)),url('https://nezzal.com/assets/mafia-cover-C-iLFZqd.png');
+}
+#lobbyChooser .choice-icon{
+  background:rgba(8,7,6,.76);
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
+}
+#lobbyChooser .choice-kicker,
+#lobbyChooser .lobby-choice strong,
+#lobbyChooser .choice-desc,
+#lobbyChooser .choice-features{color:#fff0d1;text-shadow:0 2px 7px #000,0 0 12px #000}
+#lobbyChooser .choice-enter{text-shadow:none}
+
 /* MAFIA MAN — refined lobby selection */
 #lobbyChooser.lobby-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;margin-top:18px}
 #lobbyChooser .lobby-choice{min-height:250px;padding:20px 12px 13px;gap:10px;border-radius:20px;border:1px solid rgba(202,162,91,.62);background:radial-gradient(ellipse at 50% 0%,rgba(197,151,72,.19),transparent 62%),linear-gradient(155deg,#211c15 0%,#111113 68%,#090909 100%);box-shadow:0 12px 28px #0008,inset 0 1px 0 #fff1}
