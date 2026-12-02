@@ -417,3 +417,21 @@ button.secondary,.secondary,.royal-leave-button,.royal-audio-enable{
 .settings-heading strong,.settings-heading small{display:block}
 .settings-heading small,.settings-note{margin-top:5px;color:#b9a27b;font-size:11px;line-height:1.9}
 #settingsContent[hidden],#profileContent[hidden]{display:none!important}
+
+
+/* Cinematic soundtrack: warm gold glow while the score is playing */
+#mafiaMusicToggle[aria-pressed="true"]{
+  background:linear-gradient(135deg,#59421f,#171006 72%)!important;
+  box-shadow:0 0 0 1px #e6c27a44,0 0 26px #d9ad5b55,inset 0 1px #fff4!important;
+  animation:mafiaSoundGlow 3.8s ease-in-out infinite;
+}
+#mafiaMusicToggle[aria-pressed="true"] .music-symbol{
+  text-shadow:0 0 12px #f5d58c,0 0 24px #d9ad5b;
+}
+@keyframes mafiaSoundGlow{
+  0%,100%{box-shadow:0 0 0 1px #e6c27a33,0 0 15px #d9ad5b30,inset 0 1px #fff3}
+  50%{box-shadow:0 0 0 1px #e6c27a66,0 0 28px #d9ad5b66,inset 0 1px #fff5}
+}
+@media(prefers-reduced-motion:reduce){
+  #mafiaMusicToggle[aria-pressed="true"]{animation:none}
+}
