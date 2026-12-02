@@ -851,6 +851,29 @@ async function respondChallenge(
 // ------------------------------------------
 
 
+async function updateRoomForLeave(roomId, changes) {
+  try {
+    await updateRow(CONFIG.roomsTable, roomId, changes);
+  } catch (error) {
+    // currentSpeakerId در بعضی نسخه‌های جدول rooms وجود ندارد.
+    // در این حالت، سایر تغییرات خروج را بدون آن فیلد ثبت می‌کنیم.
+    const message = String(error?.message || error || '');
+    const mentionsSpeakerField = Object.prototype.hasOwnProperty.call(
+      changes,
+      'currentSpeakerId'
+    ) && /currentSpeakerId|unknown attribute|attribute.*not found|invalid.*attribute/i.test(message);
+
+    if (!mentionsSpeakerField) throw error;
+
+    const compatibleChanges = { ...changes };
+    delete compatibleChanges.currentSpeakerId;
+
+    if (Object.keys(compatibleChanges).length) {
+      await updateRow(CONFIG.roomsTable, roomId, compatibleChanges);
+    }
+  }
+}
+
 async function leaveRoom(userId, roomcode) {
   roomcode = clean(roomcode, 100);
 
@@ -859,21 +882,20 @@ async function leaveRoom(userId, roomcode) {
   }
 
   const room = await getRoom(roomcode);
-
   if (!room) {
     throw new Error('اتاق پیدا نشد.');
   }
 
   const players = await getPlayers(roomcode);
-  const me = players.find(p => p.UserId === userId);
+  const me = players.find(player => player.UserId === userId);
 
   if (!me) {
     throw new Error('شما عضو این اتاق نیستید.');
   }
 
-  // خروج میزبان: اتاق بسته می‌شود و میزبان منتقل نمی‌شود.
+  // میزبان خارج می‌شود: اتاق بسته می‌شود و مالکیت به فرد دیگری منتقل نمی‌شود.
   if (room.hostId === userId) {
-    await updateRow(CONFIG.roomsTable, room.$id, {
+    await updateRoomForLeave(room.$id, {
       hostId: '',
       assistantModeratorId: '',
       currentSpeakerId: '',
@@ -882,11 +904,9 @@ async function leaveRoom(userId, roomcode) {
       isPaused: true
     });
 
-    // حذف بازیکنان مستقل از یکدیگر انجام می‌شود.
+    // ابتدا اتاق بسته می‌شود؛ سپس پاک‌سازی اعضا مستقل انجام می‌شود.
     const results = await Promise.allSettled(
-      players.map(player =>
-        deleteRow(CONFIG.playersTable, player.$id)
-      )
+      players.map(player => deleteRow(CONFIG.playersTable, player.$id))
     );
 
     const failedDeletes = results.filter(
@@ -904,7 +924,7 @@ async function leaveRoom(userId, roomcode) {
     };
   }
 
-  // خروج بازیکن عادی
+  // خروج بازیکن عادی؛ میزبان و وضعیت اتاق دست‌نخورده می‌ماند.
   const roomChanges = {};
 
   if (room.assistantModeratorId === userId) {
@@ -916,11 +936,7 @@ async function leaveRoom(userId, roomcode) {
   }
 
   if (Object.keys(roomChanges).length) {
-    await updateRow(
-      CONFIG.roomsTable,
-      room.$id,
-      roomChanges
-    );
+    await updateRoomForLeave(room.$id, roomChanges);
   }
 
   await deleteRow(CONFIG.playersTable, me.$id);
