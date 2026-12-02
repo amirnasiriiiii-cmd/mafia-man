@@ -1732,6 +1732,19 @@ async function saveMyProfile(userId, body) {
 }
 
 
+
+// ==========================================
+// SECRET FAMILIES - PLAYER GROUPS
+// ==========================================
+const FAMILY_TABLES={families:'6b0f1a2b3c4d5e6f7a8b',members:'6b0f1a2b3c4d5e6f7a8c',alliances:'6b0f1a2b3c4d5e6f7a8d'};
+async function ensureFamilyTable(id,name,columns){try{await api('/tablesdb/'+CONFIG.databaseId+'/tables/'+id);return}catch(e){if(!/not found|could not be found|404/i.test(e.message))throw e}try{await api('/tablesdb/'+CONFIG.databaseId+'/tables',{method:'POST',body:{tableId:id,name,columns,indexes:[],permissions:[],rowSecurity:false}})}catch(e){if(!/already exists|duplicate|409/i.test(e.message))throw e}}
+async function ensureFamilyStorage(){await ensureFamilyTable(FAMILY_TABLES.families,'Secret Families',[{key:'name',type:'string',size:80,required:true},{key:'tag',type:'string',size:5,required:true},{key:'description',type:'string',size:240,required:false},{key:'ownerId',type:'string',size:100,required:true},{key:'inviteCode',type:'string',size:12,required:true},{key:'memberCount',type:'integer',required:true,default:1},{key:'score',type:'integer',required:true,default:0}]);await ensureFamilyTable(FAMILY_TABLES.members,'Secret Family Members',[{key:'familyId',type:'string',size:100,required:true},{key:'userId',type:'string',size:100,required:true},{key:'playerName',type:'string',size:80,required:true},{key:'role',type:'string',size:20,required:true}]);await ensureFamilyTable(FAMILY_TABLES.alliances,'Secret Family Alliances',[{key:'familyId',type:'string',size:100,required:true},{key:'targetFamilyId',type:'string',size:100,required:true},{key:'createdBy',type:'string',size:100,required:true},{key:'status',type:'string',size:20,required:true}])}
+async function listFamilies(userId){await ensureFamilyStorage();const [families,members]=await Promise.all([listRows(FAMILY_TABLES.families),listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)])]);return{success:true,families,myFamilies:members.map(m=>({familyId:m.familyId,role:m.role}))}}
+async function createFamily(userId,b){await ensureFamilyStorage();const name=clean(b.name,80),tag=clean(b.tag,5).toUpperCase(),description=clean(b.description,240);if(name.length<3)throw Error('نام خانواده باید حداقل ۳ حرف باشد.');if(!/^[A-Z0-9]{2,5}$/.test(tag))throw Error('نشان خانواده باید ۲ تا ۵ حرف انگلیسی یا عدد باشد.');if((await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)])).length)throw Error('هر بازیکن فقط می‌تواند عضو یک خانواده باشد.');if((await listRows(FAMILY_TABLES.families,[equalQuery('tag',tag)])).length)throw Error('این نشان قبلاً انتخاب شده است.');const inviteCode=randomUUID().replace(/-/g,'').slice(0,8).toUpperCase();const family=await createRow(FAMILY_TABLES.families,{name,tag,description,ownerId:userId,inviteCode,memberCount:1,score:0});await createRow(FAMILY_TABLES.members,{familyId:family.$id,userId,playerName:'رئیس خانواده',role:'leader'});return{success:true,family,inviteCode}}
+async function joinFamily(userId,b){await ensureFamilyStorage();const code=clean(b.inviteCode,12).toUpperCase(),f=(await listRows(FAMILY_TABLES.families,[equalQuery('inviteCode',code)]))[0];if(!f)throw Error('کد دعوت معتبر نیست.');const mine=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);if(mine.some(m=>m.familyId===f.$id))return{success:true,message:'از قبل عضو این خانواده هستی.'};if(mine.length)throw Error('ابتدا باید از خانواده فعلی خارج شوی.');if(Number(f.memberCount||0)>=30)throw Error('ظرفیت خانواده تکمیل شده است.');await createRow(FAMILY_TABLES.members,{familyId:f.$id,userId,playerName:'عضو خانواده',role:'member'});await updateRow(FAMILY_TABLES.families,f.$id,{memberCount:Number(f.memberCount||0)+1});return{success:true,family:f}}
+async function getFamilyDetails(userId,b){await ensureFamilyStorage();const id=clean(b.familyId,100),mine=await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id),equalQuery('userId',userId)]);if(!mine.length)throw Error('فقط اعضای خانواده می‌توانند جزئیات آن را ببینند.');const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',id)]))[0];if(!family)throw Error('خانواده پیدا نشد.');return{success:true,family,members:await listRows(FAMILY_TABLES.members,[equalQuery('familyId',id)])}}
+async function requestFamilyAlliance(userId,b){await ensureFamilyStorage();const mine=(await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]))[0];if(!mine)throw Error('ابتدا عضو یک خانواده شو.');if(mine.role!=='leader')throw Error('فقط رئیس خانواده می‌تواند درخواست اتحاد بدهد.');const targetId=clean(b.targetFamilyId,100);if(targetId===mine.familyId)throw Error('نمی‌توانی با خانواده خودت متحد شوی.');if(!(await listRows(FAMILY_TABLES.families,[equalQuery('$id',targetId)])).length)throw Error('خانواده مقصد پیدا نشد.');if((await listRows(FAMILY_TABLES.alliances,[equalQuery('familyId',mine.familyId),equalQuery('targetFamilyId',targetId)])).length)throw Error('درخواست اتحاد قبلاً ثبت شده است.');await createRow(FAMILY_TABLES.alliances,{familyId:mine.familyId,targetFamilyId:targetId,createdBy:userId,status:'pending'});return{success:true}}
+
 // ==========================================
 // MAFIA MAN - MAIN FUNCTION HANDLER
 // ==========================================
@@ -1775,7 +1788,12 @@ module.exports = async (context) => {
           'adminGrantModerator',
          'adminRevokeModerator',
 'getMyProfile',
-'saveMyProfile'
+'saveMyProfile',
+'listFamilies',
+'createFamily',
+'joinFamily',
+'getFamilyDetails',
+'requestFamilyAlliance'
         ];
 
         if (!noRoomActions.includes(action) && !roomcode) {
@@ -1921,6 +1939,11 @@ case 'getMyProfile':
 case 'saveMyProfile':
   result = await saveMyProfile(userId, body);
   break;
+case 'listFamilies': result=await listFamilies(userId); break;
+case 'createFamily': result=await createFamily(userId,body); break;
+case 'joinFamily': result=await joinFamily(userId,body); break;
+case 'getFamilyDetails': result=await getFamilyDetails(userId,body); break;
+case 'requestFamilyAlliance': result=await requestFamilyAlliance(userId,body); break;
 
           // --------------------------
           // STORE - WALLET AND ITEMS
