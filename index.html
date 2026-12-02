@@ -7852,5 +7852,103 @@ window.spinLuckyWheel=function(){
   #mainMenu .menu-start{min-height:54px!important;font-size:19px!important}
 }
 </style>
+
+<style id="mafia-registration-layout-polish-v3">
+/* Registration form: clear hierarchy, aligned fields, compact mobile layout */
+#welcome.welcome{
+  width:min(100% - 28px,560px)!important;
+  max-width:560px!important;
+  margin:clamp(12px,4vh,34px) auto 28px!important;
+  padding:clamp(18px,4vw,28px)!important;
+  border:1px solid rgba(210,170,96,.72)!important;
+  border-radius:25px!important;
+  background:linear-gradient(155deg,rgba(19,16,12,.97),rgba(6,7,8,.96))!important;
+  box-shadow:0 24px 80px #000d,0 0 34px #c49a4820!important;
+}
+#welcome .logo{margin:0 auto 9px!important}
+#welcome .brand{text-align:center!important;line-height:1.2!important}
+#welcome>p.small{text-align:center!important;line-height:1.7!important;margin:5px 0 18px!important}
+#welcome #registerMode,#welcome #emailMode{width:100%!important;max-width:100%!important}
+#welcome #registerMode .auth-profile-fields{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:0 12px!important;padding:16px!important;margin:0 0 12px!important;
+  border:1px solid #806236!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#1b1710,#0b0b0a)!important;
+}
+#welcome #registerMode .auth-profile-fields h3,
+#welcome #registerMode .auth-profile-fields>p.small,
+#welcome #registerMode .auth-profile-fields label[for="welcomeName"],
+#welcome #registerMode #welcomeName{grid-column:1/-1!important}
+#welcome #registerMode .auth-profile-fields h3{margin:0 0 4px!important;font-size:17px!important}
+#welcome #registerMode .auth-profile-fields>p.small{margin:0 0 10px!important;line-height:1.8!important}
+#welcome #registerMode .auth-profile-fields label{display:block!important;margin:9px 0 5px!important;font-size:12px!important}
+#welcome #registerMode .auth-profile-fields input,
+#welcome #registerMode .auth-profile-fields select{
+  display:block!important;width:100%!important;min-width:0!important;height:46px!important;
+  min-height:46px!important;margin:0!important;padding:0 12px!important;
+  border:1px solid #80643b!important;border-radius:11px!important;
+  background:#090909!important;color:#f7ead0!important;font-size:14px!important;
+}
+#welcome #registerMode .guest-avatar-wrap{
+  display:grid!important;grid-template-columns:78px minmax(0,1fr)!important;
+  grid-template-rows:auto auto!important;align-items:center!important;gap:8px 13px!important;
+  margin:12px 0!important;padding:13px!important;border:1px solid #806236!important;
+  border-radius:16px!important;background:linear-gradient(145deg,#19150f,#090909)!important;
+}
+#welcome #registerMode .guest-avatar-heading{grid-column:1/-1!important;text-align:right!important;font-size:13px!important;font-weight:800!important;color:#f1d69e!important}
+#welcome #registerMode .guest-avatar-preview{
+  grid-column:1!important;grid-row:2!important;width:72px!important;height:72px!important;
+  min-width:72px!important;min-height:72px!important;margin:0!important;border-radius:19px!important;
+  display:grid!important;place-items:center!important;font-size:30px!important;
+}
+#welcome #registerMode .guest-avatar-wrap>button{
+  grid-column:2!important;grid-row:2!important;width:100%!important;min-height:43px!important;
+  margin:0!important;padding:8px 10px!important;font-size:12px!important;
+}
+#welcome #registerMode .guest-avatar-wrap>p.small{grid-column:1/-1!important;margin:0!important;text-align:right!important;font-size:10px!important;line-height:1.7!important}
+#welcome #guestPresetAvatarPanel:not([hidden]){
+  grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:8px!important;margin-top:5px!important;padding:10px!important;
+  border:1px solid #604a2c!important;border-radius:13px!important;background:#080807!important;
+}
+#welcome #guestPresetAvatarPanel .preset-avatar-option{min-width:0!important;min-height:84px!important}
+#welcome #guestPresetAvatarPanel .preset-avatar-option .mafia-avatar-art{width:48px!important;height:48px!important}
+#welcome #registerMode .auth-register-credentials{
+  display:grid!important;grid-template-columns:1fr!important;gap:0!important;
+  margin:13px 0 0!important;padding:13px 15px 4px!important;
+  border:1px solid #806236!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#17130d,#090909)!important;
+}
+#welcome #registerMode .auth-register-credentials label{display:block!important;margin:8px 0 5px!important;font-size:12px!important}
+#welcome #registerMode .auth-register-credentials input{
+  width:100%!important;height:46px!important;min-height:46px!important;
+  margin:0 0 7px!important;padding:0 12px!important;border-radius:11px!important;
+  background:#080909!important;border:1px solid #80643b!important;color:#fff!important;
+}
+#welcome #registerAccountButton{
+  width:100%!important;min-height:52px!important;margin:14px 0 0!important;
+  font-size:15px!important;font-weight:900!important;letter-spacing:0!important;
+  box-shadow:0 8px 22px #b8873433!important;
+}
+#welcome .auth-switch-row{flex-wrap:wrap!important;margin:13px 0 2px!important;gap:5px 9px!important}
+#welcome #authMessage{line-height:1.8!important;text-align:center!important}
+#welcome #emailMode{padding:17px!important;border-radius:17px!important}
+#welcome #emailMode input{height:46px!important;min-height:46px!important;margin-bottom:8px!important}
+@media(max-width:520px){
+  #welcome.welcome{width:calc(100% - 18px)!important;margin:8px auto 18px!important;padding:15px 13px 17px!important;border-radius:20px!important}
+  #welcome #registerMode .auth-profile-fields{padding:12px!important;gap:0 9px!important}
+  #welcome #registerMode .auth-profile-fields input,#welcome #registerMode .auth-profile-fields select{height:43px!important;min-height:43px!important;font-size:13px!important}
+  #welcome #registerMode .guest-avatar-wrap{grid-template-columns:66px minmax(0,1fr)!important;padding:10px!important;gap:7px 10px!important}
+  #welcome #registerMode .guest-avatar-preview{width:62px!important;height:62px!important;min-width:62px!important;min-height:62px!important}
+  #welcome #guestPresetAvatarPanel:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #welcome #registerMode .auth-register-credentials{padding:10px 12px 3px!important}
+}
+@media(max-width:350px){
+  #welcome #registerMode .auth-profile-fields{grid-template-columns:1fr!important}
+  #welcome #registerMode .auth-profile-fields>*{grid-column:1/-1!important}
+  #welcome #guestPresetAvatarPanel:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+</style>
+
 </body>
 </html>
