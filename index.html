@@ -2180,11 +2180,11 @@ body:has(#welcome:not(.hidden))::before{
 </p>
   <div id="settingsContent" hidden>
     <section class="game-settings-card">
-      <div class="settings-heading"><span>♫</span><div><strong>موسیقی مرموز بازی</strong><small>صدای پس‌زمینه فضای MAFIA MAN</small></div></div>
+      <div class="settings-heading"><span>♫</span><div><strong>موسیقی سینمایی MAFIA MAN</strong><small>موسیقی اختصاصی و رازآلود با حال‌وهوای سینمایی مافیا</small></div></div>
       <button id="mafiaMusicToggle" type="button" aria-pressed="false" aria-label="روشن یا خاموش کردن موسیقی مرموز">
         <span class="music-symbol" aria-hidden="true">♫</span><span class="music-label">موسیقی خاموش</span>
       </button>
-      <p class="settings-note">برای شروع پخش، دکمه را لمس کن. هر زمان بخواهی می‌توانی آن را خاموش کنی.</p>
+      <p class="settings-note">موسیقی پس از اولین لمس صفحه به‌صورت خودکار آغاز می‌شود؛ از همین‌جا هر زمان بخواهی خاموشش کن.</p>
     </section>
   </div>
   <div id="profileContent">
@@ -6140,85 +6140,111 @@ setupVoiceControls();
 (function(){
   if(window.__mafiaMysteryMusicInstalled) return;
   window.__mafiaMysteryMusicInstalled=true;
-  let ctx=null, master=null, loopId=null, playing=false, voices=[];
-  const notes=[164.81,196.00,246.94,220.00,196.00,146.83,174.61,220.00];
-  let noteIndex=0;
-  function makeTone(freq,when,duration,volume){
+  let ctx=null, master=null, musicBus=null, loopId=null, playing=false, step=0;
+  let voices=[], drones=[];
+  const melody=[293.66,349.23,440.00,392.00,329.63,293.66,261.63,329.63,392.00,440.00,523.25,440.00];
+  const chords=[
+    [146.83,174.61,220.00,261.63],
+    [116.54,146.83,174.61,233.08],
+    [87.31,130.81,174.61,220.00],
+    [130.81,164.81,196.00,246.94]
+  ];
+  function tone(freq,when,duration,volume,type,cutoff,pan){
     const osc=ctx.createOscillator(), amp=ctx.createGain(), filter=ctx.createBiquadFilter();
-    osc.type='triangle'; osc.frequency.setValueAtTime(freq,when);
-    filter.type='lowpass'; filter.frequency.setValueAtTime(950,when);
+    const stereo=ctx.createStereoPanner?ctx.createStereoPanner():null;
+    osc.type=type||'sine'; osc.frequency.setValueAtTime(freq,when);
+    filter.type='lowpass'; filter.frequency.setValueAtTime(cutoff||1200,when);
+    filter.Q.value=0.55;
     amp.gain.setValueAtTime(0.0001,when);
-    amp.gain.exponentialRampToValueAtTime(volume,when+0.12);
-    amp.gain.exponentialRampToValueAtTime(0.0001,when+duration);
-    osc.connect(filter); filter.connect(amp); amp.connect(master);
-    osc.start(when); osc.stop(when+duration+0.05);
+    amp.gain.exponentialRampToValueAtTime(Math.max(0.0002,volume),when+Math.min(0.9,duration*.32));
+    amp.gain.setTargetAtTime(0.0001,when+duration*.68,Math.max(.12,duration*.12));
+    osc.connect(filter); filter.connect(amp);
+    if(stereo){stereo.pan.value=pan||0;amp.connect(stereo);stereo.connect(musicBus)}
+    else amp.connect(musicBus);
+    osc.start(when); osc.stop(when+duration+1);
     voices.push(osc);
-    osc.onended=()=>{voices=voices.filter(v=>v!==osc);try{osc.disconnect();filter.disconnect();amp.disconnect()}catch(e){}};
+    osc.onended=()=>{voices=voices.filter(v=>v!==osc);try{osc.disconnect();filter.disconnect();amp.disconnect();if(stereo)stereo.disconnect()}catch(e){}};
   }
-  function startMusic(){
+  function setupAudio(){
     const AC=window.AudioContext||window.webkitAudioContext;
     if(!AC) throw new Error('مرورگر از پخش موسیقی پشتیبانی نمی‌کند.');
-    if(!ctx){
-      ctx=new AC();
-      master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination);
-      const droneFilter=ctx.createBiquadFilter(); droneFilter.type='lowpass'; droneFilter.frequency.value=360;
-      const droneGain=ctx.createGain(); droneGain.gain.value=0.22;
-      const drone1=ctx.createOscillator(); drone1.type='sine'; drone1.frequency.value=55;
-      const drone2=ctx.createOscillator(); drone2.type='sine'; drone2.frequency.value=82.41; drone2.detune.value=-7;
-      const drone3=ctx.createOscillator(); drone3.type='triangle'; drone3.frequency.value=110; drone3.detune.value=5;
-      drone1.connect(droneFilter); drone2.connect(droneFilter); drone3.connect(droneFilter);
-      droneFilter.connect(droneGain); droneGain.connect(master);
-      drone1.start(); drone2.start(); drone3.start();
-      const lfo=ctx.createOscillator(), lfoGain=ctx.createGain();
-      lfo.frequency.value=0.09; lfoGain.gain.value=0.07;
-      lfo.connect(lfoGain); lfoGain.connect(droneGain.gain); lfo.start();
-    }
-    ctx.resume();
+    if(ctx) return;
+    ctx=new AC();
+    master=ctx.createGain(); master.gain.value=0; master.connect(ctx.destination);
+    musicBus=ctx.createGain(); musicBus.gain.value=.82; musicBus.connect(master);
+    const low=ctx.createBiquadFilter(); low.type='lowpass'; low.frequency.value=260; low.Q.value=.6;
+    const lowGain=ctx.createGain(); lowGain.gain.value=.22; low.connect(lowGain); lowGain.connect(musicBus);
+    [55,82.41,110].forEach((hz,i)=>{
+      const o=ctx.createOscillator(); o.type=i===2?'triangle':'sine'; o.frequency.value=hz;
+      o.detune.value=(i-1)*5; o.connect(low); o.start(); drones.push(o);
+    });
+    const wobble=ctx.createOscillator(), wobbleGain=ctx.createGain();
+    wobble.frequency.value=.065; wobbleGain.gain.value=42;
+    wobble.connect(wobbleGain); wobbleGain.connect(low.frequency); wobble.start(); drones.push(wobble);
+  }
+  function playBar(){
+    if(!playing||!ctx) return;
+    const now=ctx.currentTime, chord=chords[Math.floor(step/4)%chords.length];
+    // Warm cinematic string/Rhodes-style chord wash
+    chord.forEach((hz,i)=>tone(hz,now+i*.075,4.1,.012,i%2?'triangle':'sine',850,i%2?.28:-.28));
+    // Rounded sub pulse and a restrained modern noir heartbeat
+    tone(chord[0]/2,now,1.5,.075,'sine',180,0);
+    tone(chord[0]/2,now+1.45,1.2,.045,'sine',150,0);
+    // Sparse glassy lead notes, never too bright
+    const lead=melody[step%melody.length];
+    tone(lead,now+.32,2.3,.018,'triangle',1800,step%2?.32:-.32);
+    if(step%2===0) tone(lead*2,now+1.05,1.5,.006,'sine',2400,-.18);
+    step++;
+  }
+  async function startMusic(){
+    setupAudio();
+    await ctx.resume();
+    playing=true;
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(0.72,ctx.currentTime,1.4);
+    master.gain.setTargetAtTime(.88,ctx.currentTime,2.2);
     if(loopId) clearInterval(loopId);
-    noteIndex=0;
-    const playPhrase=()=>{
-      if(!playing) return;
-      const now=ctx.currentTime;
-      const f=notes[noteIndex%notes.length];
-      makeTone(f,now,2.5,0.035);
-      if(noteIndex%4===0) makeTone(f/2,now,3.1,0.022);
-      noteIndex++;
-    };
-    playPhrase();
-    loopId=setInterval(playPhrase,1900);
+    step=0; playBar();
+    loopId=setInterval(playBar,3200);
+    syncMusicButton();
   }
   function stopMusic(){
     playing=false;
     if(loopId){clearInterval(loopId);loopId=null}
     if(ctx&&master){
       master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setTargetAtTime(0.0001,ctx.currentTime,0.45);
+      master.gain.setTargetAtTime(.0001,ctx.currentTime,.7);
     }
+    syncMusicButton();
+  }
+  function syncMusicButton(error){
+    const button=document.getElementById('mafiaMusicToggle');
+    if(!button) return;
+    button.setAttribute('aria-pressed',playing?'true':'false');
+    const label=button.querySelector('.music-label');
+    if(label) label.textContent=error|| (playing?'موسیقی روشن':'موسیقی خاموش');
   }
   function install(){
     const button=document.getElementById('mafiaMusicToggle');
-    if(!button || button.dataset.musicBound==='true') return;
-    button.dataset.musicBound='true';
-    button.addEventListener('click',()=>{
-      const label=button.querySelector('.music-label');
-      try{
-        if(!playing){
-          playing=true; startMusic();
-          button.setAttribute('aria-pressed','true');
-          label.textContent='موسیقی روشن';
-        }else{
-          stopMusic();
-          button.setAttribute('aria-pressed','false');
-          label.textContent='موسیقی خاموش';
-        }
-      }catch(error){
-        playing=false; button.setAttribute('aria-pressed','false');
-        label.textContent='پخش در دسترس نیست';
-        console.warn('MAFIA MAN soundtrack:',error);
-      }
-    });
+    if(button && button.dataset.musicBound!=='true'){
+      button.dataset.musicBound='true';
+      button.addEventListener('click',async()=>{
+        try{if(playing) stopMusic(); else await startMusic()}
+        catch(error){playing=false;syncMusicButton('پخش در دسترس نیست');console.warn('MAFIA MAN soundtrack:',error)}
+      });
+      syncMusicButton();
+    }
+    // Browsers, especially iPhone Safari, require a real user gesture before audio can start.
+    // Start the soundtrack on the first interaction anywhere in the game; the settings switch can stop it.
+    document.addEventListener('pointerdown',async(event)=>{
+      if(event.target&&event.target.closest&&event.target.closest('#mafiaMusicToggle')) return;
+      if(playing) return;
+      try{await startMusic()}
+      catch(error){console.warn('MAFIA MAN soundtrack:',error)}
+    },{once:true,capture:true});
+    document.addEventListener('keydown',async()=>{
+      if(playing) return;
+      try{await startMusic()}catch(error){console.warn('MAFIA MAN soundtrack:',error)}
+    },{once:true,capture:true});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install,{once:true});
   else install();
