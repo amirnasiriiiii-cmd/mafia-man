@@ -2629,6 +2629,38 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
 #menuInfo .game-settings-card,#menuInfo #profileContent{max-width:680px;margin:0 auto}
 @media(min-width:700px){#menuInfo.menu-modal:not(.hidden){padding-left:max(24px,calc((100vw - 680px)/2))!important;padding-right:max(24px,calc((100vw - 680px)/2))!important}}
 </style>
+
+<style id="mafia-man-all-menu-pages-v2">
+body.menu-subpage-open{overflow:hidden!important}
+/* Dedicated full-screen destinations for every main-menu feature */
+#menuInfo.menu-modal:not(.hidden),
+#storePanel:not(.hidden),
+#familiesPanel:not(.hidden),
+#mafiaProgressHub:not(.hidden),
+#mafiaLuckyWheel:not(.hidden){
+ position:fixed!important;inset:0!important;z-index:100000!important;
+ box-sizing:border-box!important;width:100vw!important;height:100dvh!important;
+ min-height:100dvh!important;max-height:100dvh!important;margin:0!important;
+ overflow-y:auto!important;overscroll-behavior:contain!important;
+ border:0!important;border-radius:0!important;
+}
+#storePanel:not(.hidden),#familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden){
+ padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;
+ background:radial-gradient(ellipse at 50% 0%,#503719 0%,#1a120b 42%,#050505 100%)!important;
+ color:#f8e8c2!important;box-shadow:none!important;
+}
+#storePanel:not(.hidden){display:block!important}
+#familiesPanel:not(.hidden){display:block!important}
+#mafiaProgressHub:not(.hidden){display:block!important}
+#mafiaLuckyWheel:not(.hidden){display:grid!important;place-items:center!important;padding:18px!important;background:#050505ed!important}
+#menuInfo.menu-modal:not(.hidden){z-index:100001!important}
+#storePanel>button:first-of-type,#familiesPanel .families-header>button,#mafiaProgressHub .hub-action:first-child{min-height:42px!important;border:1px solid #bd914b!important;border-radius:12px!important;background:linear-gradient(135deg,#2c2112,#090909)!important;color:#ffe2a2!important;padding:8px 14px!important}
+#storePanel h2,#familiesPanel h2,#mafiaProgressHub h2{color:#f4d58d!important}
+#storePanel .player-card,#familiesPanel .family-create-card,#familiesPanel .family-join-card,#familiesPanel .family-card{background:#120e09!important;border:1px solid #8e6b36!important;color:#f8e8c2!important}
+#mafiaProgressHub .mafia-hub-shell{max-width:760px;margin:0 auto}
+#mafiaLuckyWheel .lucky-wheel-card{max-height:calc(100dvh - 36px);overflow-y:auto}
+@media(min-width:760px){#storePanel:not(.hidden),#familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden){padding-left:max(24px,calc((100vw - 700px)/2))!important;padding-right:max(24px,calc((100vw - 700px)/2))!important}}
+</style>
 </head>
 <body>
 <main>
@@ -2739,7 +2771,7 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
 
 
 <div class="menu-columns">
-  <button class="menu-tile" onclick="showMenuSection('انجمن مافیا','بخش انجمن در مرحله بعد به سیستم گفتگو متصل می‌شود.')">
+  <button class="menu-tile" onclick="showMenuSection('انجمن مافیا','صفحه انجمن مافیا باز شد. بخش گفت‌وگو و ارسال پیام هنوز به سرور متصل نشده است.')">
     <span>☏</span> انجمن مافیا
   </button>
 
@@ -2757,7 +2789,7 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
     <span>🛒</span> فروشگاه مافیا
   </button>
 
-  <button id="adminMenuButton" class="menu-tile hidden" onclick="openAdminPanel()" hidden>
+  <button id="adminMenuButton" class="menu-tile hidden" onclick="showMenuSection('پنل مدیریت','صفحه پنل مدیریت باز شد؛ ابزارهای مدیریتی هنوز به این نسخه متصل نشده‌اند.')" hidden>
     <span>♛</span> پنل مدیریت
   </button>
 </div>
@@ -4149,12 +4181,14 @@ function backToMainMenu(){
 }
 
 function showMenuSection(title,message){
- $('menuInfoTitle').textContent=title;
- $('menuInfoText').textContent=message;
+ const titleNode=$('menuInfoTitle'), textNode=$('menuInfoText');
+ if(titleNode) titleNode.textContent=title;
+ if(textNode) textNode.textContent=message;
  const settings=$('settingsContent'), profile=$('profileContent');
  if(settings) settings.hidden=true;
- if(profile) profile.hidden=false;
+ if(profile) profile.hidden=true;
  $('menuInfo').classList.remove('hidden');
+ document.body.classList.add('menu-subpage-open');
 }
 function openGameSettings(){
  $('menuInfoTitle').textContent='تنظیمات بازی';
@@ -4162,10 +4196,12 @@ function openGameSettings(){
  $('profileContent').hidden=true;
  $('settingsContent').hidden=false;
  $('menuInfo').classList.remove('hidden');
+ document.body.classList.add('menu-subpage-open');
 }
 
 function closeMenuSection(){
  $('menuInfo').classList.add('hidden');
+ document.body.classList.remove('menu-subpage-open');
 }
 
 
@@ -4607,6 +4643,7 @@ async function openStore() {
   }
 
   $('mainMenu')?.classList.add('hidden');
+  document.body.classList.add('menu-subpage-open');
   $('storePanel')?.classList.remove('hidden');
 
   storeMessage('در حال اتصال به فروشگاه...');
@@ -4617,6 +4654,7 @@ async function openStore() {
 function closeStore() {
   $('storePanel')?.classList.add('hidden');
   $('mainMenu')?.classList.remove('hidden');
+  document.body.classList.remove('menu-subpage-open');
   storeMessage('');
 }
 
@@ -7442,8 +7480,8 @@ let familyState={families:[],mine:[]};
 function ensureFamiliesPanel(){let p=$('familiesPanel');if(p)return p;p=document.createElement('section');p.id='familiesPanel';p.className='families-panel hidden';p.innerHTML='<div class="families-header"><button class="secondary" onclick="closeFamilies()">← بازگشت</button><div class="families-emblem">♛</div><div class="families-kicker">THE SECRET FAMILIES</div><h2>خانواده‌های مخفی</h2><p>قدرت در اتحاد است؛ قلمرو خودت را بساز.</p></div><div id="familyNotice" class="family-notice" role="status"></div><div class="family-create-card"><h3>♛ تأسیس خانواده جدید</h3><label>نام خانواده</label><input id="familyName" maxlength="28" placeholder="مثلاً خاندان شب"><label>نشان خانواده (۲ تا ۵ حرف انگلیسی)</label><input id="familyTag" maxlength="5" dir="ltr" placeholder="NOIR"><label>معرفی خانواده</label><textarea id="familyDescription" maxlength="240" rows="2" placeholder="هویت و قوانین خانواده..."></textarea><button class="wide family-gold-button" onclick="createFamilyFromForm()">ساخت خانواده</button></div><div class="family-join-card"><h3>🔑 پیوستن با کد دعوت</h3><div class="family-join-row"><input id="familyInviteCode" maxlength="12" dir="ltr" placeholder="کد دعوت"><button onclick="joinFamilyByCode()">پیوستن</button></div></div><h3 class="family-section-title">♜ خانواده‌های فعال</h3><div id="familyList" class="family-list"></div><div id="familyDetail" class="family-detail hidden"></div>';($('app')||document.body).appendChild(p);return p}
 function familyNotice(m,e){const n=$('familyNotice');if(n){n.textContent=m||'';n.classList.toggle('is-error',!!e)}}
 async function familyRequest(action,data={}){return callFunction(CFG.socialFunction,{action,...data})}
-async function openFamilies(){if(!userId){say('ابتدا وارد حساب کاربری شو.');return}$('mainMenu')?.classList.add('hidden');$('entry')?.classList.add('hidden');$('game')?.classList.add('hidden');ensureFamiliesPanel().classList.remove('hidden');familyNotice('در حال دریافت اطلاعات...');await refreshFamilies()}
-function closeFamilies(){$('familiesPanel')?.classList.add('hidden');$('mainMenu')?.classList.remove('hidden')}
+async function openFamilies(){if(!userId){say('ابتدا وارد حساب کاربری شو.');return}$('mainMenu')?.classList.add('hidden');$('entry')?.classList.add('hidden');$('game')?.classList.add('hidden');document.body.classList.add('menu-subpage-open');ensureFamiliesPanel().classList.remove('hidden');familyNotice('در حال دریافت اطلاعات...');await refreshFamilies()}
+function closeFamilies(){$('familiesPanel')?.classList.add('hidden');$('mainMenu')?.classList.remove('hidden');document.body.classList.remove('menu-subpage-open')}
 async function refreshFamilies(){try{const r=await familyRequest('listFamilies');if(!r?.success)throw Error(r?.message||'خطا در دریافت خانواده‌ها');familyState.families=r.families||[];familyState.mine=r.myFamilies||[];renderFamilies();familyNotice('خانواده‌ها به‌روز شدند.')}catch(e){familyNotice(e.message,true)}}
 function renderFamilies(){const root=$('familyList');if(!root)return;root.replaceChildren();if(!familyState.families.length){const x=document.createElement('p');x.className='family-empty';x.textContent='هنوز خانواده‌ای ساخته نشده است.';root.append(x);return}familyState.families.forEach(f=>{const card=document.createElement('article');card.className='family-card';const title=document.createElement('strong');title.textContent='♛ '+f.name+' ['+f.tag+']';const desc=document.createElement('p');desc.textContent=f.description||'خانواده‌ای با هویت مستقل';const meta=document.createElement('small');meta.textContent='اعضا: '+Number(f.memberCount||0).toLocaleString('fa-IR')+' • امتیاز: '+Number(f.score||0).toLocaleString('fa-IR');const actions=document.createElement('div');actions.className='family-card-actions';const btn=document.createElement('button');const mine=familyState.mine.some(m=>m.familyId===f.$id);btn.textContent=mine?'جزئیات خانواده':'درخواست اتحاد';btn.onclick=()=>mine?showMyFamily(f.$id):requestFamilyAlliance(f.$id);actions.append(btn);card.append(title,desc,meta,actions);root.append(card)})}
 async function createFamilyFromForm(){const name=$('familyName').value.trim(),tag=$('familyTag').value.trim().toUpperCase(),description=$('familyDescription').value.trim();if(name.length<3||tag.length<2||tag.length>5){familyNotice('نام حداقل ۳ حرف و نشان ۲ تا ۵ حرف باشد.',true);return}try{familyNotice('در حال ساخت خانواده...');const r=await familyRequest('createFamily',{name,tag,description,playerName:userName||'رئیس خانواده'});if(!r?.success)throw Error(r?.message||'ساخت خانواده ناموفق بود');$('familyName').value='';$('familyTag').value='';$('familyDescription').value='';await refreshFamilies();familyNotice('خانواده ساخته شد. کد دعوت: '+r.inviteCode);showMyFamily(r.family.$id)}catch(e){familyNotice(e.message,true)}}
@@ -7459,8 +7497,8 @@ const tabs=[['profile','👤 پروفایل'],['leaderboard','🏆 رتبه‌ه
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ensure(){let r=H('mafiaProgressHub');if(r)return r;r=document.createElement('section');r.id='mafiaProgressHub';r.className='mafia-hub hidden';r.innerHTML='<div class="mafia-hub-shell"><button class="hub-action" onclick="closeMafiaHub()">← بازگشت</button><header class="mafia-hub-head"><div class="hub-crown">♛</div><h2>تالار افتخارات MAFIA MAN</h2><small>THE CITY NEVER SLEEPS</small></header><nav class="mafia-hub-nav" id="mafiaHubNav"></nav><div id="mafiaHubContent" class="hub-section" aria-live="polite">در حال دریافت اطلاعات...</div></div>';document.body.append(r);return r}
 async function req(a,b={}){if(!userId)throw Error('ابتدا وارد حساب کاربری شو.');const r=await callSocial(a,b);if(!r?.success)throw Error(r?.message||'ارتباط با سرور ناموفق بود.');return r}
-window.openMafiaHub=async function(t='leaderboard'){tab=t;['mainMenu','entry','game'].forEach(id=>H(id)?.classList.add('hidden'));ensure().classList.remove('hidden');await load()};
-window.closeMafiaHub=function(){H('mafiaProgressHub')?.classList.add('hidden');H('mainMenu')?.classList.remove('hidden')};
+window.openMafiaHub=async function(t='leaderboard'){tab=t;['mainMenu','entry','game'].forEach(id=>H(id)?.classList.add('hidden'));document.body.classList.add('menu-subpage-open');ensure().classList.remove('hidden');await load()};
+window.closeMafiaHub=function(){H('mafiaProgressHub')?.classList.add('hidden');H('mainMenu')?.classList.remove('hidden');document.body.classList.remove('menu-subpage-open')};
 async function load(){const c=H('mafiaHubContent');c.textContent='در حال دریافت اطلاعات از سرور...';try{data=await req('getProgressHub');render()}catch(e){c.textContent='دریافت اطلاعات ممکن نشد: '+e.message}}
 function render(){if(watchTimer){clearInterval(watchTimer);watchTimer=null}const n=H('mafiaHubNav'),c=H('mafiaHubContent');n.replaceChildren();tabs.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.classList.toggle('active',tab===k);b.onclick=()=>{tab=k;render()};n.append(b)});({profile:profile,leaderboard:rank,missions:missions,tournaments:tournaments,archive:archive,watch:watch,honors:honors}[tab]||rank)(c);if(tab==='watch')watchTimer=setInterval(()=>{if(tab==='watch'){refreshLiveGames();if(liveSpectatorCode)loadSpectator(liveSpectatorCode)}},12000)}
 function profile(c){
@@ -7593,7 +7631,7 @@ window.openLuckyWheel=function(){
  else{btn.disabled=false;btn.textContent='چرخاندن گردونه';res.textContent='آماده‌ای؟';}
  document.getElementById('luckyWheelDisc').style.transform='rotate(0deg)';
 };
-window.closeLuckyWheel=function(){const r=document.getElementById('mafiaLuckyWheel');if(r){r.style.display='none';}};
+window.closeLuckyWheel=function(){const r=document.getElementById('mafiaLuckyWheel');if(r){r.style.display='none';}document.body.classList.remove('menu-subpage-open');};
 window.spinLuckyWheel=function(){
  const key='mafiaManLuckyWheel:'+new Date().toISOString().slice(0,10);
  if(localStorage.getItem(key))return;
