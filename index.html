@@ -2372,6 +2372,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
         <div class="moderator-avatar" id="moderatorAvatar">♛</div>
         <div class="moderator-name" id="moderatorName">در انتظار گرداننده</div>
         <div class="moderator-caption">MASTER OF CEREMONY</div>
+        <div class="moderator-owner-note">بنیان‌گذار و گرداننده اصلی این اتاق</div>
 
         <div class="moderator-controls">
           <div class="moderator-timer">
@@ -4104,7 +4105,7 @@ async function enterRoom(code) {
           isSilenced: false,
           canVote: true,
           hasSpoken: false,
-          isModerator: false
+          isModerator: room.hostId === userId
         }
       });
 
@@ -4119,6 +4120,11 @@ async function enterRoom(code) {
 
       const updates = {};
       const correctName = (userName || getName() || 'بازیکن').trim();
+
+      // سازنده اتاق همیشه گرداننده اصلی همان اتاق باقی می‌ماند.
+      if (room.hostId === userId && existingPlayer.isModerator !== true) {
+        updates.isModerator = true;
+      }
 
       if (existingPlayer.PlayerName !== correctName) {
         updates.PlayerName = correctName;
