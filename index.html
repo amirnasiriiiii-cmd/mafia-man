@@ -5614,34 +5614,27 @@ async function refreshPlayers(){
    }
   }
 
-  // نمایش عکس گرداننده
-  const host=roomPlayers.find(p=>p.UserId===currentHost);
+  // نام گرداننده در جایگاه مرکزی؛ عکس بالای صفحه متعلق به بازیکن فعلی است.
+  const host=roomPlayers.find(p=>String(p.UserId)===String(currentHost));
+  const self=roomPlayers.find(p=>String(p.UserId)===String(userId));
   const moderatorName=$('moderatorName');
   const moderatorAvatar=$('moderatorAvatar');
 
-  if(host){
-   const name=host.PlayerName||'گرداننده';
+  if(host && moderatorName){
+   moderatorName.textContent=host.PlayerName||'گرداننده';
+  }else if(moderatorName){
+   moderatorName.textContent='در انتظار گرداننده';
+  }
 
-   if(moderatorName){
-    moderatorName.textContent=name;
-   }
-
-   if(moderatorAvatar){
-    renderPlayerAvatar(
-     moderatorAvatar,
-     host.avatarFileId,
-     Array.from(name.trim())[0]||'♛'
-    );
-   }
-
-  }else{
-   if(moderatorName){
-    moderatorName.textContent='در انتظار گرداننده';
-   }
-
-   if(moderatorAvatar){
-    moderatorAvatar.textContent='♛';
-   }
+  if(moderatorAvatar){
+   const selfName=self?.PlayerName||userName||getName()||'بازیکن';
+   const selfAvatar=self?.avatarFileId||savedAvatarRef||'';
+   renderPlayerAvatar(
+    moderatorAvatar,
+    selfAvatar,
+    Array.from(String(selfName).trim())[0]||'♟'
+   );
+   moderatorAvatar.setAttribute('aria-label','عکس پروفایل '+selfName);
   }
 
   const count=document.querySelector('#game .royal-player-count');
@@ -8689,7 +8682,7 @@ body:has(#mainMenu:not(.hidden)){
 
 <style id="mafia-moderator-avatar-corner-v1">
 #game .royal-header{position:relative}
-#game .royal-header-tools{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:13px}
+#game .royal-header-tools{direction:rtl;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:nowrap;margin-top:13px}
 #game .royal-header-tools .royal-room-code{margin-top:0}
 #game .royal-online-identity{display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid #806238;border-radius:999px;background:linear-gradient(145deg,#21190f,#090909)}
 #game .royal-online-identity .moderator-avatar{width:36px;height:36px;flex:0 0 36px;margin:0;border-width:1px;font-size:18px;border-radius:50%;overflow:hidden}
@@ -8697,7 +8690,7 @@ body:has(#mainMenu:not(.hidden)){
 #game .royal-online-identity>span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#65d28a;box-shadow:0 0 9px #65d28a}
 #game .moderator-seat .moderator-avatar{display:none!important}
 @media(max-width:430px){
- #game .royal-header-tools{gap:7px;margin-top:10px}
+ #game .royal-header-tools{gap:7px;margin-top:10px;flex-wrap:wrap}
  #game .royal-online-identity{gap:6px;padding:4px 8px}
  #game .royal-online-identity .moderator-avatar{width:31px;height:31px;flex-basis:31px}
  #game .royal-header-tools .royal-room-code{gap:6px;font-size:9px;padding:6px 9px}
