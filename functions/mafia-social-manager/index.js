@@ -17,6 +17,7 @@ databaseId: '6b07af6f000798319ab0',
 
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
+  messagesTable: '6b07b4dd003d807c28e1',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
 profilesTable: '6b0e6b1d00253a4220ff',
