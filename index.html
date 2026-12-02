@@ -5771,6 +5771,7 @@ async function startPushToTalk(event){
   }
 
   voiceStatus('میکروفون روشن است؛ صحبت کن.');
+  if(userId)req('recordHubEvent',{type:'speech',title:'مشارکت صوتی',payload:{roomcode:currentRoom||''}}).catch(e=>console.warn('Speech activity:',e.message));
  }catch(e){
   pttHeld=false;
   voiceStatus('فعال‌سازی میکروفون ناموفق بود: '+e.message);
