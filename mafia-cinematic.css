@@ -488,3 +488,57 @@ button.secondary,.secondary,.royal-leave-button,.royal-audio-enable{
  #entry .academy-lesson button{grid-column:2;justify-self:start}
  #entry .academy-hero h3{font-size:21px}
 }
+
+
+/* MAFIA MAN — compact cinematic shortcut icons, always one row on phones */
+#mainMenu .menu-top{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+  justify-content:space-between!important;gap:7px!important;
+}
+#mainMenu .menu-profile{flex:1 1 auto!important;min-width:0!important}
+#mainMenu .menu-icons{
+  flex:0 0 auto!important;display:flex!important;flex-direction:row!important;
+  flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;
+  gap:6px!important;white-space:nowrap!important;
+}
+#mainMenu .menu-icons button.mafia-shortcut{
+  flex:0 0 38px!important;width:38px!important;min-width:38px!important;
+  height:38px!important;min-height:38px!important;padding:0!important;margin:0!important;
+  display:grid!important;place-items:center!important;overflow:hidden!important;
+  border:1px solid rgba(225,190,119,.68)!important;border-radius:12px!important;
+  background:
+    radial-gradient(circle at 30% 20%,rgba(224,185,105,.24),transparent 60%),
+    linear-gradient(145deg,#302313,#080807 78%)!important;
+  color:#f6dda8!important;font-size:18px!important;line-height:1!important;
+  box-shadow:0 4px 13px #0009,inset 0 1px #fff2,0 0 12px #d5a64a18!important;
+  text-shadow:0 0 10px #e2b65a88!important;
+}
+#mainMenu .menu-icons button.mafia-shortcut span{
+  display:grid!important;place-items:center!important;width:100%!important;height:100%!important;
+  font-size:18px!important;line-height:1!important;margin:0!important;
+}
+#mainMenu .menu-icons button.mafia-shortcut:active{transform:scale(.93)!important}
+#mainMenu .menu-icons .ranking-shortcut{border-color:#c49b55!important}
+#mainMenu .menu-icons .alert-shortcut{border-color:#8f754d!important}
+@media(max-width:430px){
+  #mainMenu .menu-top{gap:5px!important}
+  #mainMenu .menu-profile{gap:6px!important;padding:5px 8px!important}
+  #mainMenu .menu-avatar{width:32px!important;height:32px!important;font-size:19px!important;flex:0 0 32px!important}
+  #mainMenu .menu-profile strong{font-size:11px!important;display:block;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #mainMenu .menu-icons{gap:4px!important}
+  #mainMenu .menu-icons button.mafia-shortcut{
+    flex-basis:32px!important;width:32px!important;min-width:32px!important;
+    height:32px!important;min-height:32px!important;border-radius:10px!important;
+  }
+  #mainMenu .menu-icons button.mafia-shortcut span{font-size:16px!important}
+}
+@media(max-width:350px){
+  #mainMenu .menu-profile{padding:4px 6px!important}
+  #mainMenu .menu-profile .small{font-size:9px!important}
+  #mainMenu .menu-icons{gap:3px!important}
+  #mainMenu .menu-icons button.mafia-shortcut{
+    flex-basis:29px!important;width:29px!important;min-width:29px!important;
+    height:29px!important;min-height:29px!important;
+  }
+  #mainMenu .menu-icons button.mafia-shortcut span{font-size:15px!important}
+}
