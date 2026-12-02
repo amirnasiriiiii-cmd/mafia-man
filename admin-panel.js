@@ -42,22 +42,55 @@ async function adminRequest(action, data = {}) {
 /* باز کردن پنل */
 async function openAdminPanel() {
   const panel = document.getElementById('adminPanel');
-  const menu = document.getElementById('mainMenu');
+  const button = document.getElementById('adminMenuButton');
 
-  if (!panel) {
-    say('بخش پنل مدیریت در صفحه پیدا نشد.');
+  // پنل در محیط بازی برای کاربران عادی کاملاً بسته می‌ماند.
+  if (panel) panel.classList.add('hidden');
+  if (!userId || typeof callSocial !== 'function') {
+    if (button) {
+      button.hidden = true;
+      button.classList.add('hidden');
+    }
+    say('دسترسی این بخش فقط برای مدیر اصلی فعال است.');
     return;
   }
 
-  if (menu) menu.classList.add('hidden');
+  try {
+    const access = await callSocial('checkOfficialModerator');
+    if (access?.authorized !== true || access?.isOwner !== true) {
+      if (button) {
+        button.hidden = true;
+        button.classList.add('hidden');
+      }
+      say('دسترسی این بخش فقط برای مدیر اصلی فعال است.');
+      return;
+    }
 
-  document.getElementById('entry')?.classList.add('hidden');
-  document.getElementById('game')?.classList.add('hidden');
+    if (!panel) {
+      say('بخش پنل مدیریت در صفحه پیدا نشد.');
+      return;
+    }
 
-  panel.classList.remove('hidden');
-  adminSetStatus('در حال بررسی دسترسی مدیر اصلی...');
+    if (button) {
+      button.hidden = false;
+      button.classList.remove('hidden');
+    }
 
-  await adminRefresh();
+    document.getElementById('mainMenu')?.classList.add('hidden');
+    document.getElementById('entry')?.classList.add('hidden');
+    document.getElementById('game')?.classList.add('hidden');
+
+    panel.classList.remove('hidden');
+    adminSetStatus('دسترسی مدیر اصلی تأیید شد؛ در حال دریافت اطلاعات...');
+    await adminRefresh();
+  } catch (error) {
+    if (panel) panel.classList.add('hidden');
+    if (button) {
+      button.hidden = true;
+      button.classList.add('hidden');
+    }
+    say(error?.message || 'بررسی دسترسی مدیر اصلی انجام نشد.');
+  }
 }
 
 /* بستن پنل */
