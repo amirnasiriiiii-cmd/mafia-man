@@ -256,70 +256,156 @@ async function getPlayers(roomcode) {
 async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const code = clean(roomcode, 20).toUpperCase();
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
-
   const room = await getRoom(code);
   if (!room) throw new Error('اتاق پیدا نشد.');
-  if (['closed', 'finished'].includes(String(room.status || '').toLowerCase())) {
-    throw new Error('این اتاق بسته شده است.');
+
+  const phase = String(room.currentphase || 'lobby').toLowerCase();
+  const status = String(room.status || 'waiting').toLowerCase();
+  if (phase === 'lobby' && status === 'waiting') {
+    const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
+    if (Number.isFinite(createdAt) && Date.now() - createdAt >= 30 * 60 * 1000) {
+      const stalePlayers = await getPlayers(code);
+      await Promise.allSettled(stalePlayers.map(p => deleteRow(CONFIG.playersTable, p.$id)));
+      await updateRow(CONFIG.roomsTable, room.$id, {
+        status: 'closed', currentphase: 'closed', isPaused: true
+      });
+      throw new Error('مهلت ۳۰ دقیقه‌ای شروع اتاق تمام شده و اتاق بسته شده است.');
+    }
+  }
+  if (['closed', 'finished'].includes(status)) throw new Error('این اتاق بسته شده است.');
+
+  const { settings } = await getRoomSettingsRecord(code);
+  const privacy = settings.privacy || (code.startsWith('R-') ? 'private' : code.startsWith('I-') ? 'invite' : 'public');
+  if (privacy === 'private') {
+    const supplied = String(body.password || '');
+    if (!supplied) throw new Error('رمز اتاق خصوصی را وارد کن.');
+    let valid = false;
+    if (settings.passwordHash && settings.passwordSalt) {
+      valid = verifyRoomPassword(supplied, settings.passwordSalt, settings.passwordHash);
+    } else if (typeof settings.password === 'string' && settings.password) {
+      const a = createHash('sha256').update(supplied).digest();
+      const b = createHash('sha256').update(settings.password).digest();
+      valid = timingSafeEqual(a, b);
+      if (valid) {
+        const { row } = await getRoomSettingsRecord(code);
+        if (row) {
+          const upgraded = { ...settings, ...createRoomPasswordRecord(supplied) };
+          delete upgraded.password;
+          await updateRow(CONFIG.messagesTable, row.$id, { content: JSON.stringify(upgraded) });
+        }
+      }
+    }
+    if (!valid) throw new Error('رمز اتاق خصوصی اشتباه است.');
+  }
+
+  const profileResult = await getMyProfile(userId);
+  const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
+  const minimumLevel = Math.max(
+    settings.lobbyMode === 'professional' ? 3 : 1,
+    Number(settings.minimumPlayerLevel) || 1
+  );
+  if (playerLevel < minimumLevel) {
+    throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
   }
 
   const playerName = clean(body.PlayerName || 'بازیکن', 60) || 'بازیکن';
   const avatarFileId = clean(body.avatarFileId, 120);
   const players = await getPlayers(code);
   const existing = players.find(player => player.UserId === userId);
+  const isAssistant = !!settings.assistantModeratorName &&
+    playerName.localeCompare(clean(settings.assistantModeratorName, 40), 'fa', { sensitivity: 'base' }) === 0;
 
   if (existing) {
     const updates = {};
     if (existing.isReady !== true) updates.isReady = true;
     if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
-    if (room.hostId === userId && existing.isModerator !== true) updates.isModerator = true;
+    if ((room.hostId === userId || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
+    if (isAssistant && room.assistantModeratorId !== userId) {
+      await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
+    }
     if (avatarFileId && existing.avatarFileId !== avatarFileId) updates.avatarFileId = avatarFileId;
-
     if (Object.keys(updates).length) {
-      try {
-        await updateRow(CONFIG.playersTable, existing.$id, updates);
-      } catch (error) {
+      try { await updateRow(CONFIG.playersTable, existing.$id, updates); }
+      catch (error) {
         if (!Object.prototype.hasOwnProperty.call(updates, 'avatarFileId')) throw error;
         delete updates.avatarFileId;
-        if (Object.keys(updates).length) {
-          await updateRow(CONFIG.playersTable, existing.$id, updates);
-        }
+        if (Object.keys(updates).length) await updateRow(CONFIG.playersTable, existing.$id, updates);
       }
     }
-
-    return { success: true, playerRow: { ...existing, ...updates, isReady: true } };
+    return { success: true, playerRow: { ...existing, ...updates, isReady: true }, room, settings };
   }
 
-  if (String(room.status || '').toLowerCase() !== 'waiting') {
-    throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
-  }
-
-  const maxPlayers = Number(room.maxplayers) || 10;
+  if (status !== 'waiting') throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
+  const maxPlayers = Math.max(4, Math.min(12, Number(room.maxplayers) || 10));
   if (players.length >= maxPlayers) throw new Error('ظرفیت اتاق تکمیل است.');
 
   const playerData = {
-    roomcode: code,
-    PlayerName: playerName,
-    UserId: userId,
-    isReady: true,
-    isAlive: true,
-    isSilenced: false,
-    canVote: true,
-    hasSpoken: false,
-    isModerator: room.hostId === userId
+    roomcode: code, PlayerName: playerName, UserId: userId,
+    isReady: true, isAlive: true, isSilenced: false,
+    canVote: true, hasSpoken: false,
+    isModerator: room.hostId === userId || isAssistant
   };
   if (avatarFileId) playerData.avatarFileId = avatarFileId;
-
   let created;
-  try {
-    created = await createRow(CONFIG.playersTable, playerData);
-  } catch (error) {
+  try { created = await createRow(CONFIG.playersTable, playerData); }
+  catch (error) {
     if (!Object.prototype.hasOwnProperty.call(playerData, 'avatarFileId')) throw error;
     delete playerData.avatarFileId;
     created = await createRow(CONFIG.playersTable, playerData);
   }
+  if (isAssistant && room.assistantModeratorId !== userId) {
+    await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
+  }
+  return { success: true, playerRow: created, room, settings };
+}
 
-  return { success: true, playerRow: created };
+async function getPublicRooms(mode = 'friendly') {
+  const wantedMode = mode === 'professional' ? 'professional' : 'friendly';
+  const rows = [];
+  const pageSize = 100;
+  for (let offset = 0; offset < 1000; offset += pageSize) {
+    const params = new URLSearchParams();
+    params.append('queries[]', equalQuery('status', 'waiting'));
+    params.set('limit', String(pageSize));
+    params.set('offset', String(offset));
+    const page = await api('/tablesdb/' + CONFIG.databaseId + '/tables/' +
+      CONFIG.roomsTable + '/rows?' + params.toString());
+    const batch = page.rows || [];
+    rows.push(...batch);
+    if (batch.length < pageSize || rows.length >= 1000) break;
+  }
+
+  const visible = [];
+  for (const room of rows) {
+    const code = String(room.roomcode || '').toUpperCase();
+    if (code.startsWith('R-') || code.startsWith('I-')) continue;
+    const { settings } = await getRoomSettingsRecord(code);
+    const privacy = settings.privacy || (code.startsWith('P-') ? 'public' : 'public');
+    if (privacy !== 'public') continue;
+    const roomMode = settings.lobbyMode || (code.startsWith('P-') ? 'professional' : 'friendly');
+    if (roomMode !== wantedMode) continue;
+
+    const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
+    if (String(room.currentphase || 'lobby') === 'lobby' &&
+        Number.isFinite(createdAt) && Date.now() - createdAt >= 30 * 60 * 1000) {
+      const stalePlayers = await getPlayers(code);
+      await Promise.allSettled(stalePlayers.map(p => deleteRow(CONFIG.playersTable, p.$id)));
+      await updateRow(CONFIG.roomsTable, room.$id, {
+        status: 'closed', currentphase: 'closed', isPaused: true
+      });
+      continue;
+    }
+
+    const players = await getPlayers(code);
+    const host = players.find(p => p.UserId === room.hostId);
+    visible.push({
+      room,
+      hostName: host?.PlayerName || room.hostName || settings.title || 'گرداننده اتاق',
+      playerCount: players.length,
+      expiresAt: Number.isFinite(createdAt) ? createdAt + 30 * 60 * 1000 : 0
+    });
+  }
+  return { success: true, rooms: visible };
 }
 
 async function checkMembership(roomcode, userId) {
@@ -2519,6 +2605,10 @@ module.exports = async (context) => {
 
           case 'ensureRoomPlayer':
             result = await ensureRoomPlayer(userId, roomcode, body);
+            break;
+
+          case 'getPublicRooms':
+            result = await getPublicRooms(body.mode);
             break;
 
           case 'leaveRoom':
