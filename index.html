@@ -4186,13 +4186,13 @@ function backToMainMenu(){
 }
 
 function showMenuSection(title,message){
- const titleNode=$('menuInfoTitle'), textNode=$('menuInfoText');
- if(titleNode) titleNode.textContent=title;
- if(textNode) textNode.textContent=message;
- const settings=$('settingsContent'), profile=$('profileContent');
- if(settings) settings.hidden=true;
- if(profile) profile.hidden=true;
- $('menuInfo').classList.remove('hidden');
+ const panel=$('menuInfo'),titleNode=$('menuInfoTitle'),textNode=$('menuInfoText');
+ if(titleNode)titleNode.textContent=title;
+ if(textNode)textNode.textContent=message;
+ const settings=$('settingsContent'),profile=$('profileContent');
+ if(settings){settings.hidden=true;settings.style.setProperty('display','none','important');}
+ if(profile){profile.hidden=true;profile.style.setProperty('display','none','important');}
+ if(panel){panel.hidden=false;panel.classList.remove('hidden');panel.style.setProperty('display','block','important');panel.scrollTop=0;}
  document.body.classList.add('menu-subpage-open');
 }
 function openGameSettings(){
@@ -4201,16 +4201,19 @@ function openGameSettings(){
  if(!panel||!settings){console.error('Game settings panel is missing');return;}
  if(title)title.textContent='تنظیمات بازی';
  if(description)description.textContent='تنظیمات تجربه بازی خود را مدیریت کن.';
- if(profile){profile.hidden=true;profile.style.setProperty('display','none','important');}
- settings.hidden=false;
+ if(profile){profile.hidden=true;profile.setAttribute('hidden','');profile.style.setProperty('display','none','important');}
+ settings.hidden=false;settings.removeAttribute('hidden');settings.classList.remove('hidden');
  settings.style.setProperty('display','block','important');
- panel.classList.remove('hidden');
+ panel.hidden=false;panel.removeAttribute('hidden');panel.classList.remove('hidden');
+ panel.style.setProperty('display','block','important');
  document.body.classList.add('menu-subpage-open');
  panel.scrollTop=0;
 }
-
 function closeMenuSection(){
- $('menuInfo').classList.add('hidden');
+ const panel=$('menuInfo'),settings=$('settingsContent'),profile=$('profileContent');
+ if(settings){settings.hidden=true;settings.setAttribute('hidden','');settings.style.setProperty('display','none','important');}
+ if(profile){profile.hidden=true;profile.setAttribute('hidden','');profile.style.setProperty('display','none','important');}
+ if(panel){panel.hidden=true;panel.classList.add('hidden');panel.style.removeProperty('display');}
  document.body.classList.remove('menu-subpage-open');
 }
 
@@ -5452,30 +5455,27 @@ async function loadPublicRooms() {
           const assistant = room.assistantModeratorId
             ? players.find(p => p.UserId === room.assistantModeratorId)
             : null;
-          const hasModerator = !!host || !!assistant ||
-            players.some(p => p.isModerator === true);
           const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
           return {
             room,
-            hostName: host?.PlayerName || assistant?.PlayerName || 'نام گرداننده در دسترس نیست',
+            hostName: host?.PlayerName || assistant?.PlayerName || room.hostName || 'گرداننده اتاق',
             playerCount: players.length,
-            hasModerator,
             expiresAt: Number.isFinite(createdAt) ? createdAt + ROOM_LOBBY_TIMEOUT_MS : 0
           };
         }catch(error){
           console.warn('Room player lookup:', room.roomcode, error);
-          return {room,hostName:'نام گرداننده در دسترس نیست',playerCount:0,hasModerator:false,expiresAt:0};
+          return {room,hostName:'گرداننده اتاق',playerCount:0,expiresAt:0};
         }
       })
     );
 
-    // فقط اتاق‌هایی نمایش داده شوند که گرداننده واقعی دارند.
-    const visibleRoomData = roomData.filter(item => item && item.hasModerator);
+    // وجود ردیف بازیکن میزبان شرط نمایش اتاق نیست؛ اتاق‌های فعال پنهان نمی‌شوند.
+    const visibleRoomData = roomData.filter(Boolean);
 
     if (!visibleRoomData.length) {
       const empty = document.createElement('div');
       empty.className = 'room-empty';
-      empty.textContent = '♛ فعلاً اتاق فعالی با گرداننده وجود ندارد. اولین اتاق را تو بساز!';
+      empty.textContent = '♛ هنوز اتاق فعالی در این لابی ساخته نشده است. اولین اتاق را تو بساز!';
       container.replaceChildren(empty);
       return;
     }
