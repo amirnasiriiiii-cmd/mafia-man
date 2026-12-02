@@ -1550,6 +1550,38 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 .room-setting-label{display:block;margin:10px 0 6px;color:#d8bd85;font-size:12px;font-weight:700}.room-setting-check{display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px;border:1px solid #574326;border-radius:10px;background:#100d09;color:#e8d7b5;font-size:12px}.room-setting-check input{width:18px;height:18px;accent-color:#c69a4c;flex:0 0 auto}.room-extra-field{margin-top:10px}.room-timing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.room-timing-grid label{color:#d8bd85;font-size:11px}.room-timing-grid select{margin-top:5px;min-width:0}.room-advanced-settings{margin:14px 0;padding:12px;border:1px solid #9a743b;border-radius:13px;background:linear-gradient(145deg,#1b160e,#090909);color:#f1d69d}.room-advanced-settings summary{cursor:pointer;list-style:none;font-weight:900;font-size:13px}.room-advanced-settings summary::-webkit-details-marker{display:none}.room-advanced-settings summary span{float:left;color:#d6b36c;font-size:18px}.room-advanced-settings[open] summary{padding-bottom:8px;border-bottom:1px solid #594426}@media(max-width:360px){.room-timing-grid{grid-template-columns:1fr}.room-setting-check{font-size:11px}}
 
 .mafia-narrator-panel{margin:14px 0;padding:14px;border:1px solid #8d6b35;border-radius:16px;background:radial-gradient(ellipse at top right,#302414 0%,#15120e 48%,#090909 100%);color:#f5e6c7;box-shadow:0 10px 28px #0008}.mafia-narrator-head{display:flex;align-items:center;gap:10px}.mafia-narrator-emblem{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#e2c27c,#8b6225);color:#17110a;font-size:23px}.mafia-narrator-head b{display:block;color:#f2d28b;font-size:14px}.mafia-narrator-head small{display:block;color:#b9a98c;font-size:10px;margin-top:3px}.mafia-narrator-live{margin-right:auto;color:#9ed6a4;font-size:10px;white-space:nowrap}.mafia-narrator-latest{margin:12px 0 9px;padding:10px 12px;border-right:3px solid #d2ac61;background:#ffffff09;border-radius:8px;color:#fff0d0;font-size:13px;line-height:1.9}.mafia-narrator-feed{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto}.mafia-narrator-item{padding:8px 10px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff06;color:#d8cfbd;font-size:11px;line-height:1.8}.mafia-narrator-item time{display:block;color:#ad9366;font-size:9px}.mafia-narrator-empty{color:#a99c86;font-size:11px;padding:8px}
+
+
+/* MAFIA MAN — refined lobby selection */
+#lobbyChooser.lobby-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch;margin-top:18px}
+#lobbyChooser .lobby-choice{min-height:250px;padding:20px 12px 13px;gap:10px;border-radius:20px;border:1px solid rgba(202,162,91,.62);background:radial-gradient(ellipse at 50% 0%,rgba(197,151,72,.19),transparent 62%),linear-gradient(155deg,#211c15 0%,#111113 68%,#090909 100%);box-shadow:0 12px 28px #0008,inset 0 1px 0 #fff1}
+#lobbyChooser .lobby-choice:hover{transform:translateY(-3px);border-color:#e5c17b;box-shadow:0 16px 34px #000a,0 0 18px #c99a4622}
+#lobbyChooser .choice-icon{width:48px;height:48px;flex:0 0 48px;font-size:25px;border-color:#b58b4d;background:linear-gradient(145deg,#211a10,#0c0b09);box-shadow:0 5px 16px #0008,0 0 14px #c79b4b20}
+#lobbyChooser .choice-kicker{font-size:8px;letter-spacing:1.5px}
+#lobbyChooser .lobby-choice strong{font-size:17px}
+#lobbyChooser .choice-desc{font-size:11px;line-height:1.9}
+#lobbyChooser .choice-features{font-size:9px;line-height:1.8}
+#lobbyChooser .choice-enter{padding:10px 5px;border-radius:10px}
+#lobbyChooser .training-choice{border-top:2px solid #6d9b83}
+#lobbyChooser .friendly-choice{border-top:2px solid #b58b4d}
+#lobbyChooser .pro-choice{border-top:2px solid #d2ad65}
+@media(max-width:560px){
+#lobbyChooser.lobby-grid{grid-template-columns:1fr;gap:10px}
+#lobbyChooser .lobby-choice{min-height:0;display:grid;grid-template-columns:48px minmax(0,1fr);grid-template-areas:"icon kicker" "icon title" "icon desc" "features features" "enter enter";align-items:center;justify-items:stretch;column-gap:12px;row-gap:4px;padding:12px;text-align:right;border-radius:16px}
+#lobbyChooser .choice-icon{grid-area:icon;width:42px;height:42px;font-size:21px;justify-self:center}
+#lobbyChooser .choice-kicker{grid-area:kicker}
+#lobbyChooser .lobby-choice strong{grid-area:title;font-size:15px}
+#lobbyChooser .choice-desc{grid-area:desc;font-size:10px;line-height:1.7}
+#lobbyChooser .choice-features{grid-area:features;font-size:9px;margin-top:3px}
+#lobbyChooser .choice-enter{grid-area:enter;margin-top:7px;padding:8px;font-size:11px}
+}
+@media(min-width:561px) and (max-width:760px){
+#lobbyChooser .lobby-choice{min-height:235px;padding:16px 9px;gap:8px}
+#lobbyChooser .choice-icon{width:42px;height:42px;font-size:22px}
+#lobbyChooser .lobby-choice strong{font-size:15px}
+#lobbyChooser .choice-desc{font-size:10px}
+}
+
 </style>\n<style>
 /* MAFIA MAN — SPEAKING ROOM REDESIGN */
 
