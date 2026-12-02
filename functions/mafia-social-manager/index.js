@@ -910,26 +910,9 @@ async function respondChallenge(
 
 
 async function updateRoomForLeave(roomId, changes) {
-  try {
-    await updateRow(CONFIG.roomsTable, roomId, changes);
-  } catch (error) {
-    // currentSpeakerId در بعضی نسخه‌های جدول rooms وجود ندارد.
-    // در این حالت، سایر تغییرات خروج را بدون آن فیلد ثبت می‌کنیم.
-    const message = String(error?.message || error || '');
-    const mentionsSpeakerField = Object.prototype.hasOwnProperty.call(
-      changes,
-      'currentSpeakerId'
-    ) && /currentSpeakerId|unknown attribute|attribute.*not found|invalid.*attribute/i.test(message);
-
-    if (!mentionsSpeakerField) throw error;
-
-    const compatibleChanges = { ...changes };
-    delete compatibleChanges.currentSpeakerId;
-
-    if (Object.keys(compatibleChanges).length) {
-      await updateRow(CONFIG.roomsTable, roomId, compatibleChanges);
-    }
-  }
+  // currentSpeakerId در جدول rooms تعریف شده است؛
+  // خطاهای واقعی به‌جای پنهان‌شدن به فراخواننده برگردانده می‌شوند.
+  return updateRow(CONFIG.roomsTable, roomId, changes);
 }
 
 async function leaveRoom(userId, roomcode) {
