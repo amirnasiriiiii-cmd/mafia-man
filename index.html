@@ -5489,25 +5489,10 @@ async function refreshPlayers(){
  if(!currentRoom)return;
 
  try{
-  const r=await db.listRows({
-   databaseId:CFG.database,
-   tableId:CFG.players,
-   queries:[
-    Appwrite.Query.equal('roomcode',currentRoom),
-    Appwrite.Query.limit(100)
-   ]
-  });
-
-  roomPlayers=r.rows||[];
-
-  let roomCapacity=10;
-  try{
-   const roomInfo=await db.listRows({
-    databaseId:CFG.database,tableId:CFG.rooms,
-    queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(1)]
-   });
-   if(roomInfo.rows?.[0]?.maxplayers)roomCapacity=Math.max(4,Math.min(12,Number(roomInfo.rows[0].maxplayers)||10));
-  }catch(capacityError){console.warn('Room capacity lookup:',capacityError)}
+  const snapshot=await callSocial('getRoomSnapshot');
+  if(!snapshot?.success)throw new Error(snapshot?.message||'دریافت اطلاعات بازیکنان ناموفق بود.');
+  roomPlayers=snapshot.players||[];
+  const roomCapacity=Math.max(4,Math.min(12,Number(snapshot.room?.maxplayers)||10));
 
   const me=roomPlayers.find(p=>p.UserId===userId);
   // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
@@ -5777,44 +5762,9 @@ async function publishNarration(message){
 async function loadNarration(){
  if(!currentRoom)return;
  try{
-  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.equal('messageType','narrator'),Appwrite.Query.limit(60)]});
-  const rows=(r.rows||[]).sort((a,b)=>String(a.$createdAt||'').localeCompare(String(b.$createdAt||'')));
-  const feed=$('narratorFeed');if(!feed)return;
-  feed.replaceChildren();
-  if(!rows.length){feed.innerHTML='<div class="mafia-narrator-empty">هنوز گزارشی ثبت نشده است.</div>';$('narratorLatest').textContent='راوی در انتظار آغاز ماجراست...';return}
-  rows.forEach(row=>{const item=document.createElement('div');item.className='mafia-narrator-item';const time=document.createElement('time');const d=new Date(row.$createdAt||Date.now());time.textContent=d.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});const body=document.createElement('span');body.textContent=row.content||'';item.append(time,body);feed.append(item)});
-  $('narratorLatest').textContent=rows[rows.length-1].content||'گزارش بازی';
-  feed.scrollTop=feed.scrollHeight;
- }catch(e){console.warn('Narrator feed:',e)}
-}
-async function observeNarratorState(room){
- const players=roomPlayers.map(p=>({id:p.UserId,name:p.PlayerName||'بازیکن',alive:p.isAlive!==false,ready:!!p.isReady})).sort((a,b)=>a.id.localeCompare(b.id));
- const next={phase:room.currentphase||'lobby',status:room.status||'',paused:room.isPaused===true,speaker:room.currentSpeakerId||'',players};
- if(!narratorSnapshot){narratorSnapshot=next;await loadNarration();return}
- const prev=narratorSnapshot;narratorSnapshot=next;
- const events=[];
- if(prev.status!=='active'&&next.status==='active')events.push('بازی آغاز شد؛ شهر وارد ماجرای امشب می‌شود.');
- if(prev.phase!==next.phase){
-  const labels={lobby:'لابی انتظار',night:'شب فرا رسیده است؛ شهر در سکوت فرو می‌رود.',discussion:'روز آغاز شد؛ زمان گفت‌وگوی بازیکنان است.',voting:'زمان رأی‌گیری فرا رسیده است.',defense:'بازیکن منتخب یک دقیقه فرصت دفاع دارد.',finalVoting:'رأی‌گیری نهایی برای خروج آغاز شد.',finished:'بازی به پایان رسید.'};
-  events.push(labels[next.phase]||('مرحله بازی تغییر کرد: '+phaseLabel(next.phase)));
- }
- const before=new Map(prev.players.map(p=>[p.id,p])),after=new Map(next.players.map(p=>[p.id,p]));
- for(const p of players){if(!before.has(p.id))events.push(p.name+' وارد لابی شد.');else{const old=before.get(p.id);if(old.ready!==p.ready)events.push(p.name+(p.ready?' آماده بازی شد.':' آمادگی خود را لغو کرد.'));if(old.alive&&!p.alive)events.push(p.name+' از بازی حذف شد.');}}
- for(const p of prev.players){if(!after.has(p.id))events.push(p.name+' اتاق را ترک کرد.');}
- if(prev.paused!==next.paused)events.push(next.paused?'بازی موقتاً متوقف شد.':'بازی دوباره ادامه پیدا کرد.');
- if(prev.speaker!==next.speaker&&next.speaker){const p=players.find(x=>x.id===next.speaker);if(p)events.push('نوبت صحبت به '+p.name+' رسید.');}
- for(const event of events)await publishNarration(event);
- if(events.length)await loadNarration();
-}
-
-async function refreshGameState(){
- if(!currentRoom)return;
- try{
-  const r=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.rooms,
-   queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(1)]
-  });
-  if(!r.rows.length)throw new Error('اطلاعات اتاق پیدا نشد.');
+  const snapshot=await callSocial('getRoomSnapshot');
+  if(!snapshot?.success||!snapshot.room)throw new Error(snapshot?.message||'اطلاعات اتاق پیدا نشد.');
+  const room=snapshot.room;
   const room=r.rows[0];
   if(room.status==='closed'){
    await resetRoomView('میزبان اتاق را بسته است.');
