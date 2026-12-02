@@ -2134,6 +2134,35 @@ body:has(#welcome:not(.hidden))::before{
 }
 @media(max-width:370px){.mafia-hub-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}}
 
+
+/* Room builder: dedicated entry button and contained setup panel */
+#lobbyWorkspace .room-builder-toggle{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;min-height:76px;margin:4px 0 14px;
+  border:1px solid #d4a957;border-radius:15px;
+  background:linear-gradient(125deg,#60451c,#1b140b 58%,#090909);
+  box-shadow:0 8px 24px #0008,inset 0 0 18px #e9bd681c;
+  color:#ffe2a1;font-size:17px;font-weight:800;
+}
+#lobbyWorkspace .room-builder-toggle > span{font-size:22px;line-height:1}
+#lobbyWorkspace .room-builder-toggle small{font-size:11px;font-weight:400;color:#d8c39b}
+#lobbyWorkspace .room-creation-settings{margin:0 0 14px;scroll-margin-top:14px}
+#lobbyWorkspace .room-creation-settings .luxury-panel{
+  border-color:#bd9147;box-shadow:0 10px 30px #0009,inset 0 0 22px #d6a64a12;
+}
+#lobbyWorkspace .room-builder-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+#lobbyWorkspace .room-builder-heading h3{margin:5px 0 12px}
+#lobbyWorkspace .room-builder-close{
+  flex:0 0 36px;width:36px;height:36px;padding:0;border-radius:50%;
+}
+#lobbyWorkspace .room-setting-hint{margin:5px 0 14px;color:#b9a783;font-size:11px;line-height:1.8}
+@media(max-width:430px){
+  #lobbyWorkspace .room-builder-toggle{min-height:70px;font-size:16px}
+  #lobbyWorkspace .room-creation-settings .luxury-panel{padding:14px}
+}
+
 </style>
 </head>
 <body>
@@ -2535,11 +2564,20 @@ body:has(#welcome:not(.hidden))::before{
       <button class="wide gold-action" onclick="backToLobbyChooser()">بازگشت به انتخاب لابی</button>
     </div>
 
-    <div class="panel luxury-panel">
-      <div class="section-eyebrow">CREATE YOUR ROOM</div>
-      <h3>ساخت اتاق جدید</h3>
+    <button id="openRoomBuilder" class="wide gold-action room-builder-toggle" type="button"
+      onclick="toggleRoomCreationSettings(true)" aria-expanded="false" aria-controls="roomCreationSettings">
+      <span aria-hidden="true">♛</span> ساخت بازی جدید
+      <small>تنظیمات اتاق و شروع بازی</small>
+    </button>
 
-      <label>ظرفیت اتاق</label>
+    <div id="roomCreationSettings" class="room-creation-settings hidden">
+    <div class="panel luxury-panel">
+      <div class="room-builder-heading">
+        <div><div class="section-eyebrow">CREATE YOUR ROOM</div><h3>تنظیمات ساخت اتاق</h3></div>
+        <button class="secondary room-builder-close" type="button" onclick="toggleRoomCreationSettings(false)" aria-label="بستن تنظیمات">✕</button>
+      </div>
+
+      <label for="maxPlayers">ظرفیت اتاق</label>
       <select id="maxPlayers">
         <option value="4">۴ بازیکن</option>
         <option value="5">۵ بازیکن</option>
@@ -2572,7 +2610,18 @@ body:has(#welcome:not(.hidden))::before{
         سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.
       </div>
 
-      <button class="wide gold-action" onclick="createRoom()">♛ ساخت اتاق</button>
+      <label for="phaseDuration">مدت هر مرحله بازی</label>
+      <select id="phaseDuration">
+        <option value="30">۳۰ ثانیه</option>
+        <option value="45">۴۵ ثانیه</option>
+        <option value="60" selected>۶۰ ثانیه</option>
+        <option value="90">۹۰ ثانیه</option>
+        <option value="120">۱۲۰ ثانیه</option>
+      </select>
+      <p class="small room-setting-hint">این زمان برای مرحله‌های زمان‌دار بازی استفاده می‌شود.</p>
+
+      <button class="wide gold-action" onclick="createRoom()">♛ ساخت اتاق و ورود</button>
+    </div>
     </div>
 
     <div class="panel luxury-panel">
@@ -3381,6 +3430,20 @@ function openGameEntry(){
   $('game').classList.add('hidden');
   $('lobbyChooser').classList.remove('hidden');
   $('lobbyWorkspace').classList.add('hidden');
+}
+
+function toggleRoomCreationSettings(open){
+  const panel=$('roomCreationSettings');
+  const button=$('openRoomBuilder');
+  if(!panel||!button)return;
+  const show=!!open;
+  panel.classList.toggle('hidden',!show);
+  button.classList.toggle('hidden',show);
+  button.setAttribute('aria-expanded',String(show));
+  if(show){
+    panel.scrollIntoView({behavior:'smooth',block:'start'});
+    setTimeout(()=> $('maxPlayers')?.focus({preventScroll:true}),180);
+  }
 }
 
 function selectLobbyMode(mode){
@@ -4246,6 +4309,11 @@ async function createRoom() {
       throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
     }
 
+    const phaseDuration = Number($('phaseDuration')?.value || 60);
+    if (![30,45,60,90,120].includes(phaseDuration)) {
+      throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
+    }
+
     const created = await db.createRow({
       databaseId: CFG.database,
       tableId: CFG.rooms,
@@ -4259,7 +4327,7 @@ async function createRoom() {
         scenario,
         assistantModeratorId: '',
         isPaused: false,
-        phaseDuration: 60,
+        phaseDuration,
         phaseStartedAt: new Date().toISOString(),
         winner: ''
       }
