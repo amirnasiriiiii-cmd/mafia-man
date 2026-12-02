@@ -2697,6 +2697,8 @@ body:has(#welcome:not(.hidden))::before{
             <option value="blood_contract">پیمان خون</option>
             <option value="blackout">خاموشی شهر</option>
             <option value="double_agent">جاسوس دوچهره</option>
+            <option value="jack">جک</option>
+            <option value="nostradamus">نوستراداموس</option>
           </select>
           <div class="scenario-preview">
             <img id="scenarioPreviewImage" src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900" alt="تصویر سناریوی کلاسیک">
@@ -3270,7 +3272,7 @@ const ROLE_NAMES={
  journalist:'خبرنگار',armored:'زره‌پوش',
  nato:'ناتو',hostage_taker:'گروگان‌گیر',
  commando:'تکاور',guard:'نگهبان',gunner:'تفنگدار',
- recruited_mafia:'مافیای جذب‌شده'
+ recruited_mafia:'مافیای جذب‌شده',jack:'جک',nostradamus:'نوستراداموس'
 };
 
 const ROLE_HELP={
@@ -3288,7 +3290,9 @@ const ROLE_HELP={
  doctor:'می‌تواند از یک بازیکن در برابر حمله محافظت کند.',
  detective:'می‌تواند هویت گروهی یک بازیکن را بررسی کند.',
  citizen:'عضو شهروندان؛ در رأی‌گیری و گفتگو نقش دارد.',
- independent:'نقش مستقل با شرایط پیروزی جداگانه.'
+ independent:'نقش مستقل با شرایط پیروزی جداگانه.',
+ jack:'جک؛ نقش مستقل که برای پیروزی مستقل رقابت می‌کند.',
+ nostradamus:'نوستراداموس؛ پیشگوی جبهه شهروندان که با تحلیل نشانه‌ها و روند رأی‌ها به شهر کمک می‌کند.'
 };
 
 function requireSdk(){
@@ -3585,6 +3589,20 @@ const SCENARIO_INFO = {
     image: 'https://images.unsplash.com/photo-1519074069444-1ba4fff66d16?w=900',
     alt: 'مامور مخفی در فضای تاریک',
     icon: '🕵'
+  },
+  jack: {
+    label: 'جک',
+    english: 'JACK',
+    image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=900',
+    alt: 'فضای معمایی و تاریک سناریوی جک',
+    icon: '♠'
+  },
+  nostradamus: {
+    label: 'نوستراداموس',
+    english: 'NOSTRADAMUS',
+    image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900',
+    alt: 'آسمان رازآلود و پیشگویی',
+    icon: '🔮'
   }
 };
 
@@ -3604,6 +3622,10 @@ $('scenarioInfo').textContent =
     ? 'خاموشی شهر: پدرخوانده، مافیا، ناتو، تکاور، تفنگدار، دکتر، کارآگاه، خبرنگار و نگهبان.'
     : value === 'double_agent'
     ? 'جاسوس دوچهره: پدرخوانده، مافیا، مذاکره‌کننده، ناتو، خبرنگار، کارآگاه، تک‌تیرانداز، زره‌پوش و نگهبان.'
+    : value === 'jack'
+    ? 'جک: پدرخوانده، مافیا، جکِ مستقل، دکتر، کارآگاه، نگهبان، تک‌تیرانداز، خبرنگار و شهروند؛ جک برای پیروزی مستقل رقابت می‌کند.'
+    : value === 'nostradamus'
+    ? 'نوستراداموس: پدرخوانده، مافیا، نوستراداموسِ پیشگو، دکتر، کارآگاه، خبرنگار، زره‌پوش، نگهبان و شهروند؛ پیشگو در جبهه شهروندان است.'
     : 'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
 
   const image = $('scenarioPreviewImage');
