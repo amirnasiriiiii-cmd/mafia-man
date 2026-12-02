@@ -1798,7 +1798,7 @@ async function recordHubEvent(userId,b){
   const referenceId=clean(b.referenceId,100);
   const payload=JSON.stringify(b.payload||{}).slice(0,4900);
   if(type==='game_result' && referenceId){
-    const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId)]);
+    const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId),equalQuery('userId',userId)]);
     if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
   }
   await createRow(HUB_TABLES.activity,{
