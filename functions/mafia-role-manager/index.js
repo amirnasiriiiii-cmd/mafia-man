@@ -492,8 +492,12 @@ async function checkWinner() {
         room.scenario || 'classic'
       ).toLowerCase();
 
+      const extendedScenarios = [
+        'negotiation', 'commando', 'shadow_family',
+        'blood_contract', 'blackout', 'double_agent'
+      ];
       if (
-        ['negotiation', 'commando'].includes(scenario) &&
+        extendedScenarios.includes(scenario) &&
         players.length < 10
       ) {
         return res.json({
@@ -507,27 +511,33 @@ async function checkWinner() {
 
       if (scenario === 'negotiation') {
         selected = [
-          'godfather',
-          'mafia',
-          'negotiator',
-          'doctor',
-          'detective',
-          'sniper',
-          'journalist',
-          'armored',
-          'citizen'
+          'godfather', 'mafia', 'negotiator', 'doctor',
+          'detective', 'sniper', 'journalist', 'armored', 'citizen'
         ];
       } else if (scenario === 'commando') {
         selected = [
-          'godfather',
-          'nato',
-          'hostage_taker',
-          'commando',
-          'detective',
-          'doctor',
-          'guard',
-          'gunner',
-          'citizen'
+          'godfather', 'nato', 'hostage_taker', 'commando',
+          'detective', 'doctor', 'guard', 'gunner', 'citizen'
+        ];
+      } else if (scenario === 'shadow_family') {
+        selected = [
+          'godfather', 'mafia', 'negotiator', 'hostage_taker',
+          'doctor', 'detective', 'journalist', 'guard', 'armored'
+        ];
+      } else if (scenario === 'blood_contract') {
+        selected = [
+          'godfather', 'mafia', 'hostage_taker', 'sniper',
+          'doctor', 'guard', 'detective', 'gunner', 'armored'
+        ];
+      } else if (scenario === 'blackout') {
+        selected = [
+          'godfather', 'mafia', 'nato', 'commando',
+          'gunner', 'doctor', 'detective', 'journalist', 'guard'
+        ];
+      } else if (scenario === 'double_agent') {
+        selected = [
+          'godfather', 'mafia', 'negotiator', 'nato',
+          'journalist', 'detective', 'sniper', 'armored', 'guard'
         ];
       } else {
         selected = ['godfather'];
