@@ -5240,58 +5240,20 @@ async function enterRoom(code) {
       throw new Error('ابتدا از اتاق فعلی خارج شو.');
     }
 
-    const roomResult = await db.listRows({
-      databaseId: CFG.database,
-      tableId: CFG.rooms,
-      queries: [
-        Appwrite.Query.equal('roomcode', code),
-        Appwrite.Query.limit(1)
-      ]
-    });
-
-    if (!roomResult.rows.length) {
-      throw new Error('اتاق پیدا نشد.');
-    }
-
-    const room = roomResult.rows[0];
-
-    if (await closeExpiredWaitingRoom(room)) {
-      throw new Error('مهلت ۳۰ دقیقه‌ای شروع اتاق تمام شده و اتاق بسته شده است.');
-    }
-    if (room.status === 'closed' || room.status === 'finished') {
-      throw new Error('این اتاق بسته شده است.');
-    }
-
-    let roomMeta={};
-    try{
-      const metaRows=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',code),Appwrite.Query.equal('messageType','room_settings'),Appwrite.Query.limit(1)]});
-      if(metaRows.rows?.[0]?.content)roomMeta=JSON.parse(metaRows.rows[0].content);
-    }catch(metaError){console.warn('Room access metadata unavailable:',metaError)}
-    const isPrivateRoom=roomMeta.privacy==='private'||code.startsWith('R-');
-    if(isPrivateRoom){
-      const password=window.prompt('این اتاق خصوصی است. رمز ورود را وارد کن:');
-      if(password===null)throw new Error('ورود به اتاق خصوصی لغو شد.');
-      await callSocial('verifyRoomAccess',{roomcode:code,password});
-    }
-    const professionalRoom=roomMeta.lobbyMode==='professional'||code.startsWith('P-');
-    const requiredLevel=professionalRoom?Math.max(3,Number(roomMeta.minimumPlayerLevel)||3):Math.max(1,Number(roomMeta.minimumPlayerLevel)||1);
-    if(professionalRoom){
-      let progress=professionalProgressCache;
-      if(!progress){const response=await callSocial('getProgressHub');progress=response?.myProfile||{};professionalProgressCache=progress}
-      const playerLevel=Math.max(1,Number(progress?.level)||1);
-      if(playerLevel<requiredLevel)throw new Error('ورود به این اتاق نیازمند سطح '+requiredLevel+' است. سطح فعلی شما: '+playerLevel);
-    }else if(requiredLevel>1){
-      let progress=professionalProgressCache;
-      if(!progress){const response=await callSocial('getProgressHub');progress=response?.myProfile||{};professionalProgressCache=progress}
-      if(Math.max(1,Number(progress?.level)||1)<requiredLevel)throw new Error('حداقل سطح لازم برای این اتاق '+requiredLevel+' است.');
-    }
-
     const playerName = (userName || getName() || 'بازیکن').trim();
+    let roomPassword = '';
+    if (code.startsWith('R-')) {
+      roomPassword = window.prompt('این اتاق خصوصی است. رمز ورود را وارد کن:');
+      if (roomPassword === null) throw new Error('ورود به اتاق خصوصی لغو شد.');
+    }
     const ensured = await callSocial('ensureRoomPlayer', {
       roomcode: code,
       PlayerName: playerName,
-      avatarFileId: savedAvatarRef || ''
+      avatarFileId: savedAvatarRef || '',
+      password: roomPassword
     });
+    const room = ensured?.room;
+    if (!room?.$id) throw new Error('اطلاعات اتاق از سرور دریافت نشد.');
     const playerRow = ensured?.playerRow;
     if (!ensured?.success || !playerRow?.$id) {
       throw new Error(ensured?.message || 'ثبت بازیکن در اتاق ناموفق بود.');
@@ -5366,31 +5328,13 @@ async function loadPublicRooms() {
   try {
     requireSdk();
     container.textContent = 'در حال دریافت اتاق‌ها...';
-       
-    const result = await db.listRows({
-      databaseId: CFG.database,
-      tableId: CFG.rooms,
-      queries: [
-        Appwrite.Query.equal('status','waiting'),
-        Appwrite.Query.limit(50)
-      ]
-    });
-
     const mode = window.mafiaLobbyMode || 'friendly';
-
-    const rooms = (result.rows || []).filter(room => {
-      const code = (room.roomcode || '').toUpperCase();
-
-      // اتاق‌های خصوصی و دعوتی در فهرست عمومی نمایش داده نمی‌شوند.
-      if (code.startsWith('R-') || code.startsWith('I-')) return false;
-      if (mode === 'professional') return code.startsWith('P-');
-      // سازگاری با اتاق‌های قدیمی که پیش از پیشوند F- ساخته شده‌اند.
-      return code.startsWith('F-') || (!/^(P-|R-|I-)/.test(code));
-    });
-
+    const result = await callSocial('getPublicRooms', { mode });
+    if (!result?.success) throw new Error(result?.message || 'دریافت اتاق‌ها ناموفق بود.');
+    const visibleRoomData = result.rooms || [];
     container.replaceChildren();
 
-    if(!rooms.length){
+    if(!visibleRoomData.length){
       const empty = document.createElement('div');
       empty.className = 'room-empty';
       empty.textContent = '♛ هنوز اتاقی در این لابی ساخته نشده است. اولین اتاق را تو بساز!';
@@ -5398,41 +5342,7 @@ async function loadPublicRooms() {
       return;
     }
 
-    // هر اتاقی که پس از ۳۰ دقیقه هنوز در مرحله لابی باشد، بسته می‌شود.
-    const roomData = await Promise.all(
-      rooms.slice(0,50).map(async room => {
-        try{
-          if(await closeExpiredWaitingRoom(room)) return null;
-          const playersResult = await db.listRows({
-            databaseId: CFG.database,
-            tableId: CFG.players,
-            queries: [
-              Appwrite.Query.equal('roomcode', room.roomcode),
-              Appwrite.Query.limit(100)
-            ]
-          });
-          const players = playersResult.rows || [];
-          const host = players.find(p => p.UserId === room.hostId);
-          const assistant = room.assistantModeratorId
-            ? players.find(p => p.UserId === room.assistantModeratorId)
-            : null;
-          const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
-          return {
-            room,
-            hostName: host?.PlayerName || assistant?.PlayerName || room.hostName || 'گرداننده اتاق',
-            playerCount: players.length,
-            expiresAt: Number.isFinite(createdAt) ? createdAt + ROOM_LOBBY_TIMEOUT_MS : 0
-          };
-        }catch(error){
-          console.warn('Room player lookup:', room.roomcode, error);
-          return {room,hostName:'گرداننده اتاق',playerCount:0,expiresAt:0};
-        }
-      })
-    );
-
-    // وجود ردیف بازیکن میزبان شرط نمایش اتاق نیست؛ اتاق‌های فعال پنهان نمی‌شوند.
-    const visibleRoomData = roomData.filter(Boolean);
-
+    // اطلاعات اتاق‌ها، تعداد بازیکنان و انقضا از بک‌اند معتبر دریافت می‌شود.
     if (!visibleRoomData.length) {
       const empty = document.createElement('div');
       empty.className = 'room-empty';
