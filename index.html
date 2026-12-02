@@ -4224,9 +4224,11 @@ async function loadPublicRooms() {
       return;
     }
 
-    // برای هر اتاق، نام سازنده و تعداد بازیکنان را از جدول بازیکنان می‌خوانیم.
+    // اتاق بدون گرداننده معتبر پس از ۱۰ دقیقه، اتاق رهاشده محسوب می‌شود.
+    // زمان ایجاد از Appwrite گرفته می‌شود و برای جلوگیری از حذف اتاق تازه‌ساز،
+    // اتاق‌های کمتر از ۱۰ دقیقه دست‌نخورده می‌مانند.
     const roomData = await Promise.all(
-      rooms.slice(0,20).map(async room => {
+      rooms.slice(0,50).map(async room => {
         try{
           const playersResult = await db.listRows({
             databaseId: CFG.database,
@@ -4239,22 +4241,61 @@ async function loadPublicRooms() {
 
           const players = playersResult.rows || [];
           const host = players.find(p => p.UserId === room.hostId);
+          const assistant = room.assistantModeratorId
+            ? players.find(p => p.UserId === room.assistantModeratorId)
+            : null;
+          const hasModerator = !!host || !!assistant ||
+            players.some(p => p.isModerator === true);
+
+          const createdAt = Date.parse(
+            room.$createdAt || room.phaseStartedAt || ''
+          );
+          const isOlderThanTenMinutes =
+            Number.isFinite(createdAt) &&
+            Date.now() - createdAt > 10 * 60 * 1000;
+
+          if (!hasModerator && isOlderThanTenMinutes) {
+            // اتاق رهاشده و بازیکنان باقی‌مانده‌اش را پاک می‌کنیم.
+            const cleanup = await Promise.allSettled([
+              ...players.map(player => db.deleteRow({
+                databaseId: CFG.database,
+                tableId: CFG.players,
+                rowId: player.$id
+              })),
+              db.deleteRow({
+                databaseId: CFG.database,
+                tableId: CFG.rooms,
+                rowId: room.$id
+              })
+            ]);
+            const failed = cleanup.some(item => item.status === 'rejected');
+            if (failed) {
+              console.warn('Abandoned room cleanup incomplete:', room.roomcode);
+            }
+            return null;
+          }
 
           return {
             room,
-            hostName: host?.PlayerName || 'نام سازنده در دسترس نیست',
-            playerCount: players.length
+            hostName: host?.PlayerName || assistant?.PlayerName ||
+              'نام گرداننده در دسترس نیست',
+            playerCount: players.length,
+            hasModerator
           };
         }catch(error){
           console.warn('Room player lookup:', room.roomcode, error);
           return {
             room,
-            hostName: 'نام سازنده در دسترس نیست',
-            playerCount: 0
+            hostName: 'نام گرداننده در دسترس نیست',
+            playerCount: 0,
+            hasModerator: false
           };
         }
       })
     );
+
+    // فقط اتاق‌هایی نمایش داده شوند که گرداننده واقعی دارند.
+    const visibleRoomData = roomData.filter(item => item && item.hasModerator);
 
     const scenarioLabels = {
       classic: 'کلاسیک',
@@ -4262,7 +4303,7 @@ async function loadPublicRooms() {
       negotiation: 'مذاکره'
     };
 
-    for(const item of roomData){
+    for(const item of visibleRoomData){
       const room = item.room;
       const scenario = SCENARIO_INFO[room.scenario] || SCENARIO_INFO.classic;
       const maxPlayers = Number(room.maxplayers || 0);
