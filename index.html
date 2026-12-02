@@ -1548,6 +1548,8 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 @media(max-width:390px){#guestPresetAvatarPanel .preset-avatar-option .mafia-avatar-art,#presetAvatarPanel .preset-avatar-option .mafia-avatar-art{width:49px;height:49px;}}
 
 .room-setting-label{display:block;margin:10px 0 6px;color:#d8bd85;font-size:12px;font-weight:700}.room-setting-check{display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px;border:1px solid #574326;border-radius:10px;background:#100d09;color:#e8d7b5;font-size:12px}.room-setting-check input{width:18px;height:18px;accent-color:#c69a4c;flex:0 0 auto}.room-extra-field{margin-top:10px}.room-timing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.room-timing-grid label{color:#d8bd85;font-size:11px}.room-timing-grid select{margin-top:5px;min-width:0}.room-advanced-settings{margin:14px 0;padding:12px;border:1px solid #9a743b;border-radius:13px;background:linear-gradient(145deg,#1b160e,#090909);color:#f1d69d}.room-advanced-settings summary{cursor:pointer;list-style:none;font-weight:900;font-size:13px}.room-advanced-settings summary::-webkit-details-marker{display:none}.room-advanced-settings summary span{float:left;color:#d6b36c;font-size:18px}.room-advanced-settings[open] summary{padding-bottom:8px;border-bottom:1px solid #594426}@media(max-width:360px){.room-timing-grid{grid-template-columns:1fr}.room-setting-check{font-size:11px}}
+
+.mafia-narrator-panel{margin:14px 0;padding:14px;border:1px solid #8d6b35;border-radius:16px;background:radial-gradient(ellipse at top right,#302414 0%,#15120e 48%,#090909 100%);color:#f5e6c7;box-shadow:0 10px 28px #0008}.mafia-narrator-head{display:flex;align-items:center;gap:10px}.mafia-narrator-emblem{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#e2c27c,#8b6225);color:#17110a;font-size:23px}.mafia-narrator-head b{display:block;color:#f2d28b;font-size:14px}.mafia-narrator-head small{display:block;color:#b9a98c;font-size:10px;margin-top:3px}.mafia-narrator-live{margin-right:auto;color:#9ed6a4;font-size:10px;white-space:nowrap}.mafia-narrator-latest{margin:12px 0 9px;padding:10px 12px;border-right:3px solid #d2ac61;background:#ffffff09;border-radius:8px;color:#fff0d0;font-size:13px;line-height:1.9}.mafia-narrator-feed{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto}.mafia-narrator-item{padding:8px 10px;border:1px solid #ffffff12;border-radius:9px;background:#ffffff06;color:#d8cfbd;font-size:11px;line-height:1.8}.mafia-narrator-item time{display:block;color:#ad9366;font-size:9px}.mafia-narrator-empty{color:#a99c86;font-size:11px;padding:8px}
 </style>\n<style>
 /* MAFIA MAN — SPEAKING ROOM REDESIGN */
 
@@ -2798,6 +2800,11 @@ body:has(#welcome:not(.hidden))::before{
   <div class="victory-section-title">بازیکنان باقی‌مانده</div>
   <div id="victoryPlayers" class="victory-player-list"></div>
 </div>
+        <section id="narratorPanel" class="mafia-narrator-panel">
+          <div class="mafia-narrator-head"><span class="mafia-narrator-emblem">♛</span><div><b>راوی هوشمند بازی</b><small>گزارش زنده اتفاقات مهم اتاق</small></div><span class="mafia-narrator-live">● زنده</span></div>
+          <div id="narratorLatest" class="mafia-narrator-latest">راوی در انتظار آغاز ماجراست...</div>
+          <div id="narratorFeed" class="mafia-narrator-feed" aria-live="polite"><div class="mafia-narrator-empty">با شروع بازی، گزارش اتفاقات اینجا نمایش داده می‌شود.</div></div>
+        </section>
         <div id="pauseStatus" class="small"></div>
 
         <div id="myRole" class="hidden royal-role-card">
@@ -2885,6 +2892,7 @@ let roomPlayers=[],ready=false,currentPhase='lobby',currentSpeakerId='',currentD
 let isModerator=false,isPaused=false;
 let refreshInterval=null,timerInterval=null,secondsLeft=60;
 let advancingPhase=false,refreshing=false,lastPhase='';
+let narratorSnapshot=null,narratorBusy=false;
 let voiceRoomClient=null,voiceConnecting=false,voiceCanPublish=false;
 let voiceRoomCode='',voiceSpeakerId='',pttHeld=false,pttStarting=false,voiceGeneration=0;
 const $=id=>document.getElementById(id);
@@ -5003,6 +5011,7 @@ if (['finished', 'closed'].includes(currentPhase)) {
 }
 
 await loadChat();
+await loadNarration();
     } catch (e) {
       console.warn('Room refresh error:', e);
     } finally {
@@ -5082,6 +5091,48 @@ const messages = {
     list.append(item);
   });
 }
+/* راوی هوشمند: فقط رویدادهای عمومی را روایت می‌کند و نقش‌ها/اقدامات مخفی را افشا نمی‌کند. */
+async function publishNarration(message){
+ if(!currentRoom||!message||!isModerator||narratorBusy)return;
+ narratorBusy=true;
+ try{
+  await db.createRow({databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),data:{roomcode:currentRoom,userId,PlayerName:'راوی هوشمند',content:String(message).slice(0,500),phase:currentPhase,messageType:'narrator',targetUserId:'',isRead:false}});
+ }catch(e){console.warn('Narrator event save failed:',e)}
+ finally{narratorBusy=false}
+}
+async function loadNarration(){
+ if(!currentRoom)return;
+ try{
+  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.equal('messageType','narrator'),Appwrite.Query.limit(60)]});
+  const rows=(r.rows||[]).sort((a,b)=>String(a.$createdAt||'').localeCompare(String(b.$createdAt||'')));
+  const feed=$('narratorFeed');if(!feed)return;
+  feed.replaceChildren();
+  if(!rows.length){feed.innerHTML='<div class="mafia-narrator-empty">هنوز گزارشی ثبت نشده است.</div>';$('narratorLatest').textContent='راوی در انتظار آغاز ماجراست...';return}
+  rows.forEach(row=>{const item=document.createElement('div');item.className='mafia-narrator-item';const time=document.createElement('time');const d=new Date(row.$createdAt||Date.now());time.textContent=d.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'});const body=document.createElement('span');body.textContent=row.content||'';item.append(time,body);feed.append(item)});
+  $('narratorLatest').textContent=rows[rows.length-1].content||'گزارش بازی';
+  feed.scrollTop=feed.scrollHeight;
+ }catch(e){console.warn('Narrator feed:',e)}
+}
+async function observeNarratorState(room){
+ const players=roomPlayers.map(p=>({id:p.UserId,name:p.PlayerName||'بازیکن',alive:p.isAlive!==false,ready:!!p.isReady})).sort((a,b)=>a.id.localeCompare(b.id));
+ const next={phase:room.currentphase||'lobby',status:room.status||'',paused:room.isPaused===true,speaker:room.currentSpeakerId||'',players};
+ if(!narratorSnapshot){narratorSnapshot=next;await loadNarration();return}
+ const prev=narratorSnapshot;narratorSnapshot=next;
+ const events=[];
+ if(prev.status!=='active'&&next.status==='active')events.push('بازی آغاز شد؛ شهر وارد ماجرای امشب می‌شود.');
+ if(prev.phase!==next.phase){
+  const labels={lobby:'لابی انتظار',night:'شب فرا رسیده است؛ شهر در سکوت فرو می‌رود.',discussion:'روز آغاز شد؛ زمان گفت‌وگوی بازیکنان است.',voting:'زمان رأی‌گیری فرا رسیده است.',defense:'بازیکن منتخب یک دقیقه فرصت دفاع دارد.',finalVoting:'رأی‌گیری نهایی برای خروج آغاز شد.',finished:'بازی به پایان رسید.'};
+  events.push(labels[next.phase]||('مرحله بازی تغییر کرد: '+phaseLabel(next.phase)));
+ }
+ const before=new Map(prev.players.map(p=>[p.id,p])),after=new Map(next.players.map(p=>[p.id,p]));
+ for(const p of players){if(!before.has(p.id))events.push(p.name+' وارد لابی شد.');else{const old=before.get(p.id);if(old.ready!==p.ready)events.push(p.name+(p.ready?' آماده بازی شد.':' آمادگی خود را لغو کرد.'));if(old.alive&&!p.alive)events.push(p.name+' از بازی حذف شد.');}}
+ for(const p of prev.players){if(!after.has(p.id))events.push(p.name+' اتاق را ترک کرد.');}
+ if(prev.paused!==next.paused)events.push(next.paused?'بازی موقتاً متوقف شد.':'بازی دوباره ادامه پیدا کرد.');
+ if(prev.speaker!==next.speaker&&next.speaker){const p=players.find(x=>x.id===next.speaker);if(p)events.push('نوبت صحبت به '+p.name+' رسید.');}
+ for(const event of events)await publishNarration(event);
+ if(events.length)await loadNarration();
+}
+
 async function refreshGameState(){
  if(!currentRoom)return;
  try{
@@ -5135,6 +5186,7 @@ royalRoom.classList.remove(
 
   const me=roomPlayers.find(p=>p.UserId===userId);
   isModerator=currentHost===userId||room.assistantModeratorId===userId||me?.isModerator===true;
+  await observeNarratorState(room);
 
   $('roomStatus').textContent='وضعیت: '+room.status;
 $('phaseName').textContent=phaseLabel(currentPhase);
@@ -5754,6 +5806,7 @@ function clearRoomState(){
  currentDefenseTargetId='';
  currentPhase='lobby';
  lastPhase='';
+ narratorSnapshot=null;
  $('game').classList.add('hidden');
  $('entry').classList.remove('hidden');
  $('gamePanel').classList.add('hidden');
