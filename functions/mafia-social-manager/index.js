@@ -2008,7 +2008,7 @@ async function createHubTournament(userId,b){
     maxPlayers,createdAt:new Date().toISOString()
   });
   await createRow(HUB_TABLES.tournamentMembers,{
-    tournamentId:row.$id,userId,playerName:'میزبان',joinedAt:new Date().toISOString()
+    tournamentId:row.$id,userId,playerName:clean(b.playerName||'میزبان',80),joinedAt:new Date().toISOString()
   });
   return {success:true,tournament:row,message:'مسابقه ساخته شد.'};
 }
