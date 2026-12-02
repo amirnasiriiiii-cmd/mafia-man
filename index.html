@@ -1538,6 +1538,14 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 .action-note{padding:10px;border:1px solid #765b2e;border-radius:9px;margin:8px 0;color:#e8d5ad;font-size:12px;line-height:2}
 .vote-row{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .badge{padding:4px 8px;border-radius:7px;background:#514027;color:#f5d58c;font-size:11px}
+
+/* MAFIA MAN — illustrated premium avatar collection */
+.guest-avatar-preview,.profile-avatar-preview{overflow:hidden;padding:0!important;}
+.guest-avatar-preview img,.profile-avatar-preview img{display:block;width:100%;height:100%;object-fit:cover;border-radius:50%;}
+#guestPresetAvatarPanel .preset-avatar-option,#presetAvatarPanel .preset-avatar-option{min-width:0;min-height:94px;justify-content:center;padding:8px 4px;border-radius:13px;background:linear-gradient(145deg,#21180f,#090909);}
+#guestPresetAvatarPanel .preset-avatar-option .mafia-avatar-art,#presetAvatarPanel .preset-avatar-option .mafia-avatar-art{display:block;width:58px;height:58px;object-fit:cover;border-radius:50%;border:2px solid #c9a35d;box-shadow:0 0 13px #d5a84d33;}
+#guestPresetAvatarPanel .preset-avatar-option.selected,#presetAvatarPanel .preset-avatar-option.selected{border-color:#f3d38a;box-shadow:0 0 16px #d5a84d66;}
+@media(max-width:390px){#guestPresetAvatarPanel .preset-avatar-option .mafia-avatar-art,#presetAvatarPanel .preset-avatar-option .mafia-avatar-art{width:49px;height:49px;}}
 </style>\n<style>
 /* MAFIA MAN — SPEAKING ROOM REDESIGN */
 
@@ -2676,6 +2684,13 @@ const PRESET_AVATARS = {
   knight: { emoji: '⚔️', label: 'شوالیه' }
 };
 
+function mafiaAvatarArtwork(key) {
+  const themes={king:['#3b1d20','#d7ad62','#2a1715','#e8c18a'],queen:['#291b35','#c7a0d2','#21152b','#e8bd9a'],boss:['#172a35','#9eb5c0','#111c26','#dcae85'],masked:['#262626','#b9a36b','#161616','#c99572'],detective:['#1d2d35','#b58b54','#182127','#e0b48e'],agent:['#202d40','#8fa7b9','#111b2b','#c98f6d'],lion:['#3a2818','#c78a38','#21170f','#d8a77b'],wolf:['#26303a','#9ba9b5','#18212b','#c99b7b'],fox:['#3b241b','#d17d42','#211710','#e2b28c'],eagle:['#1c2c38','#c5a45f','#131e28','#d7a982'],panther:['#2d1d2c','#b58b9f','#1a111b','#c99576'],knight:['#29302c','#a8b09b','#171d1a','#d6a77f']};
+  const c=themes[key]||themes.boss,bg=c[0],accent=c[1],hair=c[2],skin=c[3];
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="'+bg+'"/><stop offset="1" stop-color="#08090c"/></linearGradient><linearGradient id="a" x2="0" y2="1"><stop stop-color="'+accent+'"/><stop offset="1" stop-color="#76512b"/></linearGradient></defs><rect width="120" height="120" rx="60" fill="url(#g)"/><circle cx="60" cy="43" r="27" fill="'+skin+'"/><path d="M31 45Q29 10 61 12Q94 13 89 48L79 37Q62 25 42 39L35 55Z" fill="'+hair+'"/><path d="M13 120Q17 78 46 73L60 83L75 73Q105 81 108 120Z" fill="url(#a)"/><path d="M48 75L60 91L77 75L85 120H35Z" fill="#11151b"/><path d="M43 49h12m10 0h12" stroke="#30221d" stroke-width="3" stroke-linecap="round"/><path d="M53 63Q60 68 67 63" fill="none" stroke="#7e4d43" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="60" r="56" fill="none" stroke="'+accent+'" stroke-width="3"/><circle cx="60" cy="60" r="52" fill="none" stroke="#fff" stroke-opacity=".12"/></svg>';
+  return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+}
+function makeMafiaAvatarImage(key,alt){const img=document.createElement('img');img.src=mafiaAvatarArtwork(key);img.alt=alt||'آواتار مافیایی';img.loading='lazy';return img;}
 // نمایش عکس یا آواتار بازیکن
 function renderPlayerAvatar(element, avatarRef, fallback) {
   if (!element) return;
@@ -2685,8 +2700,9 @@ function renderPlayerAvatar(element, avatarRef, fallback) {
   const ref = String(avatarRef || '');
 
   if (ref.startsWith('preset:')) {
-    const preset = PRESET_AVATARS[ref.slice(7)];
-    element.textContent = preset?.emoji || fallback || '♟';
+    const key=ref.slice(7),preset=PRESET_AVATARS[key];
+    if(preset) element.appendChild(makeMafiaAvatarImage(key,preset.label));
+    else element.textContent=fallback||'♟';
     return;
   }
 
@@ -2783,13 +2799,11 @@ function togglePresetAvatarPicker() {
       button.type = 'button';
       button.className = 'preset-avatar-option';
 
-      const icon = document.createElement('span');
-      icon.textContent = item.emoji;
-
-      const label = document.createElement('small');
-      label.textContent = item.label;
-
-      button.append(icon, label);
+      const icon=makeMafiaAvatarImage(key,item.label);
+      icon.className='mafia-avatar-art';
+      const label=document.createElement('small');
+      label.textContent=item.label;
+      button.append(icon,label);
       button.addEventListener('click', () => savePresetAvatar(key));
 
       panel.appendChild(button);
@@ -3081,7 +3095,7 @@ function toggleGuestAvatarPicker(){
       const button=document.createElement('button');
       button.type='button';button.className='preset-avatar-option';
       button.dataset.avatar=key;
-      const icon=document.createElement('span');icon.textContent=item.emoji;
+      const icon=makeMafiaAvatarImage(key,item.label);icon.className='mafia-avatar-art';
       const label=document.createElement('small');label.textContent=item.label;
       button.append(icon,label);
       button.addEventListener('click',()=>selectGuestAvatar(key));
@@ -3097,7 +3111,7 @@ function selectGuestAvatar(key){
   savedAvatarRef='preset:'+key;
   localStorage.setItem('mafiaManGuestAvatar',savedAvatarRef);
   const preview=$('guestAvatarPreview');
-  if(preview)preview.textContent=item.emoji;
+  if(preview)renderPlayerAvatar(preview,'preset:'+key,'♟');
   document.querySelectorAll('#guestPresetAvatarPanel .preset-avatar-option').forEach(b=>b.classList.toggle('selected',b.dataset.avatar===key));
   const panel=$('guestPresetAvatarPanel');if(panel)panel.hidden=true;
 }
