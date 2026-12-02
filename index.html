@@ -6765,17 +6765,20 @@ window.addEventListener('pagehide', () => {
 
 setupVoiceControls();
 
-(async()=>{
- try{
-  if(sdkError){
-   authSay('خطای راه‌اندازی Appwrite: '+sdkError);
-   return;
-  }
-  const u=await ensureAuth();
-  if(u)await enterApp();
- }catch(e){
-  console.error('Startup error:',e);
-  authSay('خطا در راه‌اندازی: '+e.message);
+// همیشه ورود به برنامه از صفحه ثبت‌نام آغاز می‌شود؛
+// نشست قبلی نباید بدون اقدام کاربر، صفحه بازی را باز کند.
+(function(){
+ $('welcome')?.classList.remove('hidden');
+ $('app')?.classList.add('hidden');
+ $('registerMode')?.classList.remove('hidden');
+ $('emailMode')?.classList.add('hidden');
+ $('mainMenu')?.classList.remove('hidden');
+ $('entry')?.classList.add('hidden');
+ $('game')?.classList.add('hidden');
+ if(sdkError){
+  authSay('خطای راه‌اندازی Appwrite: '+sdkError);
+ }else{
+  authSay('');
  }
 })();
 </script>
