@@ -1959,6 +1959,31 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 #game .royal-start-button{margin-top:13px;min-height:49px;border-radius:12px;box-shadow:0 5px 18px #c3923c33}
 #game .royal-leave-button{display:block;margin:10px auto 0}
 @media(max-width:390px){#game #players.royal-player-list{grid-template-columns:1fr}#game .royal-room{border-radius:20px;padding:9px}}
+
+/* MAFIA MAN — cinematic onboarding */
+body:has(#welcome:not(.hidden)){background:#070605 url('assets/mafia-login-bg.webp') center center/cover fixed no-repeat!important;min-height:100vh}
+body:has(#welcome:not(.hidden))::before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,rgba(4,4,4,.86),rgba(5,5,5,.58) 48%,rgba(3,3,3,.82));pointer-events:none;z-index:-1}
+#welcome.welcome{position:relative;isolation:isolate;max-width:480px;margin:22px auto;padding:25px 22px 24px;border:1px solid rgba(205,163,83,.68);border-radius:24px;background:linear-gradient(155deg,rgba(15,13,10,.94),rgba(5,5,5,.91));box-shadow:0 22px 80px #000c,0 0 35px #c3943b22;backdrop-filter:blur(12px)}
+#welcome .logo{color:#e7c477;text-shadow:0 0 24px #d4a64c88;font-size:48px}
+#welcome .brand{font-size:30px;letter-spacing:3px;color:#f4dfb5;text-shadow:0 3px 16px #000}
+#welcome .small{color:#c9b58e}
+#welcome .auth-profile-fields{margin-top:22px;padding:18px;border:1px solid #8c6a35;border-radius:17px;background:linear-gradient(145deg,#1a160fdf,#090807eF)}
+#welcome .auth-profile-fields h3{color:#f1d28d;text-align:center;margin:0 0 6px}
+#welcome label{color:#e5c98f}
+#welcome input,#welcome select{background:#0a0908;border:1px solid #765b31;color:#fff;border-radius:11px;min-height:45px}
+#welcome .tabs{margin-top:17px}
+#welcome button{border-radius:12px}
+#welcome .wide:not(.secondary){background:linear-gradient(110deg,#8b6427,#e4c078,#9b702d);color:#140f07;font-weight:900;border:1px solid #f2d99e}
+#welcome .secondary{border:1px solid #98733b;color:#edcf91;background:#17120b}
+.guest-avatar-wrap{margin:14px 0 4px;padding:14px;border:1px solid #8b6937;border-radius:16px;background:linear-gradient(145deg,#17130d,#080807)}
+.guest-avatar-heading{color:#f0d293;font-weight:800;text-align:center;margin-bottom:10px}
+.guest-avatar-preview{width:68px;height:68px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:radial-gradient(circle,#47351c,#100d08);border:2px solid #d4ad62;box-shadow:0 0 22px #d0a34a44}
+#guestPresetAvatarPanel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+#guestPresetAvatarPanel .preset-avatar-option{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:65px;padding:8px 3px;border:1px solid #70552d;background:#100e0a;color:#f1d69d}
+#guestPresetAvatarPanel .preset-avatar-option span{font-size:25px}
+#guestPresetAvatarPanel .preset-avatar-option.selected{border:2px solid #edc879;background:#392a14;box-shadow:0 0 13px #d5a84d55}
+@media(max-width:520px){body:has(#welcome:not(.hidden)){background-position:center;background-attachment:scroll}#welcome.welcome{margin:10px 9px;padding:21px 15px;border-radius:20px}}
+
 </style>
 <link rel="stylesheet" href="luxury-enhancements.css?v=25453d1"></head>
 <body>
@@ -1989,6 +2014,14 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
       <option value="other">سایر</option>
     </select>
   </div>
+
+    <div class="guest-avatar-wrap">
+      <div class="guest-avatar-heading">انتخاب چهره مخصوص خانواده</div>
+      <div id="guestAvatarPreview" class="guest-avatar-preview" aria-label="پیش‌نمایش آواتار">♟</div>
+      <button class="wide secondary" type="button" onclick="toggleGuestAvatarPicker()">انتخاب آواتار دلخواه</button>
+      <div id="guestPresetAvatarPanel" hidden></div>
+      <p class="small" style="text-align:center;margin:8px 0 0">یکی از چهره‌های اختصاصی مافیا را انتخاب کن.</p>
+    </div>
 
  <div class="tabs">
   <button id="emailTab" type="button"
@@ -2968,6 +3001,36 @@ async function guestLogin() {
 }
 
 
+
+function toggleGuestAvatarPicker(){
+  const panel=$('guestPresetAvatarPanel');
+  if(!panel)return;
+  if(panel.dataset.built!=='yes'){
+    Object.entries(PRESET_AVATARS).forEach(([key,item])=>{
+      const button=document.createElement('button');
+      button.type='button';button.className='preset-avatar-option';
+      button.dataset.avatar=key;
+      const icon=document.createElement('span');icon.textContent=item.emoji;
+      const label=document.createElement('small');label.textContent=item.label;
+      button.append(icon,label);
+      button.addEventListener('click',()=>selectGuestAvatar(key));
+      panel.appendChild(button);
+    });
+    panel.dataset.built='yes';
+  }
+  panel.hidden=!panel.hidden;
+}
+function selectGuestAvatar(key){
+  const item=PRESET_AVATARS[key];
+  if(!item)return;
+  savedAvatarRef='preset:'+key;
+  localStorage.setItem('mafiaManGuestAvatar',savedAvatarRef);
+  const preview=$('guestAvatarPreview');
+  if(preview)preview.textContent=item.emoji;
+  document.querySelectorAll('#guestPresetAvatarPanel .preset-avatar-option').forEach(b=>b.classList.toggle('selected',b.dataset.avatar===key));
+  const panel=$('guestPresetAvatarPanel');if(panel)panel.hidden=true;
+}
+
 async function saveRequiredProfile() {
   const nameInput = $('welcomeName');
   const ageInput = $('playerAge');
@@ -3021,6 +3084,8 @@ async function saveRequiredProfile() {
   }
 
   userName = name;
+  savedAvatarRef = savedAvatarRef || localStorage.getItem('mafiaManGuestAvatar') || 'preset:masked';
+  localStorage.setItem('mafiaManGuestAvatar', savedAvatarRef);
 
   // ذخیره محلی اطلاعات برای ورودهای بعدی
   localStorage.setItem('mafiaManGuestName', name);
@@ -3037,13 +3102,14 @@ async function saveRequiredProfile() {
       ...oldPrefs,
       playerName: name,
       playerAge: age,
-      playerGender: gender
+      playerGender: gender,
+      playerAvatarRef: savedAvatarRef
     });
   } catch (error) {
     console.warn('Saving profile preferences failed:', error);
   }
 
-  return { name, age, gender };
+  return { name, age, gender, avatarRef: savedAvatarRef };
 }
 
 
