@@ -3379,7 +3379,7 @@ function togglePresetAvatarPicker() {
       button.className = 'preset-avatar-option';
 
       const icon=makeMafiaAvatarImage(key,item.label);
-      icon.className='mafia-avatar-art';
+      icon.classList.add('mafia-avatar-art');
       const label=document.createElement('small');
       label.textContent=item.label;
       button.append(icon,label);
@@ -3693,7 +3693,7 @@ function toggleGuestAvatarPicker(){
       const button=document.createElement('button');
       button.type='button';button.className='preset-avatar-option';
       button.dataset.avatar=key;
-      const icon=makeMafiaAvatarImage(key,item.label);icon.className='mafia-avatar-art';
+      const icon=makeMafiaAvatarImage(key,item.label);icon.classList.add('mafia-avatar-art');
       const label=document.createElement('small');label.textContent=item.label;
       button.append(icon,label);
       button.addEventListener('click',()=>selectGuestAvatar(key));
