@@ -372,7 +372,7 @@ async function checkWinner() {
       .map(r => r.userId)
   );
   const independentIds = new Set(
-    roles.filter(r => r.role === 'independent').map(r => r.userId)
+    roles.filter(r => ['independent', 'jack'].includes(r.role)).map(r => r.userId)
   );
 
   const mafiaAlive = living.filter(p => mafiaIds.has(p.UserId)).length;
@@ -494,7 +494,8 @@ async function checkWinner() {
 
       const extendedScenarios = [
         'negotiation', 'commando', 'shadow_family',
-        'blood_contract', 'blackout', 'double_agent'
+        'blood_contract', 'blackout', 'double_agent',
+        'jack', 'nostradamus'
       ];
       if (
         extendedScenarios.includes(scenario) &&
@@ -538,6 +539,16 @@ async function checkWinner() {
         selected = [
           'godfather', 'mafia', 'negotiator', 'nato',
           'journalist', 'detective', 'sniper', 'armored', 'guard'
+        ];
+      } else if (scenario === 'jack') {
+        selected = [
+          'godfather', 'mafia', 'jack', 'doctor',
+          'detective', 'guard', 'sniper', 'journalist', 'citizen'
+        ];
+      } else if (scenario === 'nostradamus') {
+        selected = [
+          'godfather', 'mafia', 'nostradamus', 'doctor',
+          'detective', 'journalist', 'armored', 'guard', 'citizen'
         ];
       } else {
         selected = ['godfather'];
