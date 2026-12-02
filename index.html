@@ -2516,6 +2516,13 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
 #welcome .auth-text-button{border:0;background:transparent;color:#f1ce83;text-decoration:underline;font:inherit;padding:5px}
 #welcome .auth-guest-entry{margin-top:10px}
 #welcome #emailMode{padding:18px 14px;border:1px solid #896a36;border-radius:16px;background:linear-gradient(145deg,#19130c,#080808)}
+</style>\n\n<style id="mafia-registration-screen-clean-v2">
+#welcome #registerMode .auth-profile-fields{margin-top:14px}
+#welcome #registerMode .guest-avatar-wrap{margin:12px 0}
+#welcome #registerMode .auth-register-credentials{margin-top:12px}
+#welcome #emailMode.hidden,#welcome #registerMode.hidden{display:none!important}
+#welcome #emailMode:not(.hidden){display:block!important}
+#welcome #registerMode:not(.hidden){display:block!important}
 </style>\n</head>
 <body>
 <main>
@@ -2561,9 +2568,6 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
       <span class="small">قبلاً حساب ساخته‌ای؟</span>
       <button class="auth-text-button" type="button" onclick="showAuth('email')">ورود به حساب</button>
     </div>
-    <div id="guestMode" class="auth-guest-entry">
-      <button class="wide secondary" type="button" onclick="guestLogin()">ادامه به‌عنوان مهمان</button>
-    </div>
   </div>
 
   <div id="emailMode" class="hidden">
@@ -2574,6 +2578,7 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
     <label for="loginPassword">رمز عبور</label>
     <input id="loginPassword" type="password" autocomplete="current-password" placeholder="رمز عبور">
     <button id="loginAccountButton" class="wide" type="button" onclick="emailLogin()">ورود به بازی</button>
+    <button class="wide secondary" type="button" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
     <button class="wide secondary" type="button" onclick="showAuth('register')">بازگشت به ثبت‌نام</button>
   </div>
 
