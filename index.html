@@ -5137,9 +5137,13 @@ async function createRoom() {
     const joined = await enterRoom(roomcode);
 
     if (!joined) {
-      // اتاق را به‌خاطر خطای موقت ورود حذف نکن؛ کد آن را به سازنده نشان بده
-      // تا بتواند از مسیر «ورود با کد» دوباره وارد شود.
-      throw new Error('اتاق ساخته شد اما ورود خودکار میزبان انجام نشد. کد اتاق: ' + roomcode + ' — از گزینه ورود با کد دوباره تلاش کن.');
+      // خطای واقعی ورود را حفظ می‌کنیم تا پیام عمومی ساخت اتاق علت را پنهان نکند.
+      const enterError = String(window.__mafiaLastEnterRoomError || '').trim();
+      throw new Error(
+        'اتاق ساخته شد اما ورود میزبان انجام نشد. کد اتاق: ' + roomcode +
+        (enterError ? ' | علت: ' + enterError : ' | علت دقیق ورود ثبت نشد.') +
+        ' — اتاق حذف نشده است.'
+      );
     }
 
     say('اتاق با موفقیت ساخته شد. کد اتاق: ' + roomcode);
@@ -5240,6 +5244,7 @@ async function joinRoom() {
 
 /* ورود به اتاق */
 async function enterRoom(code) {
+  window.__mafiaLastEnterRoomError = '';
   try {
     requireSdk();
 
@@ -5457,9 +5462,9 @@ async function enterRoom(code) {
 
   } catch (error) {
     console.error('Enter room error:', error);
-
-    say('ورود به اتاق ناموفق بود: ' + (error?.message || 'خطای نامشخص'));
-
+    const detail = String(error?.message || error || 'خطای نامشخص');
+    window.__mafiaLastEnterRoomError = detail;
+    say('ورود به اتاق ناموفق بود: ' + detail);
     return false;
   }
 }
