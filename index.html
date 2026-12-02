@@ -2957,6 +2957,9 @@ let userId='',userName='',currentRoom='',currentHost='',myPlayerRow='',savedAvat
 let roomPlayers=[],ready=false,currentPhase='lobby',currentSpeakerId='',currentDefenseTargetId='',myRole='',hasNightWeapon=false;
 let isModerator=false,isPaused=false;
 let refreshInterval=null,timerInterval=null,secondsLeft=60;
+let lobbyExpiryInterval=null,currentRoomCreatedAt=0,currentRoomDocumentId='';
+const lobbyCountdownIntervals=[];
+const ROOM_LOBBY_TIMEOUT_MS=30*60*1000;
 let advancingPhase=false,refreshing=false,lastPhase='';
 let narratorSnapshot=null,narratorBusy=false;
 let narratorVotePhase='',narratorVoteCount=0;
@@ -4578,6 +4581,74 @@ async function createRoom() {
   }
 }
 
+/* بستن خودکار اتاقی که پس از ۳۰ دقیقه هنوز شروع نشده است */
+async function closeExpiredWaitingRoom(room) {
+  if (!room || !room.$id) return false;
+  const phase=String(room.currentphase||'lobby').toLowerCase();
+  const status=String(room.status||'waiting').toLowerCase();
+  if (phase!=='lobby' || status!=='waiting') return false;
+
+  const createdAt=Date.parse(room.$createdAt||room.phaseStartedAt||'');
+  if (!Number.isFinite(createdAt) || Date.now()-createdAt<ROOM_LOBBY_TIMEOUT_MS) return false;
+
+  try {
+    const playersResult=await db.listRows({
+      databaseId:CFG.database,tableId:CFG.players,
+      queries:[Appwrite.Query.equal('roomcode',room.roomcode),Appwrite.Query.limit(100)]
+    });
+    await Promise.allSettled((playersResult.rows||[]).map(player=>db.deleteRow({
+      databaseId:CFG.database,tableId:CFG.players,rowId:player.$id
+    })));
+  } catch(error) {
+    console.warn('Expired room player cleanup:',room.roomcode,error);
+  }
+
+  await db.updateRow({
+    databaseId:CFG.database,tableId:CFG.rooms,rowId:room.$id,
+    data:{status:'closed',currentphase:'closed',isPaused:true}
+  });
+  return true;
+}
+
+function startLobbyExpiryWatch() {
+  if(lobbyExpiryInterval){clearInterval(lobbyExpiryInterval);lobbyExpiryInterval=null;}
+  if(currentPhase!=='lobby'||!currentRoomCreatedAt||!currentRoomDocumentId)return;
+
+  const update=async()=>{
+    if(!currentRoom||currentPhase!=='lobby'){
+      clearInterval(lobbyExpiryInterval);lobbyExpiryInterval=null;return;
+    }
+    const remaining=Math.max(0,ROOM_LOBBY_TIMEOUT_MS-(Date.now()-currentRoomCreatedAt));
+    const label=$('roomStatus');
+    if(label){
+      const minutes=String(Math.floor(remaining/60000)).padStart(2,'0');
+      const seconds=String(Math.floor((remaining%60000)/1000)).padStart(2,'0');
+      label.textContent=remaining>0
+        ? 'وضعیت: لابی | مهلت شروع: '+minutes+':'+seconds
+        : 'مهلت شروع تمام شد؛ اتاق در حال بسته‌شدن است...';
+    }
+    if(remaining>0)return;
+
+    clearInterval(lobbyExpiryInterval);lobbyExpiryInterval=null;
+    try{
+      await closeExpiredWaitingRoom({
+        $id:currentRoomDocumentId,roomcode:currentRoom,status:'waiting',
+        currentphase:'lobby',phaseStartedAt:new Date(currentRoomCreatedAt).toISOString()
+      });
+    }catch(error){console.warn('Automatic room closure failed:',error);}
+    stopRoomLoops();
+    currentRoom='';
+    currentRoomDocumentId='';
+    currentRoomCreatedAt=0;
+    $('game')?.classList.add('hidden');
+    $('entry')?.classList.remove('hidden');
+    $('mainMenu')?.classList.remove('hidden');
+    say('این اتاق تا ۳۰ دقیقه شروع نشد و به‌صورت خودکار بسته شد.');
+  };
+  update();
+  lobbyExpiryInterval=setInterval(update,1000);
+}
+
 /* ورود با کد اتاق */
 async function joinRoom() {
   const input = $('roomCode');
@@ -4625,6 +4696,9 @@ async function enterRoom(code) {
 
     const room = roomResult.rows[0];
 
+    if (await closeExpiredWaitingRoom(room)) {
+      throw new Error('مهلت ۳۰ دقیقه‌ای شروع اتاق تمام شده و اتاق بسته شده است.');
+    }
     if (room.status === 'closed' || room.status === 'finished') {
       throw new Error('این اتاق بسته شده است.');
     }
@@ -4743,6 +4817,8 @@ async function enterRoom(code) {
     ready = playerReady;
 
     currentRoom = code;
+    currentRoomDocumentId = room.$id || '';
+    currentRoomCreatedAt = Date.parse(room.$createdAt || room.phaseStartedAt || '') || 0;
     currentHost = room.hostId || '';
     isModerator = currentHost === userId;
     currentPhase = room.currentphase || 'lobby';
@@ -4779,6 +4855,7 @@ async function enterRoom(code) {
 async function loadPublicRooms() {
   const container = $('publicRooms');
   if (!container) return;
+  while(lobbyCountdownIntervals.length) clearInterval(lobbyCountdownIntervals.pop());
 
   try {
     requireSdk();
@@ -4812,12 +4889,11 @@ async function loadPublicRooms() {
       return;
     }
 
-    // اتاق بدون گرداننده معتبر پس از ۱۰ دقیقه، اتاق رهاشده محسوب می‌شود.
-    // زمان ایجاد از Appwrite گرفته می‌شود و برای جلوگیری از حذف اتاق تازه‌ساز،
-    // اتاق‌های کمتر از ۱۰ دقیقه دست‌نخورده می‌مانند.
+    // هر اتاقی که پس از ۳۰ دقیقه هنوز در مرحله لابی باشد، بسته می‌شود.
     const roomData = await Promise.all(
       rooms.slice(0,50).map(async room => {
         try{
+          if(await closeExpiredWaitingRoom(room)) return null;
           const playersResult = await db.listRows({
             databaseId: CFG.database,
             tableId: CFG.players,
@@ -4826,7 +4902,6 @@ async function loadPublicRooms() {
               Appwrite.Query.limit(100)
             ]
           });
-
           const players = playersResult.rows || [];
           const host = players.find(p => p.UserId === room.hostId);
           const assistant = room.assistantModeratorId
@@ -4834,50 +4909,17 @@ async function loadPublicRooms() {
             : null;
           const hasModerator = !!host || !!assistant ||
             players.some(p => p.isModerator === true);
-
-          const createdAt = Date.parse(
-            room.$createdAt || room.phaseStartedAt || ''
-          );
-          const isOlderThanTenMinutes =
-            Number.isFinite(createdAt) &&
-            Date.now() - createdAt > 10 * 60 * 1000;
-
-          if (!hasModerator && isOlderThanTenMinutes) {
-            // اتاق رهاشده و بازیکنان باقی‌مانده‌اش را پاک می‌کنیم.
-            const cleanup = await Promise.allSettled([
-              ...players.map(player => db.deleteRow({
-                databaseId: CFG.database,
-                tableId: CFG.players,
-                rowId: player.$id
-              })),
-              db.deleteRow({
-                databaseId: CFG.database,
-                tableId: CFG.rooms,
-                rowId: room.$id
-              })
-            ]);
-            const failed = cleanup.some(item => item.status === 'rejected');
-            if (failed) {
-              console.warn('Abandoned room cleanup incomplete:', room.roomcode);
-            }
-            return null;
-          }
-
+          const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
           return {
             room,
-            hostName: host?.PlayerName || assistant?.PlayerName ||
-              'نام گرداننده در دسترس نیست',
+            hostName: host?.PlayerName || assistant?.PlayerName || 'نام گرداننده در دسترس نیست',
             playerCount: players.length,
-            hasModerator
+            hasModerator,
+            expiresAt: Number.isFinite(createdAt) ? createdAt + ROOM_LOBBY_TIMEOUT_MS : 0
           };
         }catch(error){
           console.warn('Room player lookup:', room.roomcode, error);
-          return {
-            room,
-            hostName: 'نام گرداننده در دسترس نیست',
-            playerCount: 0,
-            hasModerator: false
-          };
+          return {room,hostName:'نام گرداننده در دسترس نیست',playerCount:0,hasModerator:false,expiresAt:0};
         }
       })
     );
@@ -4960,7 +5002,25 @@ async function loadPublicRooms() {
       scenarioChip.className = 'room-detail-chip';
       scenarioChip.textContent = 'سناریو: ' + scenario.label;
 
-      details.append(playerChip, scenarioChip);
+      const expiryChip = document.createElement('span');
+      expiryChip.className = 'room-detail-chip';
+      expiryChip.style.color = '#e9bd68';
+      const updateExpiryChip = () => {
+        if(!item.expiresAt){expiryChip.textContent='⏳ مهلت شروع: ۳۰ دقیقه';return;}
+        const remaining=Math.max(0,item.expiresAt-Date.now());
+        const mm=String(Math.floor(remaining/60000)).padStart(2,'0');
+        const ss=String(Math.floor((remaining%60000)/1000)).padStart(2,'0');
+        expiryChip.textContent='⏳ مهلت شروع: '+mm+':'+ss;
+        if(remaining<=0){
+          clearInterval(countdown);
+          loadPublicRooms();
+        }
+      };
+      updateExpiryChip();
+      const countdown=setInterval(updateExpiryChip,1000);
+      lobbyCountdownIntervals.push(countdown);
+
+      details.append(playerChip, scenarioChip, expiryChip);
 
       const code = document.createElement('div');
       code.className = 'room-code';
@@ -5165,11 +5225,13 @@ await loadNarration();
   }, 4000);
 
   timerInterval = setInterval(tickTimer, 1000);
+  startLobbyExpiryWatch();
 }
 
 function stopRoomLoops(){
  if(refreshInterval){clearInterval(refreshInterval);refreshInterval=null}
  if(timerInterval){clearInterval(timerInterval);timerInterval=null}
+ if(lobbyExpiryInterval){clearInterval(lobbyExpiryInterval);lobbyExpiryInterval=null}
 }
 
 function tickTimer(){
