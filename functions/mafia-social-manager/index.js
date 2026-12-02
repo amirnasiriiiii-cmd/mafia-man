@@ -1065,6 +1065,15 @@ async function getOfficialModerators() {
   }));
 }
 
+async function isOfficialModerator(userId) {
+  const ownerId = getOwnerId();
+  if (!ownerId) throw new Error('تنظیم OWNER_USER_ID در محیط تابع انجام نشده است.');
+  if (userId === ownerId) return { success:true, authorized:true, isOwner:true, isModerator:true };
+  const moderators = await getOfficialModerators();
+  const authorized = moderators.some(item => item.userId === userId);
+  return { success:true, authorized, isOwner:false, isModerator:authorized };
+}
+
 async function adminDashboard(userId) {
   const ownerId = getOwnerId();
 
@@ -2090,6 +2099,7 @@ module.exports = async (context) => {
           'startHubTournament',
           'reportHubTournamentMatch',
           'adminDashboard',
+          'checkOfficialModerator',
           'adminGrantModerator',
          'adminRevokeModerator',
 'getMyProfile',
@@ -2223,6 +2233,10 @@ module.exports = async (context) => {
 
           case 'adminDashboard':
             result = await adminDashboard(userId);
+            break;
+
+          case 'checkOfficialModerator':
+            result = await isOfficialModerator(userId);
             break;
 
           case 'adminGrantModerator':
