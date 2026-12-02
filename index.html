@@ -2035,6 +2035,105 @@ body:has(#welcome:not(.hidden))::before{
 .hub-section{margin:12px 0;padding:13px;border:1px solid #654b29;border-radius:13px;background:#100e0a}.hub-section h3{margin:0 0 10px;color:#efd49a;font-size:15px}.hub-row{display:flex;align-items:center;gap:9px;padding:9px 3px;border-bottom:1px solid #332716;font-size:12px}.hub-rank{width:27px;height:27px;display:grid;place-items:center;border:1px solid #9a753e;border-radius:8px;color:#f3d28b;flex:none}.hub-row-main{flex:1;min-width:0}.hub-row-main strong{display:block;color:#f3e4c5}.hub-row-main small{color:#a99470}.hub-progress{height:7px;margin-top:7px;border-radius:20px;background:#302719;overflow:hidden}.hub-progress span{display:block;height:100%;background:linear-gradient(90deg,#a77a31,#f4d58d)}.hub-empty,.hub-muted{color:#a99470;font-size:12px;line-height:1.8}
 .mafia-hub input,.mafia-hub textarea,.mafia-hub select{width:100%;box-sizing:border-box;margin:5px 0 10px;padding:10px;border:1px solid #70542d;border-radius:9px;background:#080808;color:#f4e5c7;font:inherit}.hub-tournament-card{padding:10px;margin:8px 0;border:1px solid #594222;border-radius:10px;background:#17120b}.hub-tournament-card strong{color:#f2d28b}.hub-badge{display:inline-block;padding:3px 7px;border-radius:20px;border:1px solid #856432;color:#e8c783;font-size:10px}.hub-honors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hub-honor{padding:12px 6px;text-align:center;border:1px solid #72552e;border-radius:10px;background:linear-gradient(145deg,#21180d,#090909)}.hub-honor b{display:block;color:#f4d58d;font-size:12px}.hub-honor small{color:#a99470;font-size:10px}
 @media(max-width:370px){.mafia-hub{padding:8px 5px}.mafia-hub-shell{padding:10px}.mafia-hub-nav button{font-size:10px}}
+
+/* MAFIA MAN — ICON ALIGNMENT & MOBILE PLACEMENT */
+#mainMenu .menu-top{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:nowrap;min-width:0;
+}
+#mainMenu .menu-profile{display:flex;align-items:center;gap:9px;min-width:0}
+#mainMenu .menu-avatar{flex:0 0 44px}
+#mainMenu .menu-icons{
+  display:flex;align-items:center;justify-content:flex-end;
+  gap:7px;flex:0 0 auto;margin-inline-start:auto;
+}
+#mainMenu .menu-icons .mafia-shortcut{
+  display:grid;place-items:center;flex:0 0 42px;
+  width:42px;height:42px;min-width:42px;padding:8px;
+  box-sizing:border-box;line-height:1;
+}
+#mainMenu .menu-icons .shortcut-art{display:block;width:23px;height:23px}
+#mainMenu .menu-columns{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;gap:10px;width:100%;max-width:540px;
+}
+#mainMenu .menu-tile{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  gap:10px;min-width:0;min-height:66px;padding:10px 12px;
+  text-align:right;line-height:1.65;overflow:hidden;
+}
+#mainMenu .menu-tile > span{
+  display:grid;place-items:center;flex:0 0 36px;
+  width:36px;height:36px;margin:0;border:1px solid #a77c3e;
+  border-radius:11px;background:linear-gradient(145deg,#33230e,#100c07);
+  color:#f4d58d;font-size:19px;line-height:1;
+}
+#mainMenu .menu-tile.family-menu-tile > span{color:#ffe0a0}
+#mainMenu .menu-tile:focus-visible,
+#mainMenu .menu-icons button:focus-visible,
+#entry .lobby-choice:focus-visible{
+  outline:2px solid #ffe0a0;outline-offset:3px;
+}
+#entry #lobbyChooser{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;gap:12px;
+}
+#entry .lobby-choice{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;text-align:center;min-width:0;
+}
+#entry .lobby-choice .choice-icon{
+  display:grid;place-items:center;flex:0 0 62px;
+  width:62px;height:62px;margin:0 auto 12px;
+  line-height:1;border-radius:50%;
+}
+#entry .lobby-choice .choice-kicker{display:block;min-height:16px}
+#entry .lobby-choice .choice-enter{
+  display:flex;align-items:center;justify-content:center;
+  gap:7px;width:100%;margin-top:auto;padding-top:12px;
+}
+#entry .lobby-choice .choice-enter b{display:inline-grid;place-items:center;line-height:1}
+#mainMenu .menu-side .menu-seal,
+#mainMenu .menu-side .menu-promo{text-align:center}
+#mainMenu .menu-side .menu-promo > div:last-child{
+  display:flex;align-items:center;justify-content:center;gap:14px;
+  line-height:1.2;
+}
+@media(max-width:430px){
+  #mainMenu .menu-top{gap:7px}
+  #mainMenu .menu-avatar{width:39px;height:39px;flex-basis:39px;font-size:22px}
+  #mainMenu .menu-icons{gap:5px}
+  #mainMenu .menu-icons .mafia-shortcut{
+    flex-basis:38px;width:38px;height:38px;min-width:38px;padding:7px;
+  }
+  #mainMenu .menu-icons .shortcut-art{width:21px;height:21px}
+  #mainMenu .menu-columns{gap:8px}
+  #mainMenu .menu-tile{min-height:62px;padding:8px;font-size:12px;gap:8px}
+  #mainMenu .menu-tile > span{flex-basis:32px;width:32px;height:32px;font-size:17px}
+  #entry #lobbyChooser{gap:9px}
+  #entry .lobby-choice{padding:17px 9px;min-height:270px}
+  #entry .lobby-choice .choice-icon{flex-basis:54px;width:54px;height:54px;font-size:29px}
+}
+@media(max-width:350px){
+  #mainMenu .menu-profile .small{font-size:9px}
+  #mainMenu .menu-icons{gap:4px}
+  #mainMenu .menu-icons .mafia-shortcut{
+    flex-basis:34px;width:34px;height:34px;min-width:34px;padding:6px;
+  }
+  #mainMenu .menu-icons .shortcut-art{width:19px;height:19px}
+  #mainMenu .menu-columns{grid-template-columns:1fr}
+  #entry #lobbyChooser{grid-template-columns:1fr}
+  #entry .lobby-choice{min-height:235px}
+}
+/* Hub navigation: evenly spaced, consistently centered icons and labels */
+.mafia-hub-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.mafia-hub-nav button{
+  display:flex;align-items:center;justify-content:center;
+  min-width:0;min-height:42px;padding:7px 4px;text-align:center;
+  line-height:1.5;white-space:normal;overflow-wrap:anywhere;
+}
+@media(max-width:370px){.mafia-hub-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}}
+
 </style>
 </head>
 <body>
