@@ -190,11 +190,30 @@ async function getRoom(roomcode) {
 }
 
 async function getRoomSettingsRecord(roomcode) {
-  const rows = await listRows(CONFIG.messagesTable, [
-    equalQuery('roomcode', roomcode),
-    equalQuery('messageType', 'room_settings')
-  ]);
-  const row = rows[0] || null;
+  let rows = [];
+  try {
+    // مسیر اصلی: فیلتر دقیق روی کد اتاق و نوع پیام تنظیمات.
+    rows = await listRows(CONFIG.messagesTable, [
+      equalQuery('roomcode', roomcode),
+      equalQuery('messageType', 'room_settings')
+    ]);
+  } catch (primaryError) {
+    // بعضی دیتابیس‌ها ایندکس ترکیبی این دو ستون را ندارند.
+    // در این حالت فقط با roomcode می‌خوانیم و نوع پیام را در سرور فیلتر می‌کنیم.
+    try {
+      const roomMessages = await listRows(CONFIG.messagesTable, [
+        equalQuery('roomcode', roomcode)
+      ]);
+      rows = roomMessages.filter(item => item.messageType === 'room_settings');
+    } catch (fallbackError) {
+      throw new Error(
+        'خواندن تنظیمات اتاق ناموفق بود: ' +
+        clean(fallbackError?.message || primaryError?.message || fallbackError, 300)
+      );
+    }
+  }
+
+  const row = rows.find(item => item.messageType === 'room_settings') || rows[0] || null;
   if (!row?.content) return { row, settings: {} };
   try {
     const settings = JSON.parse(row.content);
@@ -298,14 +317,18 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     if (!valid) throw new Error('رمز اتاق خصوصی اشتباه است.');
   }
 
-  const profileResult = await getMyProfile(userId);
-  const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
+  // برای اتاق‌های عادی با حداقل سطح ۱، نیازی به خواندن جدول پروفایل نیست.
+  // این کار ورود میزبان را از وابستگی غیرضروری به جدول profiles مستقل می‌کند.
   const minimumLevel = Math.max(
     settings.lobbyMode === 'professional' ? 3 : 1,
     Number(settings.minimumPlayerLevel) || 1
   );
-  if (playerLevel < minimumLevel) {
-    throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
+  if (minimumLevel > 1) {
+    const profileResult = await getMyProfile(userId);
+    const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
+    if (playerLevel < minimumLevel) {
+      throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
+    }
   }
 
   const playerName = clean(body.PlayerName || 'بازیکن', 60) || 'بازیکن';
