@@ -1163,7 +1163,7 @@ async function adminDashboard(userId) {
     success: true,
     authorized: true,
     isOwner,
-    isModerator,
+    isModerator: isOwner,
     moderators: isOwner ? moderators : [],
     stats: {
       moderatorCount: moderators.length,
