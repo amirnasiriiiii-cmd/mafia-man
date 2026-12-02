@@ -364,6 +364,27 @@ async function getRoomSnapshot(userId, roomcode) {
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
   const room = await getRoom(code);
   if (!room) throw new Error('اطلاعات اتاق پیدا نشد.');
+
+  // وقتی میزبان اتاق را می‌بندد، اعضا از جدول بازیکنان پاک می‌شوند.
+  // وضعیت بسته باید حتی برای کاربران حذف‌شده هم قابل دریافت باشد تا رابط کاربری خارج شود.
+  const status = String(room.status || '').toLowerCase();
+  const phase = String(room.currentphase || '').toLowerCase();
+  if (status === 'closed' || phase === 'closed') {
+    return {
+      success: true,
+      room: {
+        $id: room.$id,
+        roomcode: room.roomcode,
+        hostId: '',
+        assistantModeratorId: '',
+        status: 'closed',
+        currentphase: 'closed',
+        isPaused: true
+      },
+      players: []
+    };
+  }
+
   const players = await getPlayers(code);
   if (!players.some(player => player.UserId === userId)) {
     throw new Error('برای مشاهده اطلاعات این اتاق باید عضو آن باشی.');
@@ -2161,31 +2182,89 @@ async function respondFamilyAlliance(userId,b){
   await updateRow(FAMILY_TABLES.alliances,alliance.$id,{status:decision});
   return {success:true,message:decision==='accepted'?'اتحاد دو خانواده برقرار شد.':'درخواست اتحاد رد شد.'};
 }
+// دسترسی تماشاگر فقط برای اتاق عمومی‌ای فعال است که میزبان صریحاً اجازه داده باشد.
+async function getSpectatorRoomSettings(room) {
+  const code = String(room?.roomcode || '').toUpperCase();
+  const { settings } = await getRoomSettingsRecord(code);
+  const privacy = settings.privacy ||
+    (code.startsWith('R-') ? 'private' : code.startsWith('I-') ? 'invite' : 'public');
+  return {
+    settings,
+    isPublic: privacy === 'public' &&
+      room?.isPrivate !== true &&
+      room?.isPublic !== false &&
+      String(room?.visibility || '').toLowerCase() !== 'private',
+    allowed: privacy === 'public' &&
+      settings.allowSpectators === true &&
+      room?.isPrivate !== true &&
+      room?.isPublic !== false &&
+      String(room?.visibility || '').toLowerCase() !== 'private'
+  };
+}
+
 async function listLiveGames(){
   const rooms=await listRows(CONFIG.roomsTable);
   const live=[];
   for(const room of rooms){
-    if(room.isPrivate===true||room.isPublic===false||String(room.visibility||'').toLowerCase()==='private') continue;
     const phase=String(room.currentphase||'lobby').toLowerCase();
     const status=String(room.status||'').toLowerCase();
-    if(['finished','closed','cancelled','deleted'].includes(status)||['finished','ended','closed'].includes(phase)) continue;
+    if(!['active','playing'].includes(status)) continue;
+    if(['finished','ended','closed','lobby'].includes(phase)) continue;
+
+    const access=await getSpectatorRoomSettings(room);
+    if(!access.allowed) continue;
+
     const players=await getPlayers(room.roomcode);
-    if(!players.length||(phase==='lobby'&&status!=='active'&&status!=='playing')) continue;
-    live.push({roomcode:room.roomcode,phase:room.currentphase||'lobby',status:room.status||'active',playerCount:players.length,maxPlayers:Number(room.maxplayers||10),hostName:players.find(p=>p.UserId===room.hostId)?.PlayerName||'گرداننده',updatedAt:room.$updatedAt||room.$createdAt||''});
+    if(!players.length) continue;
+    live.push({
+      roomcode:room.roomcode,
+      phase:room.currentphase||'lobby',
+      status:room.status||'active',
+      playerCount:players.length,
+      maxPlayers:Number(room.maxplayers||10),
+      hostName:players.find(p=>p.UserId===room.hostId)?.PlayerName||'گرداننده',
+      updatedAt:room.$updatedAt||room.$createdAt||''
+    });
   }
   return {success:true,rooms:live.slice(0,30)};
 }
+
 async function getSpectatorSnapshot(userId,b){
-  const roomcode=clean(b.roomcode,20);
+  const roomcode=clean(b.roomcode,20).toUpperCase();
   if(!roomcode) throw Error('کد اتاق وارد نشده است.');
   const room=await getRoom(roomcode);
   if(!room) throw Error('اتاق پیدا نشد.');
-  if(room.isPrivate===true||room.isPublic===false||String(room.visibility||'').toLowerCase()==='private') throw Error('این اتاق برای تماشای عمومی در دسترس نیست.');
-  const phase=String(room.currentphase||'lobby').toLowerCase(),status=String(room.status||'').toLowerCase();
-  if(['finished','closed','cancelled','deleted'].includes(status)||['finished','ended','closed'].includes(phase)) throw Error('این بازی پایان یافته است.');
+
+  const access=await getSpectatorRoomSettings(room);
+  if(!access.allowed) {
+    throw Error('این اتاق عمومی نیست یا میزبان اجازه تماشای زنده را فعال نکرده است.');
+  }
+
+  const phase=String(room.currentphase||'lobby').toLowerCase();
+  const status=String(room.status||'').toLowerCase();
+  if(!['active','playing'].includes(status) ||
+     ['finished','ended','closed','lobby'].includes(phase)) {
+    throw Error('این اتاق در حال حاضر بازی فعالی برای تماشا ندارد.');
+  }
+
   const players=await getPlayers(roomcode);
-  return {success:true,room:{roomcode:room.roomcode,phase:room.currentphase||'lobby',status:room.status||'active',playerCount:players.length,maxPlayers:Number(room.maxplayers||10),players:players.map(p=>({name:p.PlayerName||'بازیکن',alive:isAlive(p),host:p.UserId===room.hostId}))}};
+  return {
+    success:true,
+    room:{
+      roomcode:room.roomcode,
+      phase:room.currentphase||'lobby',
+      status:room.status||'active',
+      playerCount:players.length,
+      maxPlayers:Number(room.maxplayers||10),
+      players:players.map(p=>({
+        name:p.PlayerName||'بازیکن',
+        alive:isAlive(p),
+        host:p.UserId===room.hostId
+      }))
+    }
+  };
 }
+
 async function requestFamilyAlliance(userId,b){await ensureFamilyStorage();const mine=(await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]))[0];if(!mine)throw Error('ابتدا عضو یک خانواده شو.');if(mine.role!=='leader')throw Error('فقط رئیس خانواده می‌تواند درخواست اتحاد بدهد.');const targetId=clean(b.targetFamilyId,100);if(targetId===mine.familyId)throw Error('نمی‌توانی با خانواده خودت متحد شوی.');if(!(await listRows(FAMILY_TABLES.families,[equalQuery('$id',targetId)])).length)throw Error('خانواده مقصد پیدا نشد.');const duplicateOut=await listRows(FAMILY_TABLES.alliances,[equalQuery('familyId',mine.familyId),equalQuery('targetFamilyId',targetId)]);const duplicateIn=await listRows(FAMILY_TABLES.alliances,[equalQuery('familyId',targetId),equalQuery('targetFamilyId',mine.familyId)]);if(duplicateOut.some(a=>a.status==='pending'||a.status==='accepted')||duplicateIn.some(a=>a.status==='pending'||a.status==='accepted'))throw Error('درخواست یا اتحاد بین این دو خانواده از قبل وجود دارد.');await createRow(FAMILY_TABLES.alliances,{familyId:mine.familyId,targetFamilyId:targetId,createdBy:userId,status:'pending'});return{success:true}}
 
 
