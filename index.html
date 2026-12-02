@@ -3603,7 +3603,7 @@ async function syncAdminMenuVisibility(){
 }
 
 async function guestLogin() {
-  const button = $('guestMode')?.querySelector('button');
+  const button = $('emailMode')?.querySelector('button[onclick="guestLogin()"]');
 
   if (button?.disabled) return;
 
