@@ -7727,3 +7727,99 @@ window.spinLuckyWheel=function(){
   #mainMenu .menu-start{min-height:53px!important;font-size:18px!important}
 }
 </style>
+
+<style id="mafia-login-castle-luxury-v2">
+/* بازطراحی ورود: قلعه مه‌آلود، کارت شیشه‌ای جمع‌وجور و چیدمان موبایل */
+body:has(#welcome:not(.hidden)){
+  min-height:100svh!important;
+  padding:12px 10px 24px!important;
+  background:#05070b url('https://images.unsplash.com/photo-1768739538834-a3edb42db797?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2200') center 42%/cover fixed no-repeat!important;
+}
+body:has(#welcome:not(.hidden))::before{
+  content:""!important;position:fixed!important;inset:0!important;z-index:0!important;
+  background:linear-gradient(180deg,rgba(3,5,9,.36),rgba(3,4,7,.68) 48%,rgba(2,3,5,.88)),
+    radial-gradient(ellipse at 50% 18%,rgba(190,143,66,.13),transparent 54%)!important;
+  pointer-events:none!important;
+}
+body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100svh}
+#welcome.welcome{
+  box-sizing:border-box!important;position:relative!important;z-index:2!important;
+  width:min(100%,440px)!important;max-width:440px!important;
+  margin:5px auto 18px!important;padding:17px 18px 19px!important;
+  border:1px solid rgba(218,180,105,.58)!important;border-radius:24px!important;
+  background:linear-gradient(150deg,rgba(15,19,25,.80),rgba(5,7,10,.87))!important;
+  box-shadow:0 22px 65px #000b,inset 0 1px #fff2,0 0 32px #c99b4b18!important;
+  backdrop-filter:blur(15px)!important;-webkit-backdrop-filter:blur(15px)!important;
+  overflow:hidden!important;
+}
+#welcome.welcome:before{
+  content:"";position:absolute;inset:0 18% auto;height:1px;
+  background:linear-gradient(90deg,transparent,#f0d49b,transparent);opacity:.8;
+}
+#welcome .logo{
+  display:grid!important;place-items:center!important;width:48px!important;height:48px!important;
+  margin:0 auto 5px!important;border:1px solid #d6b36d!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#3a2b18dd,#0b0b0be8)!important;
+  font-size:29px!important;color:#f4d99e!important;
+  box-shadow:0 5px 20px #0008,0 0 18px #d2a34a2c!important;
+}
+#welcome .brand{font-size:25px!important;line-height:1.2!important;letter-spacing:3px!important;margin:3px 0!important}
+#welcome>p.small{font-size:9px!important;letter-spacing:1.4px!important;margin:4px 0 11px!important}
+#welcome .auth-profile-fields{
+  margin:10px 0 9px!important;padding:12px 13px!important;
+  border:1px solid #b18a4c88!important;border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(30,29,25,.72),rgba(8,10,13,.72))!important;
+  box-shadow:inset 0 1px #fff1,0 8px 22px #0005!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+#welcome .auth-profile-fields h3{font-size:14px!important;margin:0 0 2px!important}
+#welcome .auth-profile-fields>p.small{font-size:10px!important;margin:0 0 8px!important}
+#welcome label{display:block!important;font-size:11px!important;margin:7px 0 4px!important}
+#welcome input,#welcome select{
+  box-sizing:border-box!important;width:100%!important;min-height:39px!important;height:39px!important;
+  padding:7px 11px!important;border-radius:10px!important;font-size:13px!important;
+  background:rgba(4,6,9,.78)!important;border:1px solid #80663d!important;
+}
+#welcome .guest-avatar-wrap{
+  display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;
+  column-gap:10px!important;row-gap:3px!important;margin:8px 0!important;padding:9px 11px!important;
+  border:1px solid #a98246aa!important;border-radius:15px!important;
+  background:rgba(12,14,17,.68)!important;box-shadow:inset 0 1px #fff1!important;
+}
+#welcome .guest-avatar-heading{grid-column:1/-1!important;text-align:center!important;font-size:11px!important;margin:0 0 3px!important}
+#welcome .guest-avatar-preview{grid-column:1!important;grid-row:2!important;width:48px!important;height:48px!important;margin:0!important;font-size:26px!important}
+#welcome .guest-avatar-wrap>button{grid-column:2!important;grid-row:2!important;min-height:34px!important;padding:6px 10px!important;font-size:10px!important}
+#welcome .guest-avatar-wrap>p.small{grid-column:1/-1!important;font-size:9px!important;margin:2px 0 0!important}
+#welcome .tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin:9px 0!important}
+#welcome .tabs button{min-height:37px!important;padding:7px 8px!important;font-size:11px!important}
+#welcome #emailMode,#welcome #guestMode{
+  padding:10px 12px!important;margin:7px 0!important;border:1px solid #92703e88!important;
+  border-radius:14px!important;background:rgba(7,9,12,.72)!important;
+}
+#welcome #emailMode label{margin-top:4px!important}
+#welcome #emailMode .wide,#welcome #guestMode .wide{
+  width:100%!important;min-height:39px!important;margin-top:7px!important;padding:8px!important;font-size:12px!important;
+}
+#welcome #guestMode>p.small{font-size:10px!important;margin:0 0 5px!important;text-align:center}
+#welcome #authMessage{font-size:10px!important;margin:6px 0 0!important;min-height:14px}
+#welcome button{border-radius:10px!important}
+@media(max-width:520px){
+  body:has(#welcome:not(.hidden)){padding:7px 8px 18px!important;background-attachment:scroll!important;background-position:53% center!important}
+  body:has(#welcome:not(.hidden))>main{padding:0!important}
+  #welcome.welcome{width:100%!important;margin:2px auto 12px!important;padding:14px 13px 15px!important;border-radius:20px!important}
+  #welcome .logo{width:43px!important;height:43px!important;font-size:26px!important}
+  #welcome .brand{font-size:23px!important}
+  #welcome .auth-profile-fields{padding:10px 11px!important;margin:8px 0!important}
+  #welcome .auth-profile-fields label:nth-of-type(2),
+  #welcome .auth-profile-fields label:nth-of-type(3){display:inline-block!important;width:calc(50% - 6px)!important;vertical-align:top!important}
+  #welcome #playerAge,#welcome #playerGender{display:inline-block!important;width:calc(50% - 5px)!important;vertical-align:top!important}
+  #welcome #playerAge{margin-right:5px!important}
+}
+@media(max-height:720px) and (max-width:520px){
+  #welcome.welcome{padding-top:9px!important}
+  #welcome .logo{width:37px!important;height:37px!important;font-size:22px!important}
+  #welcome .brand{font-size:21px!important}
+  #welcome .auth-profile-fields{padding:8px 10px!important}
+  #welcome .guest-avatar-wrap{padding:7px 9px!important}
+}
+</style>
