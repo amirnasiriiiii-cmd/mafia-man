@@ -1471,3 +1471,47 @@ input:focus,select:focus,textarea:focus{
 @media(max-width:350px) {
   #game #players.royal-player-list { grid-template-columns:1fr !important; }
 }
+
+
+/* FINAL LOGIN BACKGROUND OVERRIDE — placed after all luxury styles */
+body:has(#welcome:not(.hidden)){
+  background:#050505 url('assets/mafia-login-bg.webp') center center / cover fixed no-repeat !important;
+  background-color:#050505 !important;
+}
+body:has(#welcome:not(.hidden))::before{
+  opacity:1 !important;
+  background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,.08) 50%,rgba(0,0,0,.28)) !important;
+  background-image:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,.08) 50%,rgba(0,0,0,.28)) !important;
+}
+body:has(#welcome:not(.hidden)) main{
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 0 30px !important;
+  background:transparent !important;
+}
+body:has(#welcome:not(.hidden)) #welcome{
+  width:min(100%,760px) !important;
+  max-width:760px !important;
+  margin:0 auto !important;
+  padding:28px 22px 32px !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  overflow:visible !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+body:has(#welcome:not(.hidden)) #welcome::before{display:none !important}
+body:has(#welcome:not(.hidden)) #welcome .auth-profile-fields,
+body:has(#welcome:not(.hidden)) #welcome .guest-avatar-wrap{
+  border:0 !important;
+  border-radius:0 !important;
+  background:rgba(0,0,0,.18) !important;
+  box-shadow:none !important;
+}
+@media(max-width:520px){
+ body:has(#welcome:not(.hidden)){background-position:center center !important;background-attachment:scroll !important}
+ body:has(#welcome:not(.hidden)) #welcome{padding:22px 14px 28px !important}
+}
