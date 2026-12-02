@@ -1074,6 +1074,67 @@ async function isOfficialModerator(userId) {
   return { success:true, authorized, isOwner:false, isModerator:authorized };
 }
 
+async function createProfessionalRoom(userId, body) {
+  const access = await isOfficialModerator(userId);
+  if (!access.authorized) throw new Error('فقط گردانندگان رسمی و مدیر اصلی اجازه ساخت اتاق در لابی حرفه‌ای را دارند.');
+
+  const profileResult = await getMyProfile(userId);
+  if (Number(profileResult.profile?.level || 1) < 3) {
+    throw new Error('برای ساخت اتاق حرفه‌ای باید حداقل به سطح ۳ رسیده باشی.');
+  }
+
+  const maxplayers = Number(body.maxplayers);
+  if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
+    throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+  }
+  const scenario = clean(body.scenario || 'classic', 30).toLowerCase();
+  if (!['classic', 'commando', 'negotiation'].includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
+  if (scenario !== 'classic' && maxplayers < 10) throw new Error('سناریوهای مذاکره و تکاور حداقل به ۱۰ بازیکن نیاز دارند.');
+  const phaseDuration = Number(body.phaseDuration || 60);
+  if (![30, 45, 60, 90, 120].includes(phaseDuration)) throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
+
+  const input = body.roomSettings && typeof body.roomSettings === 'object' ? body.roomSettings : {};
+  const privacy = ['public', 'private', 'invite'].includes(input.privacy) ? input.privacy : 'public';
+  const timing = input.timings && typeof input.timings === 'object' ? input.timings : {};
+  const safeDuration = value => [30, 45, 60, 90, 120].includes(Number(value)) ? Number(value) : 60;
+  const settings = {
+    title: clean(input.title, 40),
+    description: clean(input.description, 180),
+    privacy,
+    password: privacy === 'private' ? clean(input.password, 80) : '',
+    allowSpectators: input.allowSpectators === true,
+    assistantModeratorName: clean(input.assistantModeratorName, 40),
+    autoStart: input.autoStart === true,
+    minimumPlayerLevel: Math.max(3, Math.min(100, Number(input.minimumPlayerLevel) || 3)),
+    language: input.language === 'en' ? 'en' : 'fa',
+    timings: { night: safeDuration(timing.night), day: safeDuration(timing.day), vote: safeDuration(timing.vote), defense: 60 },
+    enableMusic: input.enableMusic === true,
+    lobbyMode: 'professional'
+  };
+  if (privacy === 'private' && settings.password.length < 4) throw new Error('برای اتاق خصوصی، رمز حداقل ۴ کاراکتری لازم است.');
+
+  const prefix = privacy === 'private' ? 'R-' : privacy === 'invite' ? 'I-' : 'P-';
+  const roomcode = prefix + makeId().slice(0, 6).toUpperCase();
+  const created = await createRow(CONFIG.roomsTable, {
+    roomcode, hostId: userId, status: 'waiting', maxplayers,
+    currentphase: 'lobby', scenario, assistantModeratorId: '',
+    isPaused: false, phaseDuration, phaseStartedAt: new Date().toISOString(), winner: ''
+  });
+  try {
+    await createRow(CONFIG.messagesTable, {
+      roomcode, userId, PlayerName: settings.title || 'گرداننده رسمی',
+      content: JSON.stringify(settings), phase: 'lobby',
+      messageType: 'room_settings', targetUserId: '', isRead: false
+    });
+  } catch (error) {
+    try { await deleteRow(CONFIG.roomsTable, created.$id); } catch (cleanupError) {
+      console.error('Professional room cleanup failed:', cleanupError);
+    }
+    throw new Error('ذخیره تنظیمات اتاق ناموفق بود؛ ساخت اتاق لغو شد.');
+  }
+  return { success: true, roomId: created.$id, roomcode };
+}
+
 async function adminDashboard(userId) {
   const ownerId = getOwnerId();
 
@@ -2100,6 +2161,7 @@ module.exports = async (context) => {
           'reportHubTournamentMatch',
           'adminDashboard',
           'checkOfficialModerator',
+          'createProfessionalRoom',
           'adminGrantModerator',
          'adminRevokeModerator',
 'getMyProfile',
@@ -2237,6 +2299,10 @@ module.exports = async (context) => {
 
           case 'checkOfficialModerator':
             result = await isOfficialModerator(userId);
+            break;
+
+          case 'createProfessionalRoom':
+            result = await createProfessionalRoom(userId, body);
             break;
 
           case 'adminGrantModerator':
