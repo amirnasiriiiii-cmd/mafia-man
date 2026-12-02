@@ -2189,6 +2189,22 @@ body:has(#welcome:not(.hidden))::before{
   #lobbyWorkspace .room-setting-block{padding:11px}
 }
 
+
+/* Daily luxury lucky wheel */
+.lucky-wheel-overlay{position:fixed;inset:0;z-index:10050;background:rgba(5,4,3,.88);backdrop-filter:blur(10px);display:grid;place-items:center;padding:18px}
+.lucky-wheel-card{width:min(100%,430px);border:1px solid #b9914d;border-radius:24px;background:radial-gradient(circle at 50% 0%,#49351d,#17120d 58%,#090807);padding:22px 18px;color:#f7e7c3;text-align:center;box-shadow:0 20px 70px #000b}
+.lucky-wheel-card h2{color:#e7c477;margin:4px 0 6px;font-size:22px}.lucky-wheel-card p{color:#cbb990;font-size:13px}
+.lucky-wheel-stage{position:relative;width:min(78vw,290px);aspect-ratio:1;margin:20px auto}
+.lucky-wheel-disc{width:100%;height:100%;border-radius:50%;border:7px solid #d2ad65;box-shadow:0 0 0 4px #382817,0 0 28px #d5a84c55; background:conic-gradient(#7d2020 0 45deg,#b58a39 45deg 90deg,#243b35 90deg 135deg,#795326 135deg 180deg,#7d2020 180deg 225deg,#b58a39 225deg 270deg,#243b35 270deg 315deg,#795326 315deg 360deg);transition:transform 4.8s cubic-bezier(.12,.72,.08,1);position:relative}
+.lucky-wheel-disc:after{content:"";position:absolute;inset:12%;border:1px solid #f6dfaa88;border-radius:50%}
+.lucky-wheel-labels{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.lucky-wheel-labels span{position:absolute;left:50%;top:50%;width:46%;margin-left:-23%;height:50%;transform-origin:50% 0;display:flex;justify-content:center;padding-top:15px;color:#fff4d7;font-size:12px;font-weight:800;text-shadow:0 2px 4px #000;text-align:center}
+.lucky-wheel-pointer{position:absolute;z-index:2;top:-9px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid #f4d58c;filter:drop-shadow(0 3px 3px #000)}
+.lucky-wheel-center{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;background:linear-gradient(145deg,#f8dfa0,#916526);border:4px solid #392817;display:grid;place-items:center;color:#281b0c;font-size:24px;box-shadow:0 3px 12px #0009}
+.lucky-wheel-spin{width:100%;border:1px solid #f0d28e!important;background:linear-gradient(100deg,#8b6428,#e6c477,#8b6428)!important;color:#1a1208!important;font-weight:900!important}
+.lucky-wheel-result{min-height:26px;color:#f4d58c;font-weight:800;margin:12px 0}
+.lucky-wheel-close{margin-top:8px;width:100%}
+
 </style>
 </head>
 <body>
@@ -2323,6 +2339,7 @@ body:has(#welcome:not(.hidden))::before{
 
   <button class="menu-tile family-menu-tile" onclick="openFamilies()"><span>♛</span> خانواده‌های مخفی</button>
   <button class="menu-tile" onclick="openMafiaHub('missions')"><span>🎯</span> مأموریت‌ها و جوایز</button>
+  <button class="menu-tile" onclick="openLuckyWheel()"><span>🎡</span> گردونه شانس روزانه</button>
   <button class="menu-tile" onclick="openMafiaHub('tournaments')"><span>🏆</span> مسابقات و تورنمنت‌ها</button>
   <button class="menu-tile" onclick="openMafiaHub('archive')"><span>🎬</span> تالار افتخارات و آرشیو</button>
   <button class="menu-tile" onclick="openMafiaHub('watch')"><span>👁</span> تماشای بازی‌ها</button>
@@ -6849,6 +6866,33 @@ function honors(c){const rows=data.leaderboard;const best=k=>rows.slice().sort((
 const old=window.renderVictoryPanel,recorded=new Set();
 if(typeof old==='function')window.renderVictoryPanel=function(room){old.apply(this,arguments);if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;const ref=currentRoom+':'+userId;if(recorded.has(ref))return;recorded.add(ref);const mafia=['godfather','mafia','negotiator','recruited_mafia'].includes(myRole),ind=myRole==='independent';const won=(room.winner==='mafia'&&mafia)||(room.winner==='citizens'&&!mafia&&!ind)||(room.winner==='independent'&&ind);req('recordHubEvent',{type:'game_result',referenceId:ref,title:'بازی '+currentRoom,payload:{roomcode:currentRoom,winner:room.winner,winnerLabel:room.winner==='mafia'?'پیروزی مافیا':room.winner==='citizens'?'پیروزی شهروندان':room.winner==='independent'?'پیروزی مستقل':'بدون برنده',won,role:myRole}}).catch(e=>console.warn('Match result:',e))};
 })();
+
+/* MAFIA MAN daily lucky wheel */
+window.openLuckyWheel=function(){
+ const id='mafiaLuckyWheel';let root=document.getElementById(id);
+ if(!root){root=document.createElement('div');root.id=id;root.className='lucky-wheel-overlay';root.innerHTML='<section class="lucky-wheel-card" role="dialog" aria-modal="true" aria-label="گردونه شانس"><div style="font-size:27px;color:#e7c477">♛</div><h2>گردونه شانس خانواده</h2><p>هر روز یک‌بار شانس خودت را امتحان کن</p><div class="lucky-wheel-stage"><div class="lucky-wheel-pointer"></div><div class="lucky-wheel-disc" id="luckyWheelDisc"></div><div class="lucky-wheel-labels" id="luckyWheelLabels"><span style="transform:rotate(0deg)">نشان طلایی</span><span style="transform:rotate(45deg)">سایه شب</span><span style="transform:rotate(90deg)">لقب مرموز</span><span style="transform:rotate(135deg)">چشم عقاب</span><span style="transform:rotate(180deg)">نشان خاندان</span><span style="transform:rotate(225deg)">سلطان شب</span><span style="transform:rotate(270deg)">بخت بلند</span><span style="transform:rotate(315deg)">افسانه مافیا</span></div><div class="lucky-wheel-center">♛</div></div><div class="lucky-wheel-result" id="luckyWheelResult">آماده‌ای؟</div><button class="wide lucky-wheel-spin" id="luckyWheelSpin" type="button" onclick="spinLuckyWheel()">چرخاندن گردونه</button><button class="wide secondary lucky-wheel-close" type="button" onclick="closeLuckyWheel()">بازگشت به بازی</button><p style="font-size:11px;margin-bottom:0">جوایز این نسخه نمایشی و افتخاری هستند و هنوز به کیف پول سکه اضافه نمی‌شوند.</p></section>';document.body.append(root);}
+ root.classList.remove('hidden');root.style.display='grid';
+ const key='mafiaManLuckyWheel:'+new Date().toISOString().slice(0,10);
+ const used=localStorage.getItem(key);
+ const btn=document.getElementById('luckyWheelSpin'),res=document.getElementById('luckyWheelResult');
+ if(used){btn.disabled=true;btn.textContent='شانس امروز استفاده شده';res.textContent='جایزه امروز: '+used;}
+ else{btn.disabled=false;btn.textContent='چرخاندن گردونه';res.textContent='آماده‌ای؟';}
+ document.getElementById('luckyWheelDisc').style.transform='rotate(0deg)';
+};
+window.closeLuckyWheel=function(){const r=document.getElementById('mafiaLuckyWheel');if(r){r.style.display='none';}};
+window.spinLuckyWheel=function(){
+ const key='mafiaManLuckyWheel:'+new Date().toISOString().slice(0,10);
+ if(localStorage.getItem(key))return;
+ const prizes=['نشان طلایی','سایه شب','لقب مرموز','چشم عقاب','نشان خاندان','سلطان شب','بخت بلند','افسانه مافیا'];
+ const index=Math.floor(Math.random()*prizes.length),disc=document.getElementById('luckyWheelDisc');
+ const btn=document.getElementById('luckyWheelSpin'),result=document.getElementById('luckyWheelResult');
+ if(!disc||!btn||!result)return;
+ btn.disabled=true;btn.textContent='در حال چرخش...';result.textContent='سرنوشتت در حال مشخص شدن است...';
+ const angle=360*6+(360-index*45-22.5);
+ disc.style.transform='rotate('+angle+'deg)';
+ setTimeout(()=>{const prize=prizes[index];localStorage.setItem(key,prize);result.textContent='تبریک! جایزه تو: '+prize;btn.textContent='شانس امروز استفاده شد';},4900);
+};
+
 </script>
 </body>
 </html>
