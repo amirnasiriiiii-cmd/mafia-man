@@ -3064,10 +3064,16 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
     <header class="royal-header">
       <div class="royal-brand">MAFIA <span>MAN</span></div>
       <div class="royal-subtitle">THE SECRET FAMILY</div>
-      <div class="royal-room-code">
-        <span>کد اتاق</span>
-        <strong id="currentRoomLabel"></strong>
-        <button onclick="copyRoomCode()" aria-label="کپی کد">▣</button>
+      <div class="royal-header-tools">
+        <div class="royal-room-code">
+          <span>کد اتاق</span>
+          <strong id="currentRoomLabel"></strong>
+          <button onclick="copyRoomCode()" aria-label="کپی کد">▣</button>
+        </div>
+        <div class="royal-online-identity" aria-label="وضعیت آنلاین گرداننده">
+          <div class="moderator-avatar" id="moderatorAvatar">♛</div>
+          <span><i></i> آنلاین</span>
+        </div>
       </div>
     </header>
 
@@ -3079,7 +3085,6 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
         <div class="moderator-crown">♛</div>
         <div class="moderator-label">گرداننده</div>
 
-        <div class="moderator-avatar" id="moderatorAvatar">♛</div>
         <div class="moderator-name" id="moderatorName">در انتظار گرداننده</div>
         <div class="moderator-caption">MASTER OF CEREMONY</div>
         <div class="moderator-owner-note">بنیان‌گذار و گرداننده اصلی این اتاق</div>
@@ -8622,5 +8627,23 @@ body:has(#mainMenu:not(.hidden)){
   #mainMenu .menu-profile strong{max-width:65px!important;font-size:10px!important}
   #mainMenu .menu-player-status{min-width:62px!important;padding:6px 4px!important}
   #mainMenu .menu-icons .mafia-shortcut{flex-basis:30px!important;width:30px!important;height:30px!important;min-width:30px!important}
+}
+</style>
+
+<style id="mafia-moderator-avatar-corner-v1">
+#game .royal-header{position:relative}
+#game .royal-header-tools{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:13px}
+#game .royal-header-tools .royal-room-code{margin-top:0}
+#game .royal-online-identity{display:flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid #806238;border-radius:999px;background:linear-gradient(145deg,#21190f,#090909)}
+#game .royal-online-identity .moderator-avatar{width:36px;height:36px;flex:0 0 36px;margin:0;border-width:1px;font-size:18px;border-radius:50%;overflow:hidden}
+#game .royal-online-identity>span{display:flex;align-items:center;gap:6px;color:#d8e8c9;font-size:10px;font-weight:800;white-space:nowrap}
+#game .royal-online-identity>span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#65d28a;box-shadow:0 0 9px #65d28a}
+#game .moderator-seat .moderator-avatar{display:none!important}
+@media(max-width:430px){
+ #game .royal-header-tools{gap:7px;margin-top:10px}
+ #game .royal-online-identity{gap:6px;padding:4px 8px}
+ #game .royal-online-identity .moderator-avatar{width:31px;height:31px;flex-basis:31px}
+ #game .royal-header-tools .royal-room-code{gap:6px;font-size:9px;padding:6px 9px}
+ #game .royal-room-code strong{font-size:14px}
 }
 </style>
