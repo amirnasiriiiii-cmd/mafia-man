@@ -3716,87 +3716,57 @@ function selectGuestAvatar(key){
   const panel=$('guestPresetAvatarPanel');if(panel)panel.hidden=true;
 }
 
-async function saveRequiredProfile() {
+async function saveRequiredProfile(options = {}) {
+  const requireDemographics = options.requireDemographics !== false;
   const nameInput = $('welcomeName');
   const ageInput = $('playerAge');
   const genderInput = $('playerGender');
 
   let oldPrefs = {};
-
   try {
     oldPrefs = await account.getPrefs();
-
-    if (oldPrefs?.prefs && typeof oldPrefs.prefs === 'object') {
-      oldPrefs = oldPrefs.prefs;
-    }
+    if (oldPrefs?.prefs && typeof oldPrefs.prefs === 'object') oldPrefs = oldPrefs.prefs;
   } catch (error) {
     console.warn('Reading profile preferences failed:', error);
   }
 
-  const name =
-    nameInput?.value.trim() ||
-    oldPrefs?.playerName ||
-    localStorage.getItem('mafiaManGuestName') ||
-    userName ||
-    '';
+  const name = nameInput?.value.trim() || oldPrefs?.playerName ||
+    localStorage.getItem('mafiaManGuestName') || userName || '';
+  const ageText = ageInput?.value.trim() || String(
+    oldPrefs?.playerAge || localStorage.getItem('mafiaManGuestAge') || ''
+  );
+  const gender = genderInput?.value || oldPrefs?.playerGender ||
+    localStorage.getItem('mafiaManGuestGender') || '';
+  const age = ageText ? Number(ageText) : null;
+  const validAge = Number.isInteger(age) && age >= 1 && age <= 120;
+  const validGender = ['male', 'female', 'other'].includes(gender);
 
-  const ageText =
-    ageInput?.value.trim() ||
-    String(
-      oldPrefs?.playerAge ||
-      localStorage.getItem('mafiaManGuestAge') ||
-      ''
-    );
-
-  const gender =
-    genderInput?.value ||
-    oldPrefs?.playerGender ||
-    localStorage.getItem('mafiaManGuestGender') ||
-    '';
-
-  const age = Number(ageText);
-
-  if (!name || name.length < 2) {
-    throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
-  }
-
-  if (!Number.isInteger(age) || age < 1 || age > 120) {
-    throw new Error('سن معتبر را وارد کن.');
-  }
-
-  if (!['male', 'female', 'other'].includes(gender)) {
-    throw new Error('لطفاً جنسیت را انتخاب کن.');
-  }
+  if (!name || name.length < 2) throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
+  if (requireDemographics && !validAge) throw new Error('سن معتبر را وارد کن.');
+  if (requireDemographics && !validGender) throw new Error('لطفاً جنسیت را انتخاب کن.');
+  if (ageText && !validAge) throw new Error('سن ذخیره‌شده معتبر نیست.');
+  if (gender && !validGender) throw new Error('جنسیت ذخیره‌شده معتبر نیست.');
 
   userName = name;
   savedAvatarRef = savedAvatarRef || localStorage.getItem('mafiaManGuestAvatar') || 'preset:masked';
   localStorage.setItem('mafiaManGuestAvatar', savedAvatarRef);
-
-  // ذخیره محلی اطلاعات برای ورودهای بعدی
   localStorage.setItem('mafiaManGuestName', name);
-  localStorage.setItem('mafiaManGuestAge', String(age));
-  localStorage.setItem('mafiaManGuestGender', gender);
+  if (validAge) localStorage.setItem('mafiaManGuestAge', String(age));
+  if (validGender) localStorage.setItem('mafiaManGuestGender', gender);
 
   if (nameInput) nameInput.value = name;
-  if (ageInput) ageInput.value = String(age);
-  if (genderInput) genderInput.value = gender;
+  if (validAge && ageInput) ageInput.value = String(age);
+  if (validGender && genderInput) genderInput.value = gender;
 
-  // ذخیره تنظیمات در Appwrite؛ خطای این بخش مانع ورود نمی‌شود
+  const nextPrefs = { ...oldPrefs, playerName: name, playerAvatarRef: savedAvatarRef };
+  if (validAge) nextPrefs.playerAge = age;
+  if (validGender) nextPrefs.playerGender = gender;
   try {
-    await account.updatePrefs({
-      prefs: {
-        ...oldPrefs,
-        playerName: name,
-        playerAge: age,
-        playerGender: gender,
-        playerAvatarRef: savedAvatarRef
-      }
-    });
+    await account.updatePrefs({ prefs: nextPrefs });
   } catch (error) {
     console.warn('Saving profile preferences failed:', error);
   }
-
-  return { name, age, gender, avatarRef: savedAvatarRef };
+  return { name, age: validAge ? age : null, gender: validGender ? gender : '', avatarRef: savedAvatarRef };
 }
 
 
@@ -4390,7 +4360,7 @@ async function emailLogin() {
       savedAvatarRef=prefs.playerAvatarRef;
       localStorage.setItem('mafiaManGuestAvatar',savedAvatarRef);
     }
-    await saveRequiredProfile();
+    await saveRequiredProfile({requireDemographics:false});
     await enterApp();
     authSay('');
   } catch(error) {
@@ -7861,7 +7831,7 @@ window.spinLuckyWheel=function(){
 
 
 
-<style id="mafia-main-menu-top-spacing-fix">
+<style id="mafia-main-menu-top-spacing-fix-v2">
 /* جمع‌کردن فضای خالی بالای صفحه اصلی */
 #mainMenu{padding-top:8px!important}
 #mainMenu .menu-top{margin-top:0!important}
