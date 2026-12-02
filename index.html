@@ -2893,6 +2893,7 @@ let isModerator=false,isPaused=false;
 let refreshInterval=null,timerInterval=null,secondsLeft=60;
 let advancingPhase=false,refreshing=false,lastPhase='';
 let narratorSnapshot=null,narratorBusy=false;
+let narratorVotePhase='',narratorVoteCount=0;
 let voiceRoomClient=null,voiceConnecting=false,voiceCanPublish=false;
 let voiceRoomCode='',voiceSpeakerId='',pttHeld=false,pttStarting=false,voiceGeneration=0;
 const $=id=>document.getElementById(id);
@@ -5556,6 +5557,18 @@ async function loadPhaseVotes(){
   list.innerHTML = '';
 
   const votes = r.votes || [];
+  if(isModerator){
+   if(narratorVotePhase!==currentPhase){narratorVotePhase=currentPhase;narratorVoteCount=0;}
+   if(votes.length>narratorVoteCount){
+    const added=votes.slice(narratorVoteCount);
+    narratorVoteCount=votes.length;
+    for(const v of added){
+     const voter=v.voterName||'یک بازیکن',target=v.targetName||'هدف انتخاب‌شده';
+     await publishNarration(voter+' رأی خود را به '+target+' ثبت کرد.');
+    }
+    await loadNarration();
+   }
+  }
 
   if(!votes.length){
    const empty = document.createElement('div');
@@ -5807,6 +5820,7 @@ function clearRoomState(){
  currentPhase='lobby';
  lastPhase='';
  narratorSnapshot=null;
+ narratorVotePhase='';narratorVoteCount=0;
  $('game').classList.add('hidden');
  $('entry').classList.remove('hidden');
  $('gamePanel').classList.add('hidden');
