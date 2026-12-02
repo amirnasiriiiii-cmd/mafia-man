@@ -494,11 +494,8 @@ function assertPhaseTimeRemaining(room) {
 }
 
 function isRoomModerator(room, player) {
-  return (
-    room.hostId === player.UserId ||
-    room.assistantModeratorId === player.UserId ||
-    player.isModerator === true
-  );
+  // دستیار تا زمان پیاده‌سازی انتخاب امن با شناسه حساب، دسترسی مدیریتی ندارد.
+  return room.hostId === player.UserId;
 }
 
 // ------------------------------------------
