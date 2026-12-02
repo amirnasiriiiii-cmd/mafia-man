@@ -1734,6 +1734,14 @@ async function saveMyProfile(userId, body) {
     throw new Error('نام کاربری، نام و نام خانوادگی الزامی هستند.');
   }
 
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) {
+    throw new Error('نام کاربری باید ۳ تا ۲۰ کاراکتر و فقط شامل حروف انگلیسی کوچک، عدد یا _ باشد.');
+  }
+
+  if (firstName.length < 2 || lastName.length < 2) {
+    throw new Error('نام و نام خانوادگی باید حداقل ۲ حرف داشته باشند.');
+  }
+
   if (!Number.isInteger(age) || age < 13 || age > 100) {
     throw new Error('سن واردشده معتبر نیست.');
   }
