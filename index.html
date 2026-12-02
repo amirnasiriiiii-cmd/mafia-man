@@ -4028,6 +4028,15 @@ async function saveProfileChanges() {
 
 /* ورود و حساب */
 
+// حذف نویسه‌های نامرئی و کنترل جهت متن که ممکن است از کیبورد فارسی وارد ایمیل شوند
+function cleanAuthEmail(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200F\u061C\u202A-\u202E\u2060-\u206F\uFEFF]/g, '')
+    .replace(/\s+/g, '')
+    .trim()
+    .toLowerCase();
+}
 
 async function emailRegister() {
   const button=document.querySelector('#emailMode .wide.secondary');
@@ -4037,7 +4046,7 @@ async function emailRegister() {
   try {
     if(button){button.disabled=true;button.textContent='در حال ساخت حساب...'}
     requireSdk();
-    const email=$('email').value.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'').trim().toLowerCase();
+    const email=cleanAuthEmail($('email').value);
     attemptedEmail=email;
     const password=$('password').value;
     const name=$('welcomeName').value.trim();
@@ -4098,7 +4107,7 @@ async function emailLogin() {
   try {
     if(button){button.disabled=true;button.textContent='در حال ورود...'}
     requireSdk();
-    const email=$('email').value.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'').trim().toLowerCase();
+    const email=cleanAuthEmail($('email').value);
     const password=$('password').value;
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('ایمیل معتبر را وارد کن.');
     if(!password)throw new Error('رمز عبور را وارد کن.');
