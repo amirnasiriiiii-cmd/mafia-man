@@ -5331,6 +5331,24 @@ async function enterRoom(code) {
     console.error('Enter room error:', error);
     const detail = String(error?.message || error || 'خطای نامشخص');
     window.__mafiaLastEnterRoomError = detail;
+
+    // اگر خطا پس از ثبت وضعیت محلی رخ داده باشد، برنامه را در حالت نیمه‌واردشده رها نکن.
+    if (currentRoom === code) {
+      stopRoomLoops();
+      currentRoom = '';
+      currentRoomDocumentId = '';
+      currentRoomCreatedAt = 0;
+      currentHost = '';
+      myPlayerRow = '';
+      ready = false;
+      isModerator = false;
+      roomPlayers = [];
+      currentPhase = 'lobby';
+      currentSpeakerId = '';
+      $('game')?.classList.add('hidden');
+      $('entry')?.classList.remove('hidden');
+    }
+
     say('ورود به اتاق ناموفق بود: ' + detail);
     return false;
   }
