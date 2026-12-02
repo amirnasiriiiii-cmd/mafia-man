@@ -3253,28 +3253,20 @@ const $=id=>document.getElementById(id);
 const AVATAR_BUCKET = '6b0e0531001ffb14b30e';
 
 const PRESET_AVATARS = {
-  king:{emoji:'👑',label:'پادشاه'}, boss:{emoji:'🕴️',label:'رئیس'},
-  masked:{emoji:'🎭',label:'نقاب‌دار'}, detective:{emoji:'🕵️',label:'کارآگاه'},
-  don:{emoji:'♟',label:'دون مافیا'},
-  queen:{emoji:'👸',label:'ملکه'}, donna:{emoji:'👑',label:'بانوی مافیا'},
-  duchess:{emoji:'💎',label:'دوشس'}, rose:{emoji:'🌹',label:'رز سیاه'},
-  empress:{emoji:'✨',label:'امپراتریس'}
+  king:{emoji:'👑',label:'رئیس مافیا'},
+  boss:{emoji:'🕴️',label:'دون مافیا'},
+  queen:{emoji:'👑',label:'ملکه مافیا'},
+  donna:{emoji:'♛',label:'بانوی مافیا'}
 };
 
 function mafiaAvatarArtwork(key) {
   const portraits = {
     king:'https://easy-peasy.ai/cdn-cgi/image/quality%3D95%2Cformat%3Dauto%2Cwidth%3D800/https%3A/media.easy-peasy.ai/f355a3a2-fc53-4c3b-85cb-8d8e5857e09d/48471f65-594b-4b2d-801c-7a38c2ff51bf.webp',
     boss:'https://i.pinimg.com/originals/86/af/b2/86afb22c1ae47a9af5f06917e4443117.jpg',
-    masked:'https://randomuser.me/api/portraits/men/45.jpg',
-    detective:'https://randomuser.me/api/portraits/men/68.jpg',
-    don:'https://randomuser.me/api/portraits/men/75.jpg',
     queen:'https://pixu.ai/pixu/images/stock/__lz/lzea7694.jpg',
-    donna:'https://cdn.prompthero.com/n8x7cti15h0cgex43flwcg7zi4nd-flux-flux-11-pro-styleempire-black-and-white-film-stock-high-contrast-full-body-movie-clip-of-the-most-beautiful-detective-woman-in-the.jpg',
-    duchess:'https://randomuser.me/api/portraits/women/44.jpg',
-    rose:'https://randomuser.me/api/portraits/women/68.jpg',
-    empress:'https://randomuser.me/api/portraits/women/79.jpg'
+    donna:'https://cdn.prompthero.com/n8x7cti15h0cgex43flwcg7zi4nd-flux-flux-11-pro-styleempire-black-and-white-film-stock-high-contrast-full-body-movie-clip-of-the-most-beautiful-detective-woman-in-the.jpg'
   };
-  return portraits[key] || portraits.boss;
+  return portraits[key] || portraits.king;
 }
 
 function makeMafiaAvatarImage(key,alt){const img=document.createElement('img');img.src=mafiaAvatarArtwork(key);img.alt=alt||'آواتار مافیایی';img.loading='lazy';img.classList.add('mafia-avatar-animated');return img;}
