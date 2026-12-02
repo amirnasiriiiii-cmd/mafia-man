@@ -5080,6 +5080,15 @@ async function refreshPlayers(){
 
   roomPlayers=r.rows||[];
 
+  let roomCapacity=10;
+  try{
+   const roomInfo=await db.listRows({
+    databaseId:CFG.database,tableId:CFG.rooms,
+    queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.limit(1)]
+   });
+   if(roomInfo.rows?.[0]?.maxplayers)roomCapacity=Math.max(4,Math.min(12,Number(roomInfo.rows[0].maxplayers)||10));
+  }catch(capacityError){console.warn('Room capacity lookup:',capacityError)}
+
   const me=roomPlayers.find(p=>p.UserId===userId);
   if(!me){
    say('عضویت شما در اتاق پیدا نشد.');
@@ -5096,9 +5105,8 @@ async function refreshPlayers(){
 
    // میزبان روی صندلی اختصاصی گرداننده نمایش داده می‌شود؛
   // بنابراین در فهرست صندلی‌های بازیکنان تکرار نمی‌شود.
-  roomPlayers
-   .filter(p=>p.UserId!==currentHost)
-   .forEach((p,index)=>{
+  const seatedPlayers=roomPlayers.filter(p=>p.UserId!==currentHost);
+  seatedPlayers.forEach((p,index)=>{
     const name=p.PlayerName||'بازیکن';
     const initial=Array.from(name.trim())[0]||'♟';
     const alive=p.isAlive===false;
@@ -5143,6 +5151,30 @@ async function refreshPlayers(){
     li.append(avatar,info,number);
     list.append(li);
    });
+
+   const emptySeats=Math.max(0,roomCapacity-1-seatedPlayers.length);
+   for(let seat=0;seat<emptySeats;seat++){
+    const li=document.createElement('li');
+    li.className='royal-player-card royal-empty-seat';
+    li.setAttribute('aria-label','صندلی خالی شماره '+(seatedPlayers.length+seat+2));
+    const avatar=document.createElement('div');
+    avatar.className='royal-player-avatar';
+    avatar.textContent='＋';
+    const info=document.createElement('div');
+    info.className='royal-player-info';
+    const playerName=document.createElement('span');
+    playerName.className='royal-player-name';
+    playerName.textContent='صندلی خالی';
+    const state=document.createElement('span');
+    state.className='royal-player-state';
+    state.textContent='آماده پذیرش بازیکن';
+    info.append(playerName,state);
+    const number=document.createElement('span');
+    number.className='royal-player-number';
+    number.textContent=String(seatedPlayers.length+seat+2).padStart(2,'0');
+    li.append(avatar,info,number);
+    list.append(li);
+   }
   }
 
   // نمایش عکس گرداننده
@@ -5178,7 +5210,7 @@ async function refreshPlayers(){
   const count=document.querySelector('#game .royal-player-count');
 
   if(count){
-   count.textContent=roomPlayers.length+' / ۱۲ بازیکن';
+   count.textContent=roomPlayers.length+' / '+roomCapacity+' بازیکن';
   }
 
 
@@ -7401,6 +7433,14 @@ window.spinLuckyWheel=function(){
 @media(prefers-reduced-motion:reduce){
   #entry #lobbyChooser .lobby-choice::before{transition:none}
 }
+</style>
+
+<style id="mafia-room-empty-seats-v1">
+#game #players .royal-empty-seat{min-height:76px;border:1px dashed #9c7a46!important;background:linear-gradient(135deg,#17130d,#0b0a08)!important;box-shadow:inset 0 0 18px #c79b4b0b!important;opacity:.78}
+#game #players .royal-empty-seat .royal-player-avatar{display:grid;place-items:center;border:1px dashed #b18b50!important;background:#100d08!important;color:#d4ad6a;font-size:23px}
+#game #players .royal-empty-seat .royal-player-name{color:#d7bd8d}
+#game #players .royal-empty-seat .royal-player-state{color:#887653}
+@media(max-width:700px){#game #players .royal-empty-seat{min-height:60px}}
 </style>
 </body>
 </html>
