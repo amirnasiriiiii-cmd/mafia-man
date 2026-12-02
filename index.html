@@ -2507,7 +2507,7 @@ body:has(#welcome:not(.hidden))::before{
       <span class="badge">پرداخت واقعی: غیرفعال</span>
     </div>
 
-    <p id="storeMessage" class="small"
+    <p id="storeMessageNotice" class="small"
       role="status" aria-live="polite"></p>
   </div>
 </section>
@@ -4488,49 +4488,41 @@ async function createRoom() {
       roomSettings.minimumPlayerLevel=Math.max(3,Number(roomSettings.minimumPlayerLevel)||1);
     }
     roomSettings.lobbyMode=mode;
-    const roomcode =
-      (roomSettings.privacy === 'private' ? 'R-' : roomSettings.privacy === 'invite' ? 'I-' : (mode === 'professional' ? 'P-' : 'F-')) +
-      Math.random().toString(36).substring(2, 8).toUpperCase();
-
+    let roomcode = '';
     const maxplayers = Number($('maxPlayers').value);
-
-    if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
-      throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
-    }
+    if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
 
     const scenario = $('scenario').value;
-
-    if (scenario !== 'classic' && maxplayers < 10) {
-      throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
-    }
+    if (scenario !== 'classic' && maxplayers < 10) throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
 
     const phaseDuration = Number($('phaseDuration')?.value || 60);
-    if (![30,45,60,90,120].includes(phaseDuration)) {
-      throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
-    }
+    if (![30,45,60,90,120].includes(phaseDuration)) throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
 
-    const created = await db.createRow({
-      databaseId: CFG.database,
-      tableId: CFG.rooms,
-      rowId: Appwrite.ID.unique(),
-      data: {
-        roomcode,
-        hostId: userId,
-        status: 'waiting',
-        maxplayers,
-        currentphase: 'lobby',
-        scenario,
-        assistantModeratorId: '',
-        isPaused: false,
-        phaseDuration,
-        phaseStartedAt: new Date().toISOString(),
-        winner: ''
-      }
-    });
-    roomId = created.$id;
-    try {
-      await db.createRow({databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),data:{roomcode,userId,PlayerName:userName||getName(),content:JSON.stringify(roomSettings),phase:'lobby',messageType:'room_settings',targetUserId:'',isRead:false}});
-    } catch(settingsError) { console.warn('Room settings metadata could not be saved:',settingsError); }
+    if (mode === 'professional') {
+      const created = await callSocial('createProfessionalRoom', { roomSettings, maxplayers, scenario, phaseDuration });
+      if (!created?.success || !created.roomcode || !created.roomId) throw new Error(created?.message || 'ساخت امن اتاق حرفه‌ای ناموفق بود.');
+      roomcode = created.roomcode;
+      roomId = created.roomId;
+    } else {
+      roomcode = (roomSettings.privacy === 'private' ? 'R-' : roomSettings.privacy === 'invite' ? 'I-' : 'F-') +
+        Math.random().toString(36).substring(2, 8).toUpperCase();
+      const created = await db.createRow({
+        databaseId: CFG.database, tableId: CFG.rooms, rowId: Appwrite.ID.unique(),
+        data: {
+          roomcode, hostId: userId, status: 'waiting', maxplayers,
+          currentphase: 'lobby', scenario, assistantModeratorId: '',
+          isPaused: false, phaseDuration, phaseStartedAt: new Date().toISOString(), winner: ''
+        }
+      });
+      roomId = created.$id;
+      try {
+        await db.createRow({
+          databaseId: CFG.database, tableId: CFG.messages, rowId: Appwrite.ID.unique(),
+          data: { roomcode, userId, PlayerName: userName || getName(), content: JSON.stringify(roomSettings),
+            phase: 'lobby', messageType: 'room_settings', targetUserId: '', isRead: false }
+        });
+      } catch (settingsError) { console.warn('Room settings metadata could not be saved:', settingsError); }
+    }
     const joined = await enterRoom(roomcode);
 
     if (!joined) {
