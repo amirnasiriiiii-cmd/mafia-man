@@ -4600,7 +4600,10 @@ async function callRole(action,data={}){
  return callFunction(CFG.roleFunction,{...data,action,roomcode:currentRoom});
 }
 async function callSocial(action,data={}){
- return callFunction(CFG.socialFunction,{...data,action,roomcode:currentRoom});
+ // برای عملیات مربوط به اتاق‌های دیگر (مثل تماشای زنده)،
+ // کد صریح ارسالی باید بر کد اتاق فعلی اولویت داشته باشد.
+ const roomcode = data.roomcode || currentRoom;
+ return callFunction(CFG.socialFunction,{...data,action,roomcode});
 }
 
 /* ==========================
