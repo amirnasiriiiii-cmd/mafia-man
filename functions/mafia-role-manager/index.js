@@ -276,10 +276,8 @@ export default async ({ req, res, log, error }) => {
     }
 
     const isHost = room.hostId === userId;
-    const isModerator =
-      isHost ||
-      room.assistantModeratorId === userId ||
-      me.isModerator === true;
+    // دستیار تا زمان پیاده‌سازی انتخاب امن با شناسه حساب، دسترسی مدیریتی ندارد.
+    const isModerator = isHost;
 
     const getRole = uid =>
       roles.find(r => r.userId === uid)?.role || '';
@@ -489,7 +487,7 @@ async function checkWinner() {
           isAlive: p.isAlive,
           isSilenced: p.isSilenced,
           canVote: p.canVote,
-          isModerator: p.isModerator
+          isModerator: p.UserId === room.hostId
         })),
         myRole: getRole(userId)
       });
