@@ -2683,6 +2683,7 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
  <div class="menu-top">
   <button class="menu-profile menu-avatar-profile" type="button" onclick="openPlayerProfile()" aria-label="باز کردن پروفایل من" title="پروفایل من">
    <span class="menu-avatar" id="menuAvatar" aria-hidden="true">♟</span>
+   <strong id="menuPlayerName">بازیکن</strong>
   </button>
   <div class="menu-player-status" aria-label="وضعیت بازیکن">
    <span class="status-label">وضعیت بازیکن</span>
@@ -3752,7 +3753,7 @@ async function guestLogin() {
     showMainGameScreen();
 
     $('userLabel').textContent = 'بازیکن: ' + userName;
-    $('menuUserName').textContent = userName;
+    if ($('menuPlayerName')) $('menuPlayerName').textContent = userName;
 
     $('mainMenu').classList.remove('hidden');
     $('entry').classList.add('hidden');
@@ -4342,8 +4343,8 @@ async function saveProfileChanges() {
       $('userLabel').textContent = 'بازیکن: ' + userName;
     }
 
-    if ($('menuUserName')) {
-      $('menuUserName').textContent = userName;
+    if ($('menuPlayerName')) {
+      $('menuPlayerName').textContent = userName;
     }
 
     if ($('welcomeName')) {
@@ -4493,7 +4494,7 @@ async function enterApp(){
  $('welcomeName').value=userName;
  showMainGameScreen();
  $('userLabel').textContent='بازیکن: '+userName;
- $('menuUserName').textContent=userName;
+ if ($('menuPlayerName')) $('menuPlayerName').textContent=userName;
  $('mainMenu').classList.remove('hidden');
  $('entry').classList.add('hidden');
  $('game').classList.add('hidden');
@@ -8797,5 +8798,45 @@ body:has(#mainMenu:not(.hidden)){
 @media(max-width:430px){
  #mainMenu .menu-profile.menu-avatar-profile{width:43px!important;height:43px!important;min-width:43px!important;min-height:43px!important;padding:3px!important}
  #mainMenu .menu-avatar-profile .menu-avatar{width:35px!important;height:35px!important;flex-basis:35px!important}
+}
+</style>
+
+
+<style id="mafia-menu-avatar-name-v1">
+#mainMenu .menu-profile.menu-avatar-profile{
+  width:auto!important;height:auto!important;min-width:0!important;min-height:54px!important;
+  max-width:min(230px,58vw)!important;padding:5px 10px 5px 7px!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:flex-start!important;gap:10px!important;
+  border:1px solid #d9b66d!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#292015,#090a0c)!important;
+  cursor:pointer!important;
+}
+#mainMenu .menu-avatar-profile .menu-avatar{
+  display:grid!important;place-items:center!important;
+  width:42px!important;height:42px!important;flex:0 0 42px!important;
+  margin:0!important;border-radius:12px!important;overflow:hidden!important;
+  border:1px solid #e7c77f!important;background:#21180d!important;
+}
+#mainMenu .menu-avatar-profile .menu-avatar img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+#mainMenu .menu-avatar-profile #menuPlayerName{
+  display:block!important;min-width:0!important;max-width:145px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:#f5e4c1!important;font-size:13px!important;font-weight:900!important;
+}
+@media(max-width:430px){
+  #mainMenu .menu-profile.menu-avatar-profile{
+    min-height:43px!important;max-width:58vw!important;padding:3px 7px 3px 3px!important;gap:7px!important;
+  }
+  #mainMenu .menu-avatar-profile .menu-avatar{
+    width:35px!important;height:35px!important;flex-basis:35px!important;
+  }
+  #mainMenu .menu-avatar-profile #menuPlayerName{max-width:calc(58vw - 58px)!important;font-size:11px!important}
+}
+@media(max-width:350px){
+  #mainMenu .menu-profile.menu-avatar-profile{max-width:55vw!important;gap:5px!important}
+  #mainMenu .menu-avatar-profile #menuPlayerName{max-width:calc(55vw - 54px)!important;font-size:10px!important}
 }
 </style>
