@@ -1962,34 +1962,24 @@ async function giftStoreItem(userId, targetUserId, itemId, quantity = 1) {
 
     const receiverInventory = receiverRows[0];
     const now = new Date().toISOString();
-    const remaining =
-      Number(senderInventory.quantity) - quantity;
 
     // ایجاد تراکنش
     transactionId = (await createStoreTransaction()).$id;
 
     const operations = [];
 
-    // کم‌کردن موجودی فرستنده
-    if (remaining === 0) {
-      operations.push({
-        action: 'delete',
-        databaseId: CONFIG.databaseId,
-        tableId: CONFIG.inventoryTable,
-        rowId: senderInventory.$id
-      });
-    } else {
-      operations.push({
-        action: 'update',
-        databaseId: CONFIG.databaseId,
-        tableId: CONFIG.inventoryTable,
-        rowId: senderInventory.$id,
-        data: {
-          quantity: remaining,
-          updatedAt: now
-        }
-      });
-    }
+    // کاهش اتمیک موجودی برای جلوگیری از ارسال هم‌زمان و تکثیر آیتم
+    operations.push({
+      action: 'decrement',
+      databaseId: CONFIG.databaseId,
+      tableId: CONFIG.inventoryTable,
+      rowId: senderInventory.$id,
+      data: {
+        column: 'quantity',
+        value: quantity,
+        min: 0
+      }
+    });
 
     // اضافه‌کردن موجودی گیرنده
     if (receiverInventory) {
