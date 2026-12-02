@@ -2457,6 +2457,43 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
   #welcome .guest-avatar-wrap{padding:7px 9px!important}
 }
 </style>
+<style id="mafia-login-force-refresh-v3">
+/* نسخه قطعی صفحه ورود؛ مستقل از :has و سازگار با WebView */
+body{
+  background-color:#050609!important;
+  background-image:linear-gradient(180deg,rgba(3,5,9,.24),rgba(3,4,7,.82)),url("https://images.unsplash.com/photo-1768739538834-a3edb42db797?auto=format&fit=crop&w=2200&q=85")!important;
+  background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+}
+body>main{min-height:100svh!important}
+#welcome.welcome{
+  display:block!important;box-sizing:border-box!important;
+  width: min(440px, calc(100% - 18px))!important;max-width:440px!important;
+  margin:12px auto 22px!important;padding:18px 16px 20px!important;
+  border:1px solid #d5ad68!important;border-radius:23px!important;
+  background:linear-gradient(145deg,rgba(20,22,25,.91),rgba(5,7,10,.94))!important;
+  box-shadow:0 24px 70px #000e,0 0 35px #c79a4b30!important;
+  backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+}
+#welcome .logo{width:48px!important;height:48px!important;margin:0 auto 6px!important;border:1px solid #d7b36d!important;border-radius:15px!important;background:linear-gradient(145deg,#59401d,#100e0b)!important;color:#ffe1a0!important;font-size:28px!important}
+#welcome .brand{font-size:25px!important;letter-spacing:3px!important;margin:4px 0!important}
+#welcome>p.small{font-size:9px!important;letter-spacing:1px!important;margin:5px 0 12px!important}
+#welcome .auth-profile-fields,#welcome .guest-avatar-wrap,#welcome #emailMode,#welcome #guestMode{
+  border:1px solid #a98650!important;border-radius:15px!important;
+  background:rgba(9,11,14,.86)!important;box-shadow:inset 0 1px #fff1!important;
+}
+#welcome .auth-profile-fields{padding:12px!important;margin:9px 0!important}
+#welcome input,#welcome select{min-height:40px!important;height:40px!important;border:1px solid #927344!important;border-radius:10px!important;background:#080a0d!important;color:#fff!important}
+#welcome button{border-radius:11px!important}
+@media(max-width:520px){
+ body{background-attachment:scroll!important;background-position:55% center!important}
+ body>main{padding:0!important}
+ #welcome.welcome{width:calc(100% - 14px)!important;margin:7px auto 16px!important;padding:14px 12px 16px!important;border-radius:20px!important}
+ #welcome .logo{width:43px!important;height:43px!important;font-size:25px!important}
+ #welcome .brand{font-size:22px!important}
+ #welcome .auth-profile-fields{padding:10px!important}
+}
+</style>
 </head>
 <body>
 <main>
