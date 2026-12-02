@@ -477,6 +477,15 @@ function isVotingPhase(room) {
   );
 }
 
+function assertPhaseTimeRemaining(room) {
+  const started=Date.parse(room.phaseStartedAt || '');
+  const duration=Number(room.phaseDuration || 60);
+  if(!Number.isFinite(started) || !Number.isFinite(duration) ||
+     duration<=0 || Date.now()-started>=duration*1000) {
+    throw new Error('زمان این مرحله به پایان رسیده است.');
+  }
+}
+
 function isRoomModerator(room, player) {
   return (
     room.hostId === player.UserId ||
@@ -796,6 +805,7 @@ async function submitVote(userId, roomcode, targetId) {
 
   if (room.status !== 'active') throw new Error('بازی فعال نیست.');
   if (room.isPaused === true) throw new Error('بازی متوقف شده است.');
+  assertPhaseTimeRemaining(room);
   if (!targetId) throw new Error('بازیکن هدف را انتخاب کن.');
 
   const { players, me } = await checkMembership(roomcode, userId);
@@ -859,6 +869,7 @@ async function submitFinalVote(userId, roomcode) {
 
   if (room.status !== 'active') throw new Error('بازی فعال نیست.');
   if (room.isPaused === true) throw new Error('بازی متوقف شده است.');
+  assertPhaseTimeRemaining(room);
 
   const { players, me } = await checkMembership(roomcode, userId);
 
