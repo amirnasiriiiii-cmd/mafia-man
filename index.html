@@ -1937,6 +1937,32 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
   color: #fff0c8;
   background: #59431e;
 }
+
+/* PRIVATE CLUB LOUNGE REDESIGN */
+#game .royal-room{max-width:720px;margin:0 auto;padding:clamp(12px,3vw,22px);border:1px solid #c6a15d;border-radius:28px;background:radial-gradient(ellipse at 50% 8%,#8d682b38,transparent 35%),linear-gradient(155deg,#17130e,#090909 48%,#15100a);box-shadow:0 24px 70px #000d,inset 0 0 0 5px #d0a34a0b}
+#game .royal-header{padding:16px 8px 19px;border-bottom:1px solid #8c6b37;position:relative}
+#game .royal-header:after{content:'✦';position:absolute;bottom:-10px;left:calc(50% - 9px);padding:0 8px;background:#100d09;color:#e6c27b}
+#game .royal-brand{font-size:clamp(26px,7vw,36px);letter-spacing:6px;text-shadow:0 0 26px #d9ad5c66}
+#game .royal-stage{padding:20px 3px 8px}
+#game .moderator-seat{max-width:420px;padding:20px 16px 16px;border-radius:24px;border:1px solid #d7b66e;background:radial-gradient(ellipse at 50% 0%,#c4974b40,transparent 62%),linear-gradient(145deg,#332412,#100d08 72%);box-shadow:0 0 0 5px #d5ad5c12,0 18px 38px #000c}
+#game .moderator-avatar{width:78px;height:78px;border-width:2px;box-shadow:0 0 0 7px #d6ad6218,0 0 34px #d5a44855}
+#game .royal-divider{margin:24px 8px 20px}
+#game .royal-players-frame{padding:12px;border-radius:20px;border-color:#8b6b39;background:linear-gradient(145deg,#17130d,#070707);box-shadow:inset 0 0 28px #c08d3414,0 10px 25px #0008}
+#game #players.royal-player-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#game #players.royal-player-list .royal-player-card{min-width:0;min-height:76px;padding:10px;border-radius:15px;border-color:#6f542e;background:linear-gradient(135deg,#292012,#11100d 72%);box-shadow:inset 0 1px #fff1,0 5px 14px #0008}
+#game .royal-player-avatar{width:44px;height:44px;flex-basis:44px;border-color:#c09a54;background:radial-gradient(circle,#59401e,#100c07)}
+#game .royal-player-name{font-size:12px;color:#ffedc9}
+#game .royal-player-state{color:#c4a76e}
+#game .club-control-panel{margin-top:18px;padding:14px;border:1px solid #806238;border-radius:18px;background:linear-gradient(145deg,#21190f,#090807);box-shadow:inset 0 1px #fff1,0 12px 26px #0008}
+#game .club-auto-ready{display:flex;align-items:center;gap:10px;min-width:0}
+#game .club-ready-icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border:1px solid #c4a05c;border-radius:50%;background:#2b2010;color:#f2d99f;font-size:20px}
+#game .club-auto-ready div{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+#game .club-auto-ready strong{color:#f4dfb5;font-size:13px}
+#game .club-auto-ready small{color:#b49a6a;font-size:10px;line-height:1.6}
+#game .club-ready-status{white-space:nowrap;padding:6px 9px;border:1px solid #527a4b;border-radius:20px;background:#132014;color:#a9e2a3;font-size:10px}
+#game .royal-start-button{margin-top:13px;min-height:49px;border-radius:12px;box-shadow:0 5px 18px #c3923c33}
+#game .royal-leave-button{display:block;margin:10px auto 0}
+@media(max-width:390px){#game #players.royal-player-list{grid-template-columns:1fr}#game .royal-room{border-radius:20px;padding:9px}}
 </style>
 </head>
 <body>
@@ -2405,16 +2431,13 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
         <ul id="players" class="royal-player-list"></ul>
       </div>
 
-      <!-- آماده سازی و شروع -->
-      <div class="royal-ready-panel">
-        <div class="royal-ready-title">جایگاه خود را تأیید کن</div>
-      <!-- آپلود عکس شخصی حذف شده است -->
-        <button id="readyButton" class="royal-ready-button" onclick="setReady()">
-          ♛ &nbsp; اعلام آمادگی
-        </button>
-        <button id="startButton" class="royal-start-button hidden" onclick="startGame()">
-          شروع بازی
-        </button>
+      <div class="club-control-panel">
+        <div class="club-auto-ready">
+          <span class="club-ready-icon">✦</span>
+          <div><strong>ورود شما ثبت شد</strong><small>تمام اعضای حاضر به‌صورت خودکار آماده‌اند</small></div>
+          <span class="club-ready-status">● آماده</span>
+        </div>
+        <button id="startButton" class="royal-start-button hidden" onclick="startGame()">♛ &nbsp; آغاز بازی</button>
         <button class="royal-leave-button" onclick="leaveRoom()">خروج از اتاق</button>
       </div>
 
@@ -4100,7 +4123,7 @@ async function enterRoom(code) {
           PlayerName: playerName,
           UserId: userId,
           avatarFileId: savedAvatarRef || '',
-          isReady: false,
+          isReady: true,
           isAlive: true,
           isSilenced: false,
           canVote: true,
@@ -4110,15 +4133,16 @@ async function enterRoom(code) {
       });
 
       playerRowId = playerRow.$id;
-      playerReady = false;
+      playerReady = true;
 
     } else {
       const existingPlayer = existingResult.rows[0];
 
       playerRowId = existingPlayer.$id;
-      playerReady = !!existingPlayer.isReady;
+      playerReady = true;
 
       const updates = {};
+      if (existingPlayer.isReady !== true) updates.isReady = true;
       const correctName = (userName || getName() || 'بازیکن').trim();
 
       // سازنده اتاق همیشه گرداننده اصلی همان اتاق باقی می‌ماند.
@@ -4532,31 +4556,13 @@ async function refreshPlayers(){
    count.textContent=roomPlayers.length+' / ۱۲ بازیکن';
   }
 
-  const readyButton=$('readyButton');
 
-  if(readyButton){
-   readyButton.textContent=ready
-    ?'✓ آمادگی شما ثبت شده'
-    :'♛ اعلام آمادگی';
-  }
 
  }catch(e){
   console.error('Refresh players error:',e);
   say('خطا در دریافت بازیکنان: '+e.message);
  }
 }
-async function setReady(){
- try{
-  if(!myPlayerRow)throw new Error('اطلاعات بازیکن پیدا نشد.');
-  await db.updateRow({
-   databaseId:CFG.database,tableId:CFG.players,rowId:myPlayerRow,
-   data:{isReady:!ready}
-  });
-  ready=!ready;
-  await refreshPlayers();
- }catch(e){say('ثبت آمادگی ناموفق بود: '+e.message)}
-}
-
 async function startGame(){
  try{
   const r=await callRole('startGame');
