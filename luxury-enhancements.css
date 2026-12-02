@@ -1624,3 +1624,22 @@ body::before{
     background-position:center top!important;
   }
 }
+
+
+/* FIX: the login-specific selector was overriding the global background */
+body:has(#welcome:not(.hidden)){
+  background:
+    linear-gradient(180deg,rgba(3,3,4,.28),rgba(3,3,4,.62) 58%,rgba(3,3,4,.82)),
+    url('https://files.idyllic.app/files/static/4137795?optimizer=image&width=1080')
+    center center / cover fixed no-repeat !important;
+  background-color:#050505!important;
+}
+body:has(#welcome:not(.hidden))::before{
+  background:linear-gradient(90deg,rgba(2,2,3,.28),rgba(2,2,3,.10) 48%,rgba(2,2,3,.34))!important;
+}
+@media(max-width:700px){
+  body:has(#welcome:not(.hidden)){
+    background-attachment:scroll!important;
+    background-position:center center!important;
+  }
+}
