@@ -2057,7 +2057,7 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 @media(max-width:390px){#game #players.royal-player-list{grid-template-columns:1fr}#game .royal-room{border-radius:20px;padding:9px}}
 
 /* MAFIA MAN — cinematic onboarding */
-body:has(#welcome:not(.hidden)){background:#070605 url('assets/mafia-login-bg.webp') center center/cover fixed no-repeat!important;min-height:100vh}
+html:has(#welcome:not(.hidden)),body:has(#welcome:not(.hidden)){background:#070605 url('assets/mafia-login-bg.webp') center center/cover fixed no-repeat!important;min-height:100vh}
 body:has(#welcome:not(.hidden))::before{content:"";position:fixed;inset:0;background:linear-gradient(90deg,rgba(4,4,4,.86),rgba(5,5,5,.58) 48%,rgba(3,3,3,.82));pointer-events:none;z-index:-1}
 #welcome.welcome{position:relative;isolation:isolate;max-width:480px;margin:22px auto;padding:25px 22px 24px;border:1px solid rgba(205,163,83,.68);border-radius:24px;background:linear-gradient(155deg,rgba(15,13,10,.94),rgba(5,5,5,.91));box-shadow:0 22px 80px #000c,0 0 35px #c3943b22;backdrop-filter:blur(12px)}
 #welcome .logo{color:#e7c477;text-shadow:0 0 24px #d4a64c88;font-size:48px}
@@ -2289,6 +2289,173 @@ body:has(#welcome:not(.hidden))::before{
 .lucky-wheel-result{min-height:26px;color:#f4d58c;font-weight:800;margin:12px 0}
 .lucky-wheel-close{margin-top:8px;width:100%}
 
+</style>
+<style id="mafia-room-chair-picture-v2">
+/* تصویر صندلی طلایی برای جایگاه‌های خالی */
+#game #players .royal-empty-seat .royal-player-avatar{
+  font-size:0!important;
+  background-color:#100d08!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d6ad66' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 29V12a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v17'/%3E%3Cpath d='M13 29h38a5 5 0 0 1 5 5v8H8v-8a5 5 0 0 1 5-5Z'/%3E%3Cpath d='M13 42v14M51 42v14M20 20h24'/%3E%3C/g%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:center!important;
+  background-size:70% 70%!important;
+}
+</style>
+
+<style id="mafia-main-menu-centered-profile-bottom-start-v1">
+/* منوی اصلی: پروفایل در مرکز، میانبرهای ظریف در دو طرف، شروع بازی پایین صفحه */
+#mainMenu{position:relative;min-height:calc(100dvh - 12px);padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+#mainMenu .menu-top{
+  position:relative!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;min-height:72px!important;padding:5px 0!important;
+}
+#mainMenu .menu-profile{
+  position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:4px!important;width:max-content!important;max-width:55%!important;
+  text-align:center!important;margin:0!important;z-index:2;
+}
+#mainMenu .menu-profile>div:last-child{display:flex;flex-direction:column;align-items:center;gap:2px}
+#mainMenu .menu-profile strong{font-size:13px!important;line-height:1.5}
+#mainMenu .menu-profile .small{font-size:9px!important}
+#mainMenu .menu-avatar{
+  width:48px!important;height:48px!important;flex:0 0 48px!important;
+  margin:0!important;border-radius:16px!important;overflow:hidden;
+}
+#mainMenu .menu-icons{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;margin:0!important;
+  pointer-events:none!important;z-index:3;
+}
+#mainMenu .menu-icons .mafia-shortcut{
+  position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
+  display:grid!important;place-items:center!important;
+  width:29px!important;height:29px!important;min-width:29px!important;
+  flex:0 0 29px!important;padding:5px!important;border-radius:9px!important;
+  opacity:.86;pointer-events:auto!important;
+}
+#mainMenu .menu-icons .settings-shortcut{left:4px!important}
+#mainMenu .menu-icons .ranking-shortcut{right:4px!important}
+#mainMenu .menu-icons .alert-shortcut{right:39px!important}
+#mainMenu .menu-icons .shortcut-art{width:16px!important;height:16px!important}
+#mainMenu .menu-hero{padding:16px 4px 12px!important}
+#mainMenu .menu-side{margin-top:4px!important}
+#mainMenu .menu-start{
+  position:fixed!important;left:50%!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;z-index:1000!important;
+  width:min( calc(100% - 28px), 560px )!important;min-height:58px!important;
+  margin:0!important;border:1px solid #f4d99c!important;border-radius:15px!important;
+  box-shadow:0 8px 28px #000c,0 0 22px #d5a64b30!important;
+}
+@media(max-width:430px){
+  #mainMenu{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+  #mainMenu .menu-top{min-height:64px!important}
+  #mainMenu .menu-avatar{width:43px!important;height:43px!important;flex-basis:43px!important}
+  #mainMenu .menu-profile strong{font-size:12px!important}
+  #mainMenu .menu-icons .mafia-shortcut{width:26px!important;height:26px!important;min-width:26px!important;flex-basis:26px!important}
+  #mainMenu .menu-icons .alert-shortcut{right:35px!important}
+  #mainMenu .menu-icons .shortcut-art{width:14px!important;height:14px!important}
+  #mainMenu .menu-start{min-height:53px!important;font-size:18px!important}
+}
+</style>
+
+<style id="mafia-login-castle-luxury-v2">
+/* بازطراحی ورود: قلعه مه‌آلود، کارت شیشه‌ای جمع‌وجور و چیدمان موبایل */
+body:has(#welcome:not(.hidden)){
+  min-height:100svh!important;
+  padding:12px 10px 24px!important;
+  background-color:#05070b!important;
+  background-image:linear-gradient(180deg,rgba(3,5,9,.20),rgba(3,4,7,.62)),url('https://images.unsplash.com/photo-1768739538834-a3edb42db797?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2200')!important;
+  background-position:center 42%!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important;
+}
+body:has(#welcome:not(.hidden))::before{
+  content:""!important;position:fixed!important;inset:0!important;z-index:0!important;
+  background:linear-gradient(180deg,rgba(3,5,9,.36),rgba(3,4,7,.68) 48%,rgba(2,3,5,.88)),
+    radial-gradient(ellipse at 50% 18%,rgba(190,143,66,.13),transparent 54%)!important;
+  pointer-events:none!important;
+}
+body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100svh}
+#welcome.welcome{
+  box-sizing:border-box!important;position:relative!important;z-index:2!important;
+  width:min(100%,440px)!important;max-width:440px!important;
+  margin:5px auto 18px!important;padding:17px 18px 19px!important;
+  border:1px solid rgba(218,180,105,.58)!important;border-radius:24px!important;
+  background:linear-gradient(150deg,rgba(15,19,25,.80),rgba(5,7,10,.87))!important;
+  box-shadow:0 22px 65px #000b,inset 0 1px #fff2,0 0 32px #c99b4b18!important;
+  backdrop-filter:blur(15px)!important;-webkit-backdrop-filter:blur(15px)!important;
+  overflow:hidden!important;
+}
+#welcome.welcome:before{
+  content:"";position:absolute;inset:0 18% auto;height:1px;
+  background:linear-gradient(90deg,transparent,#f0d49b,transparent);opacity:.8;
+}
+#welcome .logo{
+  display:grid!important;place-items:center!important;width:48px!important;height:48px!important;
+  margin:0 auto 5px!important;border:1px solid #d6b36d!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#3a2b18dd,#0b0b0be8)!important;
+  font-size:29px!important;color:#f4d99e!important;
+  box-shadow:0 5px 20px #0008,0 0 18px #d2a34a2c!important;
+}
+#welcome .brand{font-size:25px!important;line-height:1.2!important;letter-spacing:3px!important;margin:3px 0!important}
+#welcome>p.small{font-size:9px!important;letter-spacing:1.4px!important;margin:4px 0 11px!important}
+#welcome .auth-profile-fields{
+  margin:10px 0 9px!important;padding:12px 13px!important;
+  border:1px solid #b18a4c88!important;border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(30,29,25,.72),rgba(8,10,13,.72))!important;
+  box-shadow:inset 0 1px #fff1,0 8px 22px #0005!important;
+  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
+}
+#welcome .auth-profile-fields h3{font-size:14px!important;margin:0 0 2px!important}
+#welcome .auth-profile-fields>p.small{font-size:10px!important;margin:0 0 8px!important}
+#welcome label{display:block!important;font-size:11px!important;margin:7px 0 4px!important}
+#welcome input,#welcome select{
+  box-sizing:border-box!important;width:100%!important;min-height:39px!important;height:39px!important;
+  padding:7px 11px!important;border-radius:10px!important;font-size:13px!important;
+  background:rgba(4,6,9,.78)!important;border:1px solid #80663d!important;
+}
+#welcome .guest-avatar-wrap{
+  display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;
+  column-gap:10px!important;row-gap:3px!important;margin:8px 0!important;padding:9px 11px!important;
+  border:1px solid #a98246aa!important;border-radius:15px!important;
+  background:rgba(12,14,17,.68)!important;box-shadow:inset 0 1px #fff1!important;
+}
+#welcome .guest-avatar-heading{grid-column:1/-1!important;text-align:center!important;font-size:11px!important;margin:0 0 3px!important}
+#welcome .guest-avatar-preview{grid-column:1!important;grid-row:2!important;width:48px!important;height:48px!important;margin:0!important;font-size:26px!important}
+#welcome .guest-avatar-wrap>button{grid-column:2!important;grid-row:2!important;min-height:34px!important;padding:6px 10px!important;font-size:10px!important}
+#welcome .guest-avatar-wrap>p.small{grid-column:1/-1!important;font-size:9px!important;margin:2px 0 0!important}
+#welcome .tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin:9px 0!important}
+#welcome .tabs button{min-height:37px!important;padding:7px 8px!important;font-size:11px!important}
+#welcome #emailMode,#welcome #guestMode{
+  padding:10px 12px!important;margin:7px 0!important;border:1px solid #92703e88!important;
+  border-radius:14px!important;background:rgba(7,9,12,.72)!important;
+}
+#welcome #emailMode label{margin-top:4px!important}
+#welcome #emailMode .wide,#welcome #guestMode .wide{
+  width:100%!important;min-height:39px!important;margin-top:7px!important;padding:8px!important;font-size:12px!important;
+}
+#welcome #guestMode>p.small{font-size:10px!important;margin:0 0 5px!important;text-align:center}
+#welcome #authMessage{font-size:10px!important;margin:6px 0 0!important;min-height:14px}
+#welcome button{border-radius:10px!important}
+@media(max-width:520px){
+  body:has(#welcome:not(.hidden)){padding:7px 8px 18px!important;background-attachment:scroll!important;background-position:53% center!important}
+  body:has(#welcome:not(.hidden))>main{padding:0!important}
+  #welcome.welcome{width:100%!important;margin:2px auto 12px!important;padding:14px 13px 15px!important;border-radius:20px!important}
+  #welcome .logo{width:43px!important;height:43px!important;font-size:26px!important}
+  #welcome .brand{font-size:23px!important}
+  #welcome .auth-profile-fields{padding:10px 11px!important;margin:8px 0!important}
+  #welcome .auth-profile-fields label:nth-of-type(2),
+  #welcome .auth-profile-fields label:nth-of-type(3){display:inline-block!important;width:calc(50% - 6px)!important;vertical-align:top!important}
+  #welcome #playerAge,#welcome #playerGender{display:inline-block!important;width:calc(50% - 5px)!important;vertical-align:top!important}
+  #welcome #playerAge{margin-right:5px!important}
+}
+@media(max-height:720px) and (max-width:520px){
+  #welcome.welcome{padding-top:9px!important}
+  #welcome .logo{width:37px!important;height:37px!important;font-size:22px!important}
+  #welcome .brand{font-size:21px!important}
+  #welcome .auth-profile-fields{padding:8px 10px!important}
+  #welcome .guest-avatar-wrap{padding:7px 9px!important}
+}
 </style>
 </head>
 <body>
@@ -7654,172 +7821,5 @@ window.spinLuckyWheel=function(){
   #mainMenu .menu-crown{font-size:36px!important}
   #mainMenu .menu-subtitle{font-size:10px!important;letter-spacing:2px;margin:4px 0 10px!important}
   #mainMenu .menu-start{min-height:54px!important;font-size:19px!important}
-}
-</style>
-
-</html>
-<style id="mafia-room-chair-picture-v2">
-/* تصویر صندلی طلایی برای جایگاه‌های خالی */
-#game #players .royal-empty-seat .royal-player-avatar{
-  font-size:0!important;
-  background-color:#100d08!important;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23d6ad66' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 29V12a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v17'/%3E%3Cpath d='M13 29h38a5 5 0 0 1 5 5v8H8v-8a5 5 0 0 1 5-5Z'/%3E%3Cpath d='M13 42v14M51 42v14M20 20h24'/%3E%3C/g%3E%3C/svg%3E")!important;
-  background-repeat:no-repeat!important;
-  background-position:center!important;
-  background-size:70% 70%!important;
-}
-</style>
-
-<style id="mafia-main-menu-centered-profile-bottom-start-v1">
-/* منوی اصلی: پروفایل در مرکز، میانبرهای ظریف در دو طرف، شروع بازی پایین صفحه */
-#mainMenu{position:relative;min-height:calc(100dvh - 12px);padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
-#mainMenu .menu-top{
-  position:relative!important;display:flex!important;align-items:center!important;
-  justify-content:center!important;min-height:72px!important;padding:5px 0!important;
-}
-#mainMenu .menu-profile{
-  position:absolute!important;left:50%!important;top:50%!important;
-  transform:translate(-50%,-50%)!important;display:flex!important;
-  flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  gap:4px!important;width:max-content!important;max-width:55%!important;
-  text-align:center!important;margin:0!important;z-index:2;
-}
-#mainMenu .menu-profile>div:last-child{display:flex;flex-direction:column;align-items:center;gap:2px}
-#mainMenu .menu-profile strong{font-size:13px!important;line-height:1.5}
-#mainMenu .menu-profile .small{font-size:9px!important}
-#mainMenu .menu-avatar{
-  width:48px!important;height:48px!important;flex:0 0 48px!important;
-  margin:0!important;border-radius:16px!important;overflow:hidden;
-}
-#mainMenu .menu-icons{
-  position:absolute!important;inset:0!important;display:block!important;
-  width:100%!important;height:100%!important;margin:0!important;
-  pointer-events:none!important;z-index:3;
-}
-#mainMenu .menu-icons .mafia-shortcut{
-  position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
-  display:grid!important;place-items:center!important;
-  width:29px!important;height:29px!important;min-width:29px!important;
-  flex:0 0 29px!important;padding:5px!important;border-radius:9px!important;
-  opacity:.86;pointer-events:auto!important;
-}
-#mainMenu .menu-icons .settings-shortcut{left:4px!important}
-#mainMenu .menu-icons .ranking-shortcut{right:4px!important}
-#mainMenu .menu-icons .alert-shortcut{right:39px!important}
-#mainMenu .menu-icons .shortcut-art{width:16px!important;height:16px!important}
-#mainMenu .menu-hero{padding:16px 4px 12px!important}
-#mainMenu .menu-side{margin-top:4px!important}
-#mainMenu .menu-start{
-  position:fixed!important;left:50%!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
-  transform:translateX(-50%)!important;z-index:1000!important;
-  width:min( calc(100% - 28px), 560px )!important;min-height:58px!important;
-  margin:0!important;border:1px solid #f4d99c!important;border-radius:15px!important;
-  box-shadow:0 8px 28px #000c,0 0 22px #d5a64b30!important;
-}
-@media(max-width:430px){
-  #mainMenu{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
-  #mainMenu .menu-top{min-height:64px!important}
-  #mainMenu .menu-avatar{width:43px!important;height:43px!important;flex-basis:43px!important}
-  #mainMenu .menu-profile strong{font-size:12px!important}
-  #mainMenu .menu-icons .mafia-shortcut{width:26px!important;height:26px!important;min-width:26px!important;flex-basis:26px!important}
-  #mainMenu .menu-icons .alert-shortcut{right:35px!important}
-  #mainMenu .menu-icons .shortcut-art{width:14px!important;height:14px!important}
-  #mainMenu .menu-start{min-height:53px!important;font-size:18px!important}
-}
-</style>
-
-<style id="mafia-login-castle-luxury-v2">
-/* بازطراحی ورود: قلعه مه‌آلود، کارت شیشه‌ای جمع‌وجور و چیدمان موبایل */
-body:has(#welcome:not(.hidden)){
-  min-height:100svh!important;
-  padding:12px 10px 24px!important;
-  background:#05070b url('https://images.unsplash.com/photo-1768739538834-a3edb42db797?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=2200') center 42%/cover fixed no-repeat!important;
-}
-body:has(#welcome:not(.hidden))::before{
-  content:""!important;position:fixed!important;inset:0!important;z-index:0!important;
-  background:linear-gradient(180deg,rgba(3,5,9,.36),rgba(3,4,7,.68) 48%,rgba(2,3,5,.88)),
-    radial-gradient(ellipse at 50% 18%,rgba(190,143,66,.13),transparent 54%)!important;
-  pointer-events:none!important;
-}
-body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100svh}
-#welcome.welcome{
-  box-sizing:border-box!important;position:relative!important;z-index:2!important;
-  width:min(100%,440px)!important;max-width:440px!important;
-  margin:5px auto 18px!important;padding:17px 18px 19px!important;
-  border:1px solid rgba(218,180,105,.58)!important;border-radius:24px!important;
-  background:linear-gradient(150deg,rgba(15,19,25,.80),rgba(5,7,10,.87))!important;
-  box-shadow:0 22px 65px #000b,inset 0 1px #fff2,0 0 32px #c99b4b18!important;
-  backdrop-filter:blur(15px)!important;-webkit-backdrop-filter:blur(15px)!important;
-  overflow:hidden!important;
-}
-#welcome.welcome:before{
-  content:"";position:absolute;inset:0 18% auto;height:1px;
-  background:linear-gradient(90deg,transparent,#f0d49b,transparent);opacity:.8;
-}
-#welcome .logo{
-  display:grid!important;place-items:center!important;width:48px!important;height:48px!important;
-  margin:0 auto 5px!important;border:1px solid #d6b36d!important;border-radius:15px!important;
-  background:linear-gradient(145deg,#3a2b18dd,#0b0b0be8)!important;
-  font-size:29px!important;color:#f4d99e!important;
-  box-shadow:0 5px 20px #0008,0 0 18px #d2a34a2c!important;
-}
-#welcome .brand{font-size:25px!important;line-height:1.2!important;letter-spacing:3px!important;margin:3px 0!important}
-#welcome>p.small{font-size:9px!important;letter-spacing:1.4px!important;margin:4px 0 11px!important}
-#welcome .auth-profile-fields{
-  margin:10px 0 9px!important;padding:12px 13px!important;
-  border:1px solid #b18a4c88!important;border-radius:16px!important;
-  background:linear-gradient(145deg,rgba(30,29,25,.72),rgba(8,10,13,.72))!important;
-  box-shadow:inset 0 1px #fff1,0 8px 22px #0005!important;
-  backdrop-filter:blur(12px)!important;-webkit-backdrop-filter:blur(12px)!important;
-}
-#welcome .auth-profile-fields h3{font-size:14px!important;margin:0 0 2px!important}
-#welcome .auth-profile-fields>p.small{font-size:10px!important;margin:0 0 8px!important}
-#welcome label{display:block!important;font-size:11px!important;margin:7px 0 4px!important}
-#welcome input,#welcome select{
-  box-sizing:border-box!important;width:100%!important;min-height:39px!important;height:39px!important;
-  padding:7px 11px!important;border-radius:10px!important;font-size:13px!important;
-  background:rgba(4,6,9,.78)!important;border:1px solid #80663d!important;
-}
-#welcome .guest-avatar-wrap{
-  display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;
-  column-gap:10px!important;row-gap:3px!important;margin:8px 0!important;padding:9px 11px!important;
-  border:1px solid #a98246aa!important;border-radius:15px!important;
-  background:rgba(12,14,17,.68)!important;box-shadow:inset 0 1px #fff1!important;
-}
-#welcome .guest-avatar-heading{grid-column:1/-1!important;text-align:center!important;font-size:11px!important;margin:0 0 3px!important}
-#welcome .guest-avatar-preview{grid-column:1!important;grid-row:2!important;width:48px!important;height:48px!important;margin:0!important;font-size:26px!important}
-#welcome .guest-avatar-wrap>button{grid-column:2!important;grid-row:2!important;min-height:34px!important;padding:6px 10px!important;font-size:10px!important}
-#welcome .guest-avatar-wrap>p.small{grid-column:1/-1!important;font-size:9px!important;margin:2px 0 0!important}
-#welcome .tabs{display:grid!important;grid-template-columns:1fr 1fr!important;gap:7px!important;margin:9px 0!important}
-#welcome .tabs button{min-height:37px!important;padding:7px 8px!important;font-size:11px!important}
-#welcome #emailMode,#welcome #guestMode{
-  padding:10px 12px!important;margin:7px 0!important;border:1px solid #92703e88!important;
-  border-radius:14px!important;background:rgba(7,9,12,.72)!important;
-}
-#welcome #emailMode label{margin-top:4px!important}
-#welcome #emailMode .wide,#welcome #guestMode .wide{
-  width:100%!important;min-height:39px!important;margin-top:7px!important;padding:8px!important;font-size:12px!important;
-}
-#welcome #guestMode>p.small{font-size:10px!important;margin:0 0 5px!important;text-align:center}
-#welcome #authMessage{font-size:10px!important;margin:6px 0 0!important;min-height:14px}
-#welcome button{border-radius:10px!important}
-@media(max-width:520px){
-  body:has(#welcome:not(.hidden)){padding:7px 8px 18px!important;background-attachment:scroll!important;background-position:53% center!important}
-  body:has(#welcome:not(.hidden))>main{padding:0!important}
-  #welcome.welcome{width:100%!important;margin:2px auto 12px!important;padding:14px 13px 15px!important;border-radius:20px!important}
-  #welcome .logo{width:43px!important;height:43px!important;font-size:26px!important}
-  #welcome .brand{font-size:23px!important}
-  #welcome .auth-profile-fields{padding:10px 11px!important;margin:8px 0!important}
-  #welcome .auth-profile-fields label:nth-of-type(2),
-  #welcome .auth-profile-fields label:nth-of-type(3){display:inline-block!important;width:calc(50% - 6px)!important;vertical-align:top!important}
-  #welcome #playerAge,#welcome #playerGender{display:inline-block!important;width:calc(50% - 5px)!important;vertical-align:top!important}
-  #welcome #playerAge{margin-right:5px!important}
-}
-@media(max-height:720px) and (max-width:520px){
-  #welcome.welcome{padding-top:9px!important}
-  #welcome .logo{width:37px!important;height:37px!important;font-size:22px!important}
-  #welcome .brand{font-size:21px!important}
-  #welcome .auth-profile-fields{padding:8px 10px!important}
-  #welcome .guest-avatar-wrap{padding:7px 9px!important}
 }
 </style>
