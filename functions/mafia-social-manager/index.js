@@ -34,6 +34,13 @@ function makeId() {
   return randomUUID().replace(/-/g, '').slice(0, 20);
 }
 
+function stableRowId(namespace, ...parts) {
+  return createHash('sha256')
+    .update([namespace, ...parts.map(value => String(value))].join(':'))
+    .digest('hex')
+    .slice(0, 20);
+}
+
 function clean(value, max = 500) {
   return String(value ?? '').trim().slice(0, max);
 }
@@ -120,13 +127,13 @@ async function listRows(tableId, filters = []) {
   return result.rows || [];
 }
 
-async function createRow(tableId, data) {
+async function createRow(tableId, data, rowId = makeId()) {
   return api(
     `/tablesdb/${CONFIG.databaseId}/tables/${tableId}/rows`,
     {
       method: 'POST',
       body: {
-        rowId: makeId(),
+        rowId,
         data
       }
     }
@@ -1638,7 +1645,7 @@ async function getWallet(userId) {
       balance: 1000,
       createdAt: now,
       updatedAt: now
-    });
+    }, stableRowId('wallet', userId));
   } catch (error) {
     // ممکن است درخواست دیگری هم‌زمان کیف پول را ساخته باشد
     const retryRows = await listRows(CONFIG.walletsTable, [
@@ -1792,7 +1799,7 @@ async function buyStoreItem(userId, itemId, quantity = 1) {
         action: 'create',
         databaseId: CONFIG.databaseId,
         tableId: CONFIG.inventoryTable,
-        rowId: randomUUID(),
+        rowId: stableRowId('inventory', userId, itemId),
         data: {
           userId,
           itemId,
@@ -2002,7 +2009,7 @@ async function giftStoreItem(userId, targetUserId, itemId, quantity = 1) {
         action: 'create',
         databaseId: CONFIG.databaseId,
         tableId: CONFIG.inventoryTable,
-        rowId: randomUUID(),
+        rowId: stableRowId('inventory', targetUserId, itemId),
         data: {
           userId: targetUserId,
           itemId,
@@ -2164,7 +2171,7 @@ async function saveMyProfile(userId, body) {
     gamesPlayed: 0,
     wins: 0,
     losses: 0
-  });
+  }, stableRowId('profile', userId));
 
   return {
     success: true,
@@ -2417,7 +2424,7 @@ async function recordHubEvent(userId,b){
     payload:JSON.stringify(safePayload).slice(0,4900),
     referenceId,
     createdAt:new Date().toISOString()
-  });
+  },stableRowId('game-result',userId,roomcode));
 
   try{
     await ensureFamilyStorage();
@@ -2504,7 +2511,7 @@ async function claimHubMission(userId,b){
   try{
     await stageStoreOperations(tx,[
       {action:'increment',databaseId:CONFIG.databaseId,tableId:CONFIG.walletsTable,rowId:wallet.$id,data:{column:'balance',value:mission.reward,min:0}},
-      {action:'create',databaseId:CONFIG.databaseId,tableId:HUB_TABLES.missionClaims,rowId:randomUUID(),data:{userId,missionId,dateKey:today,reward:mission.reward,claimedAt:new Date().toISOString()}},
+      {action:'create',databaseId:CONFIG.databaseId,tableId:HUB_TABLES.missionClaims,rowId:stableRowId('mission-claim',userId,missionId,today),data:{userId,missionId,dateKey:today,reward:mission.reward,claimedAt:new Date().toISOString()}},
       {action:'create',databaseId:CONFIG.databaseId,tableId:CONFIG.transactionsTable,rowId:randomUUID(),data:{userId,transactionType:'mission_reward',amount:mission.reward,balanceBefore:before,balanceAfter:before+mission.reward,itemId:'',itemName:'',quantity:1,targetUserId:'',targetUserName:'',description:'پاداش مأموریت روزانه '+missionId,referenceId:tx}}
     ]);
     await finishStoreTransaction(tx,true);
