@@ -17,6 +17,7 @@ databaseId: '6b07af6f000798319ab0',
 
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
+  rolesTable: '6b07b38700091cb0fcbe',
   messagesTable: '6b07b4dd003d807c28e1',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
@@ -2338,48 +2339,100 @@ async function ensureHubStorage(){
 async function recordHubEvent(userId,b){
   await ensureHubStorage();
   const type=clean(b.type,32);
-  // تا زمان اتصال ثبت نتیجه به پایان قطعی بازی، فقط رویداد گفتار از کلاینت پذیرفته می‌شود.
-  // رویدادهای دلخواه phase/vote/night_action/game_result قابل جعل یا اسپم هستند.
-  if(type!=='speech') throw Error('این نوع رویداد فقط باید از سمت سرور ثبت شود.');
   const eventData=b.payload && typeof b.payload==='object' ? b.payload : {};
-  const speechRoomCode=clean(eventData.roomcode,20).toUpperCase();
-  if(!speechRoomCode) throw Error('کد اتاق برای ثبت مشارکت صوتی الزامی است.');
-  const speechRoom=await getRoom(speechRoomCode);
-  if(!speechRoom) throw Error('اتاق گفت‌وگو پیدا نشد.');
-  const {me}=await checkMembership(speechRoomCode,userId);
-  const speechPhase=String(speechRoom.currentphase||'').toLowerCase();
-  const canSpeakNow=
-    (speechPhase==='lobby' && speechRoom.status==='waiting') ||
-    (speechPhase==='discussion' && speechRoom.status==='active' && speechRoom.currentSpeakerId===userId);
-  if(!isAlive(me) || speechRoom.isPaused===true || !canSpeakNow) {
-    throw Error('در این مرحله اجازه ثبت مشارکت صوتی ندارید.');
+
+  if(type==='speech'){
+    const speechRoomCode=clean(eventData.roomcode,20).toUpperCase();
+    if(!speechRoomCode) throw Error('کد اتاق برای ثبت مشارکت صوتی الزامی است.');
+    const speechRoom=await getRoom(speechRoomCode);
+    if(!speechRoom) throw Error('اتاق گفت‌وگو پیدا نشد.');
+    const {me}=await checkMembership(speechRoomCode,userId);
+    const speechPhase=String(speechRoom.currentphase||'').toLowerCase();
+    const canSpeakNow=
+      (speechPhase==='lobby' && speechRoom.status==='waiting') ||
+      (speechPhase==='discussion' && speechRoom.status==='active' && speechRoom.currentSpeakerId===userId);
+    if(!isAlive(me) || speechRoom.isPaused===true || !canSpeakNow) {
+      throw Error('در این مرحله اجازه ثبت مشارکت صوتی ندارید.');
+    }
+    await createRow(HUB_TABLES.activity,{
+      userId,type,title:'مشارکت صوتی',
+      payload:JSON.stringify({roomcode:speechRoomCode}).slice(0,4900),
+      referenceId:'',
+      createdAt:new Date().toISOString()
+    });
+    return {success:true,message:'مشارکت صوتی ثبت شد.'};
   }
-  const referenceId=clean(b.referenceId,100);
-  const payload=JSON.stringify(eventData).slice(0,4900);
-  if(type==='game_result' && referenceId){
-    const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId),equalQuery('userId',userId)]);
-    if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
+
+  if(type!=='game_result') {
+    throw Error('این نوع رویداد فقط باید از سمت سرور ثبت شود.');
   }
+
+  // نتیجه فقط برای عضو همان اتاق و پس از پایان واقعی بازی ثبت می‌شود.
+  const roomcode=clean(eventData.roomcode,20).toUpperCase();
+  if(!roomcode) throw Error('کد بازی برای ثبت نتیجه الزامی است.');
+  const room=await getRoom(roomcode);
+  if(!room || room.status!=='finished' || String(room.currentphase||'').toLowerCase()!=='finished') {
+    throw Error('نتیجه فقط پس از پایان قطعی بازی قابل ثبت است.');
+  }
+  const players=await getPlayers(roomcode);
+  const me=players.find(p=>p.UserId===userId);
+  if(!me) throw Error('فقط بازیکن همان بازی می‌تواند نتیجه خود را ثبت کند.');
+  const roleRows=await listRows(CONFIG.rolesTable,[equalQuery('roomcode',roomcode)]);
+  const role=roleRows.find(row=>row.userId===userId)?.role||'';
+  if(!role) throw Error('نقش بازیکن برای تأیید نتیجه پیدا نشد.');
+
+  const mafiaRoles=['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'];
+  const independentRoles=['independent','jack'];
+  let won=false;
+  if(room.winner==='mafia') won=mafiaRoles.includes(role);
+  else if(room.winner==='citizens') won=!mafiaRoles.includes(role)&&!independentRoles.includes(role);
+  else if(room.winner==='independent') won=independentRoles.includes(role)&&isAlive(me);
+
+  // کلید تکرارنشدنی از شناسه اتاق می‌آید، نه از ورودی قابل‌دستکاری کاربر.
+  const referenceId=roomcode;
+  const existing=await listRows(HUB_TABLES.activity,[
+    equalQuery('type','game_result'),
+    equalQuery('referenceId',referenceId),
+    equalQuery('userId',userId)
+  ]);
+  if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
+
+  const winnerLabel=room.winner==='mafia'?'پیروزی مافیا':
+    room.winner==='citizens'?'پیروزی شهروندان':
+    room.winner==='independent'?'پیروزی مستقل':'بدون برنده';
+  const safePayload={roomcode,winner:room.winner,winnerLabel,won,role};
   await createRow(HUB_TABLES.activity,{
-    userId,type,title:clean(b.title||type,120),payload,referenceId,
+    userId,type,title:'بازی '+roomcode,
+    payload:JSON.stringify(safePayload).slice(0,4900),
+    referenceId,
     createdAt:new Date().toISOString()
   });
-  if(type==='game_result'){
-    try{await ensureFamilyStorage();const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);if(memberships.length){const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];if(family)await updateRow(FAMILY_TABLES.families,family.$id,{score:Number(family.score||0)+(b.payload&&b.payload.won?100:20)});}}catch(familyError){console.warn('Family score update skipped:',familyError.message)}
-    const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
-    const profile=profiles[0];
-    if(profile){
-      const won=Boolean(b.payload&&b.payload.won);
-      const games=Number(profile.gamesPlayed||0)+1;
-      const wins=Number(profile.wins||0)+(won?1:0);
-      const losses=Number(profile.losses||0)+(won?0:1);
-      const xp=Number(profile.xp||0)+(won?50:20);
-      await updateRow(CONFIG.profilesTable,profile.$id,{
-        gamesPlayed:games,wins,losses,xp,level:Math.max(1,Math.floor(xp/250)+1)
+
+  try{
+    await ensureFamilyStorage();
+    const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);
+    if(memberships.length){
+      const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];
+      if(family) await updateRow(FAMILY_TABLES.families,family.$id,{
+        score:Number(family.score||0)+(won?100:20)
       });
     }
+  }catch(familyError){
+    console.warn('Family score update skipped:',familyError.message);
   }
-  return {success:true,message:'رویداد ثبت شد.'};
+
+  const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
+  const profile=profiles[0];
+  if(profile){
+    const games=Number(profile.gamesPlayed||0)+1;
+    const wins=Number(profile.wins||0)+(won?1:0);
+    const losses=Number(profile.losses||0)+(won?0:1);
+    const xp=Number(profile.xp||0)+(won?50:20);
+    await updateRow(CONFIG.profilesTable,profile.$id,{
+      gamesPlayed:games,wins,losses,xp,level:Math.max(1,Math.floor(xp/250)+1)
+    });
+  }
+  return {success:true,won,message:'نتیجه بازی با تأیید سرور ثبت شد.'};
 }
 async function getProgressHub(userId){
   await ensureHubStorage();
