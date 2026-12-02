@@ -6428,7 +6428,7 @@ async function requestFamilyAlliance(targetFamilyId){try{const r=await familyReq
 
 <script>
 (function(){
-const H=id=>document.getElementById(id);let data=null,tab='leaderboard';
+const H=id=>document.getElementById(id);let data=null,tab='leaderboard',watchTimer=null;
 const tabs=[['leaderboard','🏆 رتبه‌ها'],['missions','🎯 مأموریت'],['tournaments','⚔️ تورنمنت'],['archive','🎬 آرشیو'],['watch','👁 تماشا'],['honors','♛ افتخارات']];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function ensure(){let r=H('mafiaProgressHub');if(r)return r;r=document.createElement('section');r.id='mafiaProgressHub';r.className='mafia-hub hidden';r.innerHTML='<div class="mafia-hub-shell"><button class="hub-action" onclick="closeMafiaHub()">← بازگشت</button><header class="mafia-hub-head"><div class="hub-crown">♛</div><h2>تالار افتخارات MAFIA MAN</h2><small>THE CITY NEVER SLEEPS</small></header><nav class="mafia-hub-nav" id="mafiaHubNav"></nav><div id="mafiaHubContent" class="hub-section" aria-live="polite">در حال دریافت اطلاعات...</div></div>';document.body.append(r);return r}
@@ -6436,7 +6436,7 @@ async function req(a,b={}){if(!userId)throw Error('ابتدا وارد حساب 
 window.openMafiaHub=async function(t='leaderboard'){tab=t;['mainMenu','entry','game'].forEach(id=>H(id)?.classList.add('hidden'));ensure().classList.remove('hidden');await load()};
 window.closeMafiaHub=function(){H('mafiaProgressHub')?.classList.add('hidden');H('mainMenu')?.classList.remove('hidden')};
 async function load(){const c=H('mafiaHubContent');c.textContent='در حال دریافت اطلاعات از سرور...';try{data=await req('getProgressHub');render()}catch(e){c.textContent='دریافت اطلاعات ممکن نشد: '+e.message}}
-function render(){const n=H('mafiaHubNav'),c=H('mafiaHubContent');n.replaceChildren();tabs.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.classList.toggle('active',tab===k);b.onclick=()=>{tab=k;render()};n.append(b)});({leaderboard:rank,missions:missions,tournaments:tournaments,archive:archive,watch:watch,honors:honors}[tab]||rank)(c)}
+function render(){if(watchTimer){clearInterval(watchTimer);watchTimer=null}const n=H('mafiaHubNav'),c=H('mafiaHubContent');n.replaceChildren();tabs.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.classList.toggle('active',tab===k);b.onclick=()=>{tab=k;render()};n.append(b)});({leaderboard:rank,missions:missions,tournaments:tournaments,archive:archive,watch:watch,honors:honors}[tab]||rank)(c);if(tab==='watch')watchTimer=setInterval(()=>{if(tab==='watch')refreshLiveGames()},12000)}
 function rank(c){c.innerHTML='<h3>🏆 لیگ بازیکنان</h3><p class="hub-muted">رتبه بر اساس XP و سپس تعداد برد.</p>';if(!data.leaderboard.length)c.insertAdjacentHTML('beforeend','<p class="hub-empty">هنوز آمار رتبه‌بندی ثبت نشده است.</p>');data.leaderboard.forEach(p=>c.insertAdjacentHTML('beforeend','<div class="hub-row"><span class="hub-rank">'+p.rank+'</span><div class="hub-row-main"><strong>'+esc(p.username)+'</strong><small>سطح '+p.level+' · '+p.wins+' برد از '+p.gamesPlayed+' بازی · '+p.xp+' XP</small></div><span class="hub-badge">'+(p.rank<=3?'نخبه':'لیگ')+'</span></div>'))}
 function missions(c){
   c.innerHTML='<h3>🎯 مأموریت‌های روزانه</h3><p class="hub-muted">با بازی و مشارکت روزانه سکه واقعی کیف پول دریافت کن.</p><div class="hub-row"><div class="hub-row-main"><strong>موجودی کیف پول</strong><small>'+Number(data.wallet?.balance||0).toLocaleString('fa-IR')+' سکه</small></div><span class="hub-badge">کیف پول</span></div>';
