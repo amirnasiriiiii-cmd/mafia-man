@@ -1788,7 +1788,8 @@ const HUB_TABLES = {
   activity: 'mm_activity_2026',
   tournaments: 'mm_tournaments_2026',
   tournamentMembers: 'mm_tournament_members_2026',
-  missionClaims: 'mm_mission_claims_2026'
+  missionClaims: 'mm_mission_claims_2026',
+  tournamentMatches: 'mm_tournament_matches_2026'
 };
 async function ensureHubTable(id,name,columns){
   try { await api('/tablesdb/'+CONFIG.databaseId+'/tables/'+id); return; }
@@ -1823,6 +1824,19 @@ async function ensureHubStorage(){
     {key:'userId',type:'varchar',size:100,required:true},
     {key:'playerName',type:'varchar',size:80,required:true},
     {key:'joinedAt',type:'datetime',required:true}
+  ]);
+  await ensureHubTable(HUB_TABLES.tournamentMatches,'MAFIA MAN Tournament Matches',[
+    {key:'tournamentId',type:'varchar',size:100,required:true},
+    {key:'roundNumber',type:'integer',required:true},
+    {key:'matchNumber',type:'integer',required:true},
+    {key:'playerAId',type:'varchar',size:100,required:false},
+    {key:'playerAName',type:'varchar',size:80,required:false},
+    {key:'playerBId',type:'varchar',size:100,required:false},
+    {key:'playerBName',type:'varchar',size:80,required:false},
+    {key:'winnerId',type:'varchar',size:100,required:false},
+    {key:'winnerName',type:'varchar',size:80,required:false},
+    {key:'status',type:'varchar',size:20,required:true},
+    {key:'createdAt',type:'datetime',required:true}
   ]);
   await ensureHubTable(HUB_TABLES.missionClaims,'MAFIA MAN Mission Claims',[
     {key:'userId',type:'varchar',size:100,required:true},
@@ -1930,6 +1944,58 @@ async function claimHubMission(userId,b){
   }
   return {success:true,reward:mission.reward,message:'پاداش مأموریت به کیف پول اضافه شد.'};
 }
+async function startHubTournament(userId,b){
+  await ensureHubStorage();
+  const id=clean(b.tournamentId,100);
+  const tournament=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',id)]))[0];
+  if(!tournament||tournament.ownerId!==userId) throw Error('فقط سازنده مسابقه می‌تواند آن را آغاز کند.');
+  if(tournament.status!=='open') throw Error('این مسابقه قبلاً آغاز شده یا بسته است.');
+  const members=await listRows(HUB_TABLES.tournamentMembers,[equalQuery('tournamentId',id)]);
+  if(members.length<4) throw Error('برای آغاز تورنمنت حداقل ۴ شرکت‌کننده لازم است.');
+  const shuffled=members.slice().sort(()=>Math.random()-.5);
+  let match=1;
+  while(shuffled.length){
+    const a=shuffled.shift(),bPlayer=shuffled.shift(),bye=!bPlayer;
+    await createRow(HUB_TABLES.tournamentMatches,{tournamentId:id,roundNumber:1,matchNumber:match,playerAId:a.userId,playerAName:a.playerName||'بازیکن',playerBId:bPlayer?.userId||'',playerBName:bPlayer?.playerName||'',winnerId:bye?a.userId:'',winnerName:bye?(a.playerName||'بازیکن'):'',status:bye?'completed':'pending',createdAt:new Date().toISOString()});
+    match++;
+  }
+  await updateRow(HUB_TABLES.tournaments,tournament.$id,{status:'in_progress'});
+  await advanceHubTournament(id,1);
+  return {success:true,message:'تورنمنت آغاز شد و دور اول قرعه‌کشی شد.'};
+}
+async function advanceHubTournament(tournamentId,roundNumber){
+  const current=await listRows(HUB_TABLES.tournamentMatches,[equalQuery('tournamentId',tournamentId),equalQuery('roundNumber',roundNumber)]);
+  if(!current.length||current.some(m=>m.status!=='completed')) return;
+  const winners=current.map(m=>({userId:m.winnerId,playerName:m.winnerName})).filter(x=>x.userId);
+  if(winners.length===1){
+    const t=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',tournamentId)]))[0];
+    if(t) await updateRow(HUB_TABLES.tournaments,t.$id,{status:'completed'});
+    return;
+  }
+  const nextRound=roundNumber+1;let match=1;
+  while(winners.length){
+    const a=winners.shift(),bPlayer=winners.shift(),bye=!bPlayer;
+    await createRow(HUB_TABLES.tournamentMatches,{tournamentId,roundNumber:nextRound,matchNumber:match,playerAId:a.userId,playerAName:a.playerName||'بازیکن',playerBId:bPlayer?.userId||'',playerBName:bPlayer?.playerName||'',winnerId:bye?a.userId:'',winnerName:bye?(a.playerName||'بازیکن'):'',status:bye?'completed':'pending',createdAt:new Date().toISOString()});
+    match++;
+  }
+  const next=await listRows(HUB_TABLES.tournamentMatches,[equalQuery('tournamentId',tournamentId),equalQuery('roundNumber',nextRound)]);
+  if(next.length&&next.every(m=>m.status==='completed')) await advanceHubTournament(tournamentId,nextRound);
+}
+async function reportHubTournamentMatch(userId,b){
+  await ensureHubStorage();
+  const tournamentId=clean(b.tournamentId,100),matchId=clean(b.matchId,100),winnerId=clean(b.winnerId,100);
+  const tournament=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',tournamentId)]))[0];
+  if(!tournament||tournament.ownerId!==userId) throw Error('فقط برگزارکننده می‌تواند نتیجه مسابقه را ثبت کند.');
+  if(tournament.status!=='in_progress') throw Error('تورنمنت در حال اجرا نیست.');
+  const match=(await listRows(HUB_TABLES.tournamentMatches,[equalQuery('$id',matchId)]))[0];
+  if(!match||match.tournamentId!==tournamentId||match.status!=='pending') throw Error('مسابقه معتبر یا در انتظار نتیجه نیست.');
+  if(winnerId!==match.playerAId&&winnerId!==match.playerBId) throw Error('برنده باید یکی از دو شرکت‌کننده همین مسابقه باشد.');
+  const winnerName=winnerId===match.playerAId?match.playerAName:match.playerBName;
+  await updateRow(HUB_TABLES.tournamentMatches,match.$id,{winnerId,winnerName,status:'completed'});
+  await advanceHubTournament(tournamentId,Number(match.roundNumber));
+  const updated=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',tournamentId)]))[0];
+  return {success:true,message:updated?.status==='completed'?'تورنمنت به پایان رسید. قهرمان: '+winnerName:'نتیجه ثبت شد و جدول به‌روزرسانی شد.'};
+}
 async function createHubTournament(userId,b){
   await ensureHubStorage();
   const name=clean(b.name,80),description=clean(b.description,300);
@@ -1966,7 +2032,8 @@ async function listHubTournamentMembers(userId,b){
   const t=(await listRows(HUB_TABLES.tournaments,[equalQuery('$id',id)]))[0];
   if(!t) throw Error('مسابقه پیدا نشد.');
   const members=await listRows(HUB_TABLES.tournamentMembers,[equalQuery('tournamentId',id)]);
-  return {success:true,tournament:t,members};
+  const matches=await listRows(HUB_TABLES.tournamentMatches,[equalQuery('tournamentId',id)]);
+  return {success:true,tournament:t,members,matches:matches.sort((a,b)=>Number(a.roundNumber)-Number(b.roundNumber)||Number(a.matchNumber)-Number(b.matchNumber))};
 }
 
 // ==========================================
@@ -2015,6 +2082,8 @@ module.exports = async (context) => {
           'createHubTournament',
           'joinHubTournament',
           'listHubTournamentMembers',
+          'startHubTournament',
+          'reportHubTournamentMatch',
           'adminDashboard',
           'adminGrantModerator',
          'adminRevokeModerator',
@@ -2197,6 +2266,12 @@ case 'getSpectatorSnapshot': result=await getSpectatorSnapshot(userId,body); bre
             break;
           case 'listHubTournamentMembers':
             result = await listHubTournamentMembers(userId, body);
+            break;
+          case 'startHubTournament':
+            result = await startHubTournament(userId, body);
+            break;
+          case 'reportHubTournamentMatch':
+            result = await reportHubTournamentMatch(userId, body);
             break;
 
           // --------------------------
