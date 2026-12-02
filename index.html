@@ -6463,7 +6463,40 @@ function missions(c){
   });
 }function tournaments(c){c.innerHTML='<h3>⚔️ مسابقات و تورنمنت‌ها</h3><label>نام مسابقه</label><input id="htName" maxlength="80" placeholder="جام شب طلایی"><label>توضیحات</label><textarea id="htDesc" maxlength="300" rows="2"></textarea><label>ظرفیت</label><select id="htCap"><option>8</option><option selected>16</option><option>32</option><option>64</option></select><button class="hub-action primary" id="htCreate">ساخت تورنمنت</button><p id="htMsg" class="hub-muted"></p><h3>مسابقات فعال</h3><div id="htList"></div>';H('htCreate').onclick=async()=>{try{const r=await req('createHubTournament',{name:H('htName').value,description:H('htDesc').value,maxPlayers:Number(H('htCap').value)});H('htMsg').textContent=r.message;await load()}catch(e){H('htMsg').textContent=e.message}};const list=H('htList');if(!data.tournaments.length)list.textContent='هنوز مسابقه‌ای ساخته نشده است.';data.tournaments.forEach(t=>{const d=document.createElement('article');d.className='hub-tournament-card';const title=document.createElement('strong');title.textContent=t.name;const p=document.createElement('p');p.className='hub-muted';p.textContent=(t.description||'مسابقه آزاد')+' · ظرفیت '+t.maxPlayers;const b=document.createElement('button');b.className='hub-action';const joined=data.myTournamentIds.includes(t.$id);b.textContent=joined?'ثبت‌نام شده‌ای':'شرکت در مسابقه';b.disabled=joined||t.status!=='open';b.onclick=async()=>{try{await req('joinHubTournament',{tournamentId:t.$id,playerName:userName});await load()}catch(e){alert(e.message)}};const detail=document.createElement('button');detail.className='hub-action';detail.textContent='شرکت‌کنندگان';detail.onclick=async()=>{try{const r=await req('listHubTournamentMembers',{tournamentId:t.$id});alert(r.members.map(x=>x.playerName).join('\n')||'هنوز کسی ثبت‌نام نکرده است.')}catch(e){alert(e.message)}};d.append(title,p,b,detail);list.append(d)})}
 function archive(c){c.innerHTML='<h3>🎬 آرشیو بازی‌ها</h3><p class="hub-muted">خلاصه نتیجه بازی‌های ثبت‌شده شما.</p>';const rows=data.activities.filter(a=>a.type==='game_result');if(!rows.length)c.insertAdjacentHTML('beforeend','<p class="hub-empty">پس از پایان بازی، خلاصه آن اینجا ثبت می‌شود.</p>');rows.forEach(a=>{let p={};try{p=JSON.parse(a.payload||'{}')}catch(e){}c.insertAdjacentHTML('beforeend','<div class="hub-row"><span class="hub-rank">♛</span><div class="hub-row-main"><strong>'+esc(a.title)+'</strong><small>'+esc(p.winnerLabel||'نتیجه ثبت‌شده')+' · '+new Date(a.createdAt).toLocaleString('fa-IR')+'</small></div><span class="hub-badge">'+(p.won?'پیروزی':'پایان')+'</span></div>')})}
-function watch(c){c.innerHTML='<h3>👁 تماشای بازی‌ها</h3><p class="hub-muted">تماشای زنده و بازپخش کامل به اتصال امن تماشاگران و ذخیره رویدادهای تمام بازیکنان نیاز دارد. این بخش فعلاً معرفی قابلیت است؛ تماشای زنده هنوز فعال نیست.</p><div class="hub-honors"><div class="hub-honor"><b>تماشای زنده</b><small>در انتظار پیاده‌سازی زیرساخت</small></div><div class="hub-honor"><b>بازپخش کامل</b><small>آرشیو نتایج فعلاً فعال است</small></div></div>'}
+function watch(c){
+ c.innerHTML='<h3>👁 تماشای زنده بازی‌ها</h3><p class="hub-muted">فهرست اتاق‌های در حال بازی و وضعیت عمومی بازیکنان؛ اطلاعات نقش‌ها و رأی‌های مخفی نمایش داده نمی‌شود.</p><button class="hub-action primary" id="watchRefresh">به‌روزرسانی</button><div id="liveGamesList" class="hub-live-list">در حال جست‌وجوی بازی‌های فعال...</div><div id="spectatorPanel"></div>';
+ H('watchRefresh').onclick=refreshLiveGames;refreshLiveGames();
+}
+async function refreshLiveGames(){
+ const root=H('liveGamesList');if(!root)return;
+ try{
+  const r=await req('listLiveGames');root.replaceChildren();
+  if(!r.rooms?.length){root.textContent='در حال حاضر بازی عمومی فعالی برای تماشا وجود ندارد.';return}
+  r.rooms.forEach(room=>{
+   const card=document.createElement('article');card.className='hub-tournament-card';
+   const title=document.createElement('strong');title.textContent='اتاق '+room.roomcode;
+   const info=document.createElement('p');info.className='hub-muted';info.textContent='گرداننده: '+room.hostName+' · '+room.playerCount+'/'+room.maxPlayers+' بازیکن · مرحله: '+room.phase;
+   const b=document.createElement('button');b.className='hub-action';b.textContent='مشاهده وضعیت زنده';b.onclick=()=>loadSpectator(room.roomcode);
+   card.append(title,info,b);root.append(card);
+  });
+ }catch(e){root.textContent='دریافت فهرست بازی‌ها ناموفق بود: '+e.message}
+}
+async function loadSpectator(roomcode){
+ const panel=H('spectatorPanel');if(!panel)return;panel.textContent='در حال دریافت وضعیت اتاق...';
+ try{
+  const r=await req('getSpectatorSnapshot',{roomcode});const room=r.room;panel.replaceChildren();
+  const title=document.createElement('h3');title.textContent='وضعیت زنده اتاق '+room.roomcode+' · '+room.phase;panel.append(title);
+  const info=document.createElement('p');info.className='hub-muted';info.textContent=room.playerCount+'/'+room.maxPlayers+' بازیکن';panel.append(info);
+  room.players.forEach(p=>{
+   const line=document.createElement('div');line.className='hub-row';
+   const main=document.createElement('div');main.className='hub-row-main';
+   const name=document.createElement('strong');name.textContent=(p.host?'♛ ':'')+p.name;
+   const state=document.createElement('small');state.textContent=p.alive?'در بازی':'حذف شده';
+   main.append(name,state);line.append(main);panel.append(line);
+  });
+  const update=document.createElement('button');update.className='hub-action';update.textContent='تازه‌سازی وضعیت';update.onclick=()=>loadSpectator(roomcode);panel.append(update);
+ }catch(e){panel.textContent=e.message}
+}
 function honors(c){const rows=data.leaderboard;const best=k=>rows.slice().sort((a,b)=>Number(b[k]||0)-Number(a[k]||0))[0];const w=best('wins'),x=best('xp'),g=best('gamesPlayed');c.innerHTML='<h3>♛ تالار افتخارات</h3><div class="hub-honors"><div class="hub-honor"><b>سلطان پیروزی</b><small>'+esc(w?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>برترین XP</b><small>'+esc(x?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>پرتلاش‌ترین</b><small>'+esc(g?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>خانواده برتر</b><small>اتصال امتیاز خانواده‌ها در مرحله بعد</small></div></div>'}
 const old=window.renderVictoryPanel,recorded=new Set();
 if(typeof old==='function')window.renderVictoryPanel=function(room){old.apply(this,arguments);if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;const ref=currentRoom+':'+userId;if(recorded.has(ref))return;recorded.add(ref);const mafia=['godfather','mafia','negotiator','recruited_mafia'].includes(myRole),ind=myRole==='independent';const won=(room.winner==='mafia'&&mafia)||(room.winner==='citizens'&&!mafia&&!ind)||(room.winner==='independent'&&ind);req('recordHubEvent',{type:'game_result',referenceId:ref,title:'بازی '+currentRoom,payload:{roomcode:currentRoom,winner:room.winner,winnerLabel:room.winner==='mafia'?'پیروزی مافیا':room.winner==='citizens'?'پیروزی شهروندان':room.winner==='independent'?'پیروزی مستقل':'بدون برنده',won,role:myRole}}).catch(e=>console.warn('Match result:',e))};
