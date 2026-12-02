@@ -4196,12 +4196,17 @@ function showMenuSection(title,message){
  document.body.classList.add('menu-subpage-open');
 }
 function openGameSettings(){
- $('menuInfoTitle').textContent='تنظیمات بازی';
- $('menuInfoText').textContent='تنظیمات تجربه بازی خود را مدیریت کن.';
- $('profileContent').hidden=true;
- $('settingsContent').hidden=false;
- $('menuInfo').classList.remove('hidden');
+ const panel=$('menuInfo'),title=$('menuInfoTitle'),description=$('menuInfoText');
+ const settings=$('settingsContent'),profile=$('profileContent');
+ if(!panel||!settings){console.error('Game settings panel is missing');return;}
+ if(title)title.textContent='تنظیمات بازی';
+ if(description)description.textContent='تنظیمات تجربه بازی خود را مدیریت کن.';
+ if(profile){profile.hidden=true;profile.style.setProperty('display','none','important');}
+ settings.hidden=false;
+ settings.style.setProperty('display','block','important');
+ panel.classList.remove('hidden');
  document.body.classList.add('menu-subpage-open');
+ panel.scrollTop=0;
 }
 
 function closeMenuSection(){
@@ -4252,6 +4257,10 @@ async function openPlayerProfile() {
     const profile = profileResult.profile || null;
     const prefs = await account.getPrefs();
 
+    $('settingsContent').hidden = true;
+    $('settingsContent').style.setProperty('display','none','important');
+    $('profileContent').hidden = false;
+    $('profileContent').style.removeProperty('display');
     $('menuInfoTitle').textContent = 'پروفایل من';
 
     $('profileUsername').value =
@@ -5408,8 +5417,11 @@ async function loadPublicRooms() {
     const rooms = (result.rows || []).filter(room => {
       const code = (room.roomcode || '').toUpperCase();
 
+      // اتاق‌های خصوصی و دعوتی در فهرست عمومی نمایش داده نمی‌شوند.
       if (code.startsWith('R-') || code.startsWith('I-')) return false;
-      return mode === 'professional' ? code.startsWith('P-') : code.startsWith('F-');
+      if (mode === 'professional') return code.startsWith('P-');
+      // سازگاری با اتاق‌های قدیمی که پیش از پیشوند F- ساخته شده‌اند.
+      return code.startsWith('F-') || (!/^(P-|R-|I-)/.test(code));
     });
 
     container.replaceChildren();
@@ -8678,6 +8690,16 @@ body:has(#mainMenu:not(.hidden)){
   #mainMenu .menu-profile strong{font-size:10px!important}
   #mainMenu .menu-profile .small{font-size:8px!important}
 }
+</style>
+
+
+<style id="mafia-settings-panel-visibility-fix-v1">
+/* نمایش مطمئن پنل تنظیمات؛ جلوگیری از تداخل قوانین display قدیمی */
+#menuInfo #settingsContent[hidden],
+#menuInfo #profileContent[hidden]{display:none!important}
+#menuInfo #settingsContent:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important}
+#menuInfo #profileContent:not([hidden]){display:block!important;visibility:visible!important;opacity:1!important}
+#menuInfo.menu-modal:not(.hidden) #settingsContent:not([hidden]){max-width:680px;margin:0 auto}
 </style>
 
 </body>
