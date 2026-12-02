@@ -4297,6 +4297,14 @@ async function loadPublicRooms() {
     // فقط اتاق‌هایی نمایش داده شوند که گرداننده واقعی دارند.
     const visibleRoomData = roomData.filter(item => item && item.hasModerator);
 
+    if (!visibleRoomData.length) {
+      const empty = document.createElement('div');
+      empty.className = 'room-empty';
+      empty.textContent = '♛ فعلاً اتاق فعالی با گرداننده وجود ندارد. اولین اتاق را تو بساز!';
+      container.replaceChildren(empty);
+      return;
+    }
+
     const scenarioLabels = {
       classic: 'کلاسیک',
       commando: 'تکاور',
