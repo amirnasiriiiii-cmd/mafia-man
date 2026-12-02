@@ -7669,3 +7669,61 @@ window.spinLuckyWheel=function(){
   background-size:70% 70%!important;
 }
 </style>
+
+<style id="mafia-main-menu-centered-profile-bottom-start-v1">
+/* منوی اصلی: پروفایل در مرکز، میانبرهای ظریف در دو طرف، شروع بازی پایین صفحه */
+#mainMenu{position:relative;min-height:calc(100dvh - 12px);padding-bottom:calc(100px + env(safe-area-inset-bottom))!important}
+#mainMenu .menu-top{
+  position:relative!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;min-height:72px!important;padding:5px 0!important;
+}
+#mainMenu .menu-profile{
+  position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;display:flex!important;
+  flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:4px!important;width:max-content!important;max-width:55%!important;
+  text-align:center!important;margin:0!important;z-index:2;
+}
+#mainMenu .menu-profile>div:last-child{display:flex;flex-direction:column;align-items:center;gap:2px}
+#mainMenu .menu-profile strong{font-size:13px!important;line-height:1.5}
+#mainMenu .menu-profile .small{font-size:9px!important}
+#mainMenu .menu-avatar{
+  width:48px!important;height:48px!important;flex:0 0 48px!important;
+  margin:0!important;border-radius:16px!important;overflow:hidden;
+}
+#mainMenu .menu-icons{
+  position:absolute!important;inset:0!important;display:block!important;
+  width:100%!important;height:100%!important;margin:0!important;
+  pointer-events:none!important;z-index:3;
+}
+#mainMenu .menu-icons .mafia-shortcut{
+  position:absolute!important;top:50%!important;transform:translateY(-50%)!important;
+  display:grid!important;place-items:center!important;
+  width:29px!important;height:29px!important;min-width:29px!important;
+  flex:0 0 29px!important;padding:5px!important;border-radius:9px!important;
+  opacity:.86;pointer-events:auto!important;
+}
+#mainMenu .menu-icons .settings-shortcut{left:4px!important}
+#mainMenu .menu-icons .ranking-shortcut{right:4px!important}
+#mainMenu .menu-icons .alert-shortcut{right:39px!important}
+#mainMenu .menu-icons .shortcut-art{width:16px!important;height:16px!important}
+#mainMenu .menu-hero{padding:16px 4px 12px!important}
+#mainMenu .menu-side{margin-top:4px!important}
+#mainMenu .menu-start{
+  position:fixed!important;left:50%!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;
+  transform:translateX(-50%)!important;z-index:1000!important;
+  width:min( calc(100% - 28px), 560px )!important;min-height:58px!important;
+  margin:0!important;border:1px solid #f4d99c!important;border-radius:15px!important;
+  box-shadow:0 8px 28px #000c,0 0 22px #d5a64b30!important;
+}
+@media(max-width:430px){
+  #mainMenu{padding-bottom:calc(88px + env(safe-area-inset-bottom))!important}
+  #mainMenu .menu-top{min-height:64px!important}
+  #mainMenu .menu-avatar{width:43px!important;height:43px!important;flex-basis:43px!important}
+  #mainMenu .menu-profile strong{font-size:12px!important}
+  #mainMenu .menu-icons .mafia-shortcut{width:26px!important;height:26px!important;min-width:26px!important;flex-basis:26px!important}
+  #mainMenu .menu-icons .alert-shortcut{right:35px!important}
+  #mainMenu .menu-icons .shortcut-art{width:14px!important;height:14px!important}
+  #mainMenu .menu-start{min-height:53px!important;font-size:18px!important}
+}
+</style>
