@@ -1546,6 +1546,8 @@ hr{border:0;border-top:1px solid #514638;margin:18px 0}
 #guestPresetAvatarPanel .preset-avatar-option .mafia-avatar-art,#presetAvatarPanel .preset-avatar-option .mafia-avatar-art{display:block;width:58px;height:58px;object-fit:cover;border-radius:50%;border:2px solid #c9a35d;box-shadow:0 0 13px #d5a84d33;}
 #guestPresetAvatarPanel .preset-avatar-option.selected,#presetAvatarPanel .preset-avatar-option.selected{border-color:#f3d38a;box-shadow:0 0 16px #d5a84d66;}
 @media(max-width:390px){#guestPresetAvatarPanel .preset-avatar-option .mafia-avatar-art,#presetAvatarPanel .preset-avatar-option .mafia-avatar-art{width:49px;height:49px;}}
+
+.room-setting-label{display:block;margin:10px 0 6px;color:#d8bd85;font-size:12px;font-weight:700}.room-setting-check{display:flex;align-items:center;gap:9px;margin-top:12px;padding:10px;border:1px solid #574326;border-radius:10px;background:#100d09;color:#e8d7b5;font-size:12px}.room-setting-check input{width:18px;height:18px;accent-color:#c69a4c;flex:0 0 auto}.room-extra-field{margin-top:10px}.room-timing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.room-timing-grid label{color:#d8bd85;font-size:11px}.room-timing-grid select{margin-top:5px;min-width:0}.room-advanced-settings{margin:14px 0;padding:12px;border:1px solid #9a743b;border-radius:13px;background:linear-gradient(145deg,#1b160e,#090909);color:#f1d69d}.room-advanced-settings summary{cursor:pointer;list-style:none;font-weight:900;font-size:13px}.room-advanced-settings summary::-webkit-details-marker{display:none}.room-advanced-settings summary span{float:left;color:#d6b36c;font-size:18px}.room-advanced-settings[open] summary{padding-bottom:8px;border-bottom:1px solid #594426}@media(max-width:360px){.room-timing-grid{grid-template-columns:1fr}.room-setting-check{font-size:11px}}
 </style>\n<style>
 /* MAFIA MAN — SPEAKING ROOM REDESIGN */
 
@@ -2640,6 +2642,42 @@ body:has(#welcome:not(.hidden))::before{
           </select>
         </div>
 
+        <div class="room-setting-block">
+          <div class="room-setting-title"><span class="room-setting-icon">✧</span><div><b>نام و هویت لابی</b><small>نام اختصاصی برای نمایش در فهرست اتاق‌ها</small></div></div>
+          <input id="roomTitle" class="room-setting-select" maxlength="40" placeholder="مثلاً خانواده مخفی">
+          <label class="room-setting-label" for="roomDescription">توضیح کوتاه</label>
+          <textarea id="roomDescription" class="room-setting-select" maxlength="180" rows="2" placeholder="قوانین یا حال‌وهوای این لابی..."></textarea>
+        </div>
+        <div class="room-setting-block">
+          <div class="room-setting-title"><span class="room-setting-icon">⌑</span><div><b>حریم خصوصی و دسترسی</b><small>مشخص کن چه کسانی بتوانند وارد اتاق شوند</small></div></div>
+          <select id="roomPrivacy" class="room-setting-select" onchange="updateRoomPrivacyFields()">
+            <option value="public" selected>عمومی — نمایش در فهرست اتاق‌ها</option><option value="private">خصوصی — ورود با کد و رمز</option><option value="invite">فقط دعوتی — ورود با کد اختصاصی</option>
+          </select>
+          <div id="roomPasswordWrap" class="room-extra-field hidden"><label class="room-setting-label" for="roomPassword">رمز عبور لابی</label><input id="roomPassword" class="room-setting-select" type="password" minlength="4" maxlength="32" placeholder="حداقل ۴ کاراکتر"></div>
+          <div class="room-setting-check"><input id="allowSpectators" type="checkbox"><label for="allowSpectators">اجازه تماشای زنده بدون ورود به بازی</label></div>
+        </div>
+        <details class="room-advanced-settings">
+          <summary>تنظیمات پیشرفته لابی <span>＋</span></summary>
+          <div class="room-setting-block">
+            <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>مدیریت و گرداننده کمکی</b><small>سازنده همیشه گرداننده اصلی باقی می‌ماند</small></div></div>
+            <input id="assistantModeratorName" class="room-setting-select" maxlength="40" placeholder="نام بازیکن گرداننده کمکی (اختیاری)">
+            <div class="room-setting-check"><input id="autoStartRoom" type="checkbox"><label for="autoStartRoom">شروع خودکار با آماده‌شدن حداقل ۴ بازیکن</label></div>
+          </div>
+          <div class="room-setting-block">
+            <div class="room-setting-title"><span class="room-setting-icon">◈</span><div><b>محدودیت ورود</b><small>برای لابی رقابتی، حداقل سطح بازیکن تعیین کن</small></div></div>
+            <select id="minimumPlayerLevel" class="room-setting-select"><option value="1">بدون محدودیت سطح</option><option value="5">حداقل سطح ۵</option><option value="10">حداقل سطح ۱۰</option><option value="20">حداقل سطح ۲۰</option></select>
+            <label class="room-setting-label" for="roomLanguage">زبان لابی</label><select id="roomLanguage" class="room-setting-select"><option value="fa">فارسی</option><option value="en">English</option></select>
+          </div>
+          <div class="room-setting-block">
+            <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان‌بندی اختصاصی مراحل</b><small>زمان دفاع طبق قانون بازی یک دقیقه است</small></div></div>
+            <div class="room-timing-grid">
+              <label>شب<select id="nightDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
+              <label>گفت‌وگو<select id="dayDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
+              <label>رأی‌گیری<select id="voteDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
+            </div>
+            <div class="room-setting-check"><input id="enableMusic" type="checkbox" checked><label for="enableMusic">موسیقی پس‌زمینه هنگام ورود به بازی روشن باشد</label></div>
+          </div>
+        </details>
         <div class="room-setup-footer">
           <div class="room-setup-note"><span>◆</span> تو به‌عنوان سازنده، گرداننده این اتاق خواهی بود.</div>
           <button class="wide gold-action room-create-submit" onclick="createRoom()"><span>♛</span> ساخت اتاق و ورود به بازی</button>
@@ -3455,6 +3493,13 @@ function openGameEntry(){
   $('lobbyWorkspace').classList.add('hidden');
 }
 
+function updateRoomPrivacyFields(){const p=$('roomPrivacy')?.value||'public';$('roomPasswordWrap')?.classList.toggle('hidden',p!=='private')}
+function collectRoomSettings(){
+ const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
+ if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
+ const duration=id=>Number($(id)?.value||60);
+ return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,assistantModeratorName:($('assistantModeratorName')?.value||'').trim().slice(0,40),autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:duration('nightDuration'),day:duration('dayDuration'),vote:duration('voteDuration'),defense:60},enableMusic:!!$('enableMusic')?.checked};
+}
 function toggleRoomCreationSettings(open){
   const panel=$('roomCreationSettings');
   const button=$('openRoomBuilder');
@@ -4316,8 +4361,9 @@ async function createRoom() {
     }
 
     const mode = window.mafiaLobbyMode || 'friendly';
+    const roomSettings = collectRoomSettings();
     const roomcode =
-      (mode === 'professional' ? 'P-' : 'F-') +
+      (roomSettings.privacy === 'private' ? 'R-' : roomSettings.privacy === 'invite' ? 'I-' : (mode === 'professional' ? 'P-' : 'F-')) +
       Math.random().toString(36).substring(2, 8).toUpperCase();
 
     const maxplayers = Number($('maxPlayers').value);
@@ -4355,9 +4401,10 @@ async function createRoom() {
         winner: ''
       }
     });
-
     roomId = created.$id;
-
+    try {
+      await db.createRow({databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),data:{roomcode,userId,PlayerName:userName||getName(),content:JSON.stringify(roomSettings),phase:'lobby',messageType:'room_settings',targetUserId:'',isRead:false}});
+    } catch(settingsError) { console.warn('Room settings metadata could not be saved:',settingsError); }
     const joined = await enterRoom(roomcode);
 
     if (!joined) {
@@ -4598,12 +4645,8 @@ async function loadPublicRooms() {
     const rooms = (result.rows || []).filter(room => {
       const code = (room.roomcode || '').toUpperCase();
 
-      return mode === 'professional'
-        ? code.startsWith('P-')
-        : (
-            code.startsWith('F-') ||
-            (!code.startsWith('P-') && !code.startsWith('F-'))
-          );
+      if (code.startsWith('R-') || code.startsWith('I-')) return false;
+      return mode === 'professional' ? code.startsWith('P-') : code.startsWith('F-');
     });
 
     container.replaceChildren();
