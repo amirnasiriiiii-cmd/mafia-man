@@ -58,8 +58,23 @@ function independentCount(n) {
 export default async ({ req, res, log, error }) => {
   try {
     const headers = req.headers || {};
-    const userId = headers['x-appwrite-user-id'];
-    const apiKey = process.env.APPWRITE_API_KEY || headers['x-appwrite-key'];
+    const getHeader = (name) => {
+      if (headers && typeof headers.get === 'function') {
+        return headers.get(name) || '';
+      }
+      const wanted = String(name).toLowerCase();
+      for (const [key, value] of Object.entries(headers || {})) {
+        if (String(key).toLowerCase() === wanted) {
+          return Array.isArray(value) ? value[0] : value;
+        }
+      }
+      return '';
+    };
+    const userId = String(getHeader('x-appwrite-user-id') || '').trim();
+
+    // Server API keys must only come from the function's protected environment.
+    // Do not accept a key forwarded in request headers from a client.
+    const apiKey = String(process.env.APPWRITE_API_KEY || '').trim();
 
     if (!userId) {
       return res.json({
