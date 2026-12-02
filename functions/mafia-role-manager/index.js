@@ -11,6 +11,7 @@ const C = {
   players: '6b07b22000258b36e472',
   roles: '6b07b38700091cb0fcbe',
   votes: '6b0b64e800311c669e35',
+  messages: '6b07b4dd003d807c28e1',
 
   night: 60,
   discussion: 60,
@@ -207,6 +208,23 @@ export default async ({ req, res, log, error }) => {
       ]);
     }
 
+    async function getRoomSettings() {
+      try {
+        const rows = await list(C.messages, [
+          equal('roomcode', roomcode),
+          equal('messageType', 'room_settings')
+        ]);
+        const row = rows[0];
+        if (!row?.content) return {};
+        const parsed = JSON.parse(row.content);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (settingsError) {
+        // اتاق‌های قدیمی ممکن است رکورد تنظیمات نداشته باشند؛
+        // در این حالت از زمان پیش‌فرض ثبت‌شده روی خود اتاق استفاده می‌شود.
+        return {};
+      }
+    }
+
     async function clearVotes(phaseName) {
       const rows = await getVotes(phaseName);
       for (const row of rows) {
@@ -284,14 +302,23 @@ export default async ({ req, res, log, error }) => {
 
     
 async function phase(next) {
+  const settings = await getRoomSettings();
+  const timings = settings.timings && typeof settings.timings === 'object'
+    ? settings.timings
+    : {};
+  const fallback = Number(room.phaseDuration || C.night);
+  const safeDuration = value => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 15 && n <= 600 ? n : fallback;
+  };
   const duration =
     next === 'night'
-      ? Number(room.nightDuration || C.night)
+      ? safeDuration(timings.night ?? room.nightDuration ?? fallback)
       : next === 'discussion'
-        ? Number(room.discussionDuration || C.discussion)
+        ? safeDuration(timings.day ?? room.discussionDuration ?? fallback)
         : next === 'defense'
-          ? C.defense
-          : Number(room.votingDuration || C.voting);
+          ? 60
+          : safeDuration(timings.vote ?? room.votingDuration ?? fallback);
 
   const changes = {
     currentphase: next,
@@ -616,18 +643,18 @@ async function checkWinner() {
 
       await update(C.rooms, room.$id, {
         status: 'active',
-        currentphase: 'night',
         isPaused: false,
         winner: '',
-        phaseDuration: C.night,
-        phaseStartedAt: new Date().toISOString(),
         currentSpeakerId: ''
       });
+      await reload();
+      const initialDuration = await phase('night');
 
       return res.json({
         success: true,
         message: 'بازی شروع شد.',
         phase: 'night',
+        duration: initialDuration,
         scenario,
         playerCount: players.length
       });
