@@ -3629,8 +3629,24 @@ async function refreshProfessionalLobby(){
     $('proPlayerXp').textContent=xp.toLocaleString('fa-IR');
     $('proPlayerRank').textContent=p.rank?('#'+Number(p.rank)).toLocaleString('fa-IR'):'—';
     const unlocked=level>=3;
-    if(note){note.classList.toggle('is-locked',!unlocked);note.classList.toggle('is-open',unlocked);note.textContent=unlocked?'♛ دسترسی فعال است؛ می‌توانی اتاق‌های لیگ حرفه‌ای را ببینی و بسازی.':'🔒 برای ورود به لیگ حرفه‌ای به سطح ۳ نیاز داری. '+Math.max(0,500-xp).toLocaleString('fa-IR')+' XP تا حداقل امتیاز پیشنهادی باقی مانده است.'}
-    const builder=$('openRoomBuilder');if(builder)builder.disabled=!unlocked;
+    let official={authorized:false};
+    try{official=await callSocial('checkOfficialModerator')||{authorized:false};}catch(roleError){console.warn('Official moderator check:',roleError);}
+    window.mafiaOfficialModerator=official.authorized===true;
+    const canCreate=unlocked&&window.mafiaOfficialModerator;
+    if(note){
+      note.classList.toggle('is-locked',!canCreate);
+      note.classList.toggle('is-open',canCreate);
+      note.textContent=!unlocked
+        ? '🔒 برای ورود به لیگ حرفه‌ای به سطح ۳ نیاز داری.'
+        : canCreate
+          ? '♛ دسترسی گرداننده رسمی تأیید شد؛ امکان ساخت اتاق حرفه‌ای فعال است.'
+          : '🔒 ساخت اتاق در لابی حرفه‌ای فقط برای گردانندگان رسمی و مدیر اصلی مجاز است.';
+    }
+    const builder=$('openRoomBuilder');
+    if(builder){builder.disabled=!canCreate;builder.title=canCreate?'ساخت اتاق حرفه‌ای':'فقط گردانندگان رسمی اجازه ساخت اتاق حرفه‌ای دارند.'}
+    const createPanel=$('roomCreationSettings');
+    if(createPanel&&!canCreate)createPanel.classList.add('hidden');
+    if(builder)builder.classList.toggle('hidden',!canCreate);
   }catch(error){
     if(note){note.className='pro-access-note is-locked';note.textContent='امکان بررسی رتبه از سرور وجود ندارد؛ برای جلوگیری از نمایش رتبه نادرست، ورود حرفه‌ای موقتاً غیرفعال است.'}
     const builder=$('openRoomBuilder');if(builder)builder.disabled=true;
@@ -4464,6 +4480,8 @@ async function createRoom() {
     const mode = window.mafiaLobbyMode || 'friendly';
     const roomSettings = collectRoomSettings();
     if(mode==='professional'){
+      const access=await callSocial('checkOfficialModerator');
+      if(access?.authorized!==true)throw new Error('فقط گردانندگان رسمی و مدیر اصلی اجازه ساخت اتاق در لابی حرفه‌ای را دارند.');
       const progress=professionalProgressCache||await callSocial('getProgressHub');
       const profile=progress?.myProfile||{};
       if(Number(profile.level||1)<3)throw new Error('برای ساخت اتاق حرفه‌ای باید به سطح ۳ برسی.');
