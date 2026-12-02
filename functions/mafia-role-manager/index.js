@@ -371,18 +371,20 @@ async function checkWinner() {
       .filter(r => MAFIA_ROLES.includes(r.role))
       .map(r => r.userId)
   );
+  const independentIds = new Set(
+    roles.filter(r => r.role === 'independent').map(r => r.userId)
+  );
 
-  const mafiaAlive = living.filter(
-    p => mafiaIds.has(p.UserId)
-  ).length;
-
+  const mafiaAlive = living.filter(p => mafiaIds.has(p.UserId)).length;
+  const independentAlive = living.filter(p => independentIds.has(p.UserId)).length;
   const otherAlive = living.length - mafiaAlive;
 
   let winner = '';
 
-  // تمام اعضای مافیا حذف شده‌اند.
+  // اگر مافیا حذف شود، مستقل‌های زنده طبق شرط برد مستقل پیروز می‌شوند؛
+  // در غیر این صورت پیروزی با شهروندان است.
   if (mafiaAlive === 0) {
-    winner = 'citizens';
+    winner = independentAlive > 0 ? 'independent' : 'citizens';
   }
   // تعداد مافیا به تعداد سایر بازیکنان رسیده یا بیشتر شده است.
   else if (mafiaAlive >= otherAlive) {
