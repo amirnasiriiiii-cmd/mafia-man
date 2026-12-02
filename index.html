@@ -3798,11 +3798,12 @@ async function saveRequiredProfile() {
  
 function getName(){return $('welcomeName').value.trim()||userName||'بازیکن'}
 function showAuth(mode){
- $('emailMode').classList.toggle('hidden',mode!=='email');
- $('guestMode').classList.toggle('hidden',mode!=='guest');
- $('emailTab').classList.toggle('active',mode==='email');
- $('guestTab').classList.toggle('active',mode==='guest');
+ const login=mode==='email';
+ $('emailMode').classList.toggle('hidden',!login);
+ $('registerMode').classList.toggle('hidden',login);
+ authSay('');
 }
+
 function phaseLabel(p){
  return({lobby:'لابی',night:'شب',discussion:'گفتگو',voting:'رأی‌گیری اولیه',
  defense:'دفاعیه یک‌دقیقه‌ای',finalVoting:'رأی خروج نهایی',
