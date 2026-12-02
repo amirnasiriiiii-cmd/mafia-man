@@ -3263,13 +3263,13 @@ const PRESET_AVATARS = {
 
 function mafiaAvatarArtwork(key) {
   const portraits = {
-    king:'https://randomuser.me/api/portraits/men/11.jpg',
-    boss:'https://randomuser.me/api/portraits/men/32.jpg',
+    king:'https://easy-peasy.ai/cdn-cgi/image/quality%3D95%2Cformat%3Dauto%2Cwidth%3D800/https%3A/media.easy-peasy.ai/f355a3a2-fc53-4c3b-85cb-8d8e5857e09d/48471f65-594b-4b2d-801c-7a38c2ff51bf.webp',
+    boss:'https://i.pinimg.com/originals/86/af/b2/86afb22c1ae47a9af5f06917e4443117.jpg',
     masked:'https://randomuser.me/api/portraits/men/45.jpg',
     detective:'https://randomuser.me/api/portraits/men/68.jpg',
     don:'https://randomuser.me/api/portraits/men/75.jpg',
-    queen:'https://randomuser.me/api/portraits/women/12.jpg',
-    donna:'https://randomuser.me/api/portraits/women/24.jpg',
+    queen:'https://pixu.ai/pixu/images/stock/__lz/lzea7694.jpg',
+    donna:'https://cdn.prompthero.com/n8x7cti15h0cgex43flwcg7zi4nd-flux-flux-11-pro-styleempire-black-and-white-film-stock-high-contrast-full-body-movie-clip-of-the-most-beautiful-detective-woman-in-the.jpg',
     duchess:'https://randomuser.me/api/portraits/women/44.jpg',
     rose:'https://randomuser.me/api/portraits/women/68.jpg',
     empress:'https://randomuser.me/api/portraits/women/79.jpg'
@@ -3277,7 +3277,7 @@ function mafiaAvatarArtwork(key) {
   return portraits[key] || portraits.boss;
 }
 
-function makeMafiaAvatarImage(key,alt){const img=document.createElement('img');img.src=mafiaAvatarArtwork(key);img.alt=alt||'آواتار مافیایی';img.loading='lazy';return img;}
+function makeMafiaAvatarImage(key,alt){const img=document.createElement('img');img.src=mafiaAvatarArtwork(key);img.alt=alt||'آواتار مافیایی';img.loading='lazy';img.classList.add('mafia-avatar-animated');return img;}
 // نمایش عکس یا آواتار بازیکن
 function renderPlayerAvatar(element, avatarRef, fallback) {
   if (!element) return;
@@ -7975,6 +7975,12 @@ window.spinLuckyWheel=function(){
 @keyframes mafiaAvatarFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.025)}}
 @keyframes mafiaAvatarGlow{from{filter:drop-shadow(0 0 2px #b88a3d55)}to{filter:drop-shadow(0 0 8px #e3bd6d99)}}
 @media(prefers-reduced-motion:reduce){#guestPresetAvatarPanel .mafia-avatar-art,#presetAvatarPanel .mafia-avatar-art{animation:none}}
+</style>
+<style id="mafia-avatar-motion">
+.mafia-avatar-animated{filter:grayscale(1) contrast(1.13) brightness(.82);object-fit:cover;animation:mafiaAvatarPulse 3.8s ease-in-out infinite;transform-origin:center;box-shadow:0 0 0 1px rgba(212,175,55,.55),0 0 15px rgba(212,175,55,.18)}
+.mafia-avatar-animated:hover{filter:grayscale(.65) contrast(1.16) brightness(1.02);transform:scale(1.045)}
+@keyframes mafiaAvatarPulse{0%,100%{filter:grayscale(1) contrast(1.13) brightness(.82)}50%{filter:grayscale(.72) sepia(.18) contrast(1.18) brightness(.98)}}
+@media(prefers-reduced-motion:reduce){.mafia-avatar-animated{animation:none}}
 </style>
 </body>
 </html>
