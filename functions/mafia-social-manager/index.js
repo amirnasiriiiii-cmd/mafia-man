@@ -359,6 +359,18 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
   return { success: true, playerRow: created, room, settings };
 }
 
+async function getRoomSnapshot(userId, roomcode) {
+  const code = clean(roomcode, 20).toUpperCase();
+  if (!code) throw new Error('کد اتاق ارسال نشده است.');
+  const room = await getRoom(code);
+  if (!room) throw new Error('اطلاعات اتاق پیدا نشد.');
+  const players = await getPlayers(code);
+  if (!players.some(player => player.UserId === userId)) {
+    throw new Error('برای مشاهده اطلاعات این اتاق باید عضو آن باشی.');
+  }
+  return { success: true, room, players };
+}
+
 async function getPublicRooms(mode = 'friendly') {
   const wantedMode = mode === 'professional' ? 'professional' : 'friendly';
   const rows = [];
@@ -2609,6 +2621,10 @@ module.exports = async (context) => {
 
           case 'getPublicRooms':
             result = await getPublicRooms(body.mode);
+            break;
+
+          case 'getRoomSnapshot':
+            result = await getRoomSnapshot(userId, roomcode);
             break;
 
           case 'leaveRoom':
