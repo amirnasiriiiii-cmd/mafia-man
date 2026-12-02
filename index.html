@@ -2524,7 +2524,7 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
   <div class="brand">MAFIA <span>MAN</span></div>
   <p class="small">THE CITY NEVER SLEEPS — THE SECRET FAMILY</p>
 
-  <div id="authHome" class="auth-page">
+  <div id="authHome" class="auth-page hidden">
     <h3>به قلمرو خانواده خوش آمدی</h3>
     <p class="small">برای ادامه، روش ورود خود را انتخاب کن.</p>
     <button class="wide" type="button" onclick="showAuth('login')">ورود به حساب کاربری</button>
@@ -2542,7 +2542,7 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
     <button class="wide secondary" type="button" onclick="showAuth('home')">بازگشت</button>
   </div>
 
-  <div id="profileSetup" class="hidden">
+  <div id="profileSetup">
     <div class="auth-profile-fields">
       <h3>ساخت هویت بازیکن</h3>
       <p class="small">اطلاعات پروفایل خود را تکمیل کن.</p>
@@ -2567,14 +2567,15 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
     </div>
   </div>
 
-  <div id="registrationMode" class="auth-page hidden">
+  <div id="registrationMode" class="auth-page">
     <h3>ثبت‌نام حساب جدید</h3>
     <label for="email">ایمیل</label>
     <input id="email" type="email" autocomplete="email" placeholder="name@example.com" dir="ltr">
     <label for="password">رمز عبور (حداقل ۸ کاراکتر)</label>
     <input id="password" type="password" autocomplete="new-password" placeholder="رمز عبور">
     <button class="wide" type="button" onclick="emailRegister()">ایجاد حساب و ورود</button>
-    <button class="wide secondary" type="button" onclick="showAuth('home')">بازگشت</button>
+    <button class="wide secondary" type="button" onclick="showAuth('login')">قبلاً حساب دارم؛ ورود</button>
+    <button class="wide secondary" type="button" onclick="showAuth('home')">گزینه‌های دیگر</button>
   </div>
 
   <div id="guestMode" class="auth-page hidden">
