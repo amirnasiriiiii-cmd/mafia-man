@@ -3470,7 +3470,7 @@ async function saveProfileChanges() {
 
 
 async function emailRegister() {
-  const button=$('#emailMode .wide.secondary');
+  const button=document.querySelector('#emailMode .wide.secondary');
   if(button?.disabled)return;
   const oldLabel=button?.textContent||'ساخت حساب جدید';
   try {
@@ -3503,7 +3503,7 @@ async function emailRegister() {
 }
 
 async function emailLogin() {
-  const button=$('#emailMode .wide:not(.secondary)');
+  const button=document.querySelector('#emailMode .wide:not(.secondary)');
   if(button?.disabled)return;
   const oldLabel=button?.textContent||'ورود به حساب';
   try {
