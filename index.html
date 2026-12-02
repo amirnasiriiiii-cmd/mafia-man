@@ -5075,7 +5075,6 @@ async function createRoom() {
 
     const mode = window.mafiaLobbyMode || 'friendly';
     const roomSettings = collectRoomSettings();
-    const storedRoomSettings = await prepareRoomSettingsForStorage(roomSettings);
     if(mode==='professional'){
       const access=await callSocial('checkOfficialModerator');
       if(access?.authorized!==true)throw new Error('فقط گردانندگان رسمی و مدیر اصلی اجازه ساخت اتاق در لابی حرفه‌ای را دارند.');
@@ -5101,38 +5100,17 @@ async function createRoom() {
       roomcode = created.roomcode;
       roomId = created.roomId;
     } else {
-      roomcode = (roomSettings.privacy === 'private' ? 'R-' : roomSettings.privacy === 'invite' ? 'I-' : 'F-') +
-        Math.random().toString(36).substring(2, 8).toUpperCase();
-      const created = await db.createRow({
-        databaseId: CFG.database, tableId: CFG.rooms, rowId: Appwrite.ID.unique(),
-        data: {
-          roomcode, hostId: userId, status: 'waiting', maxplayers,
-          currentphase: 'lobby', scenario, assistantModeratorId: '',
-          isPaused: false, phaseDuration, phaseStartedAt: new Date().toISOString(), winner: ''
-        }
+      const created = await callSocial('createFriendlyRoom', {
+        roomSettings,
+        maxplayers,
+        scenario,
+        phaseDuration
       });
-      roomId = created.$id;
-      try {
-        await db.createRow({
-          databaseId: CFG.database, tableId: CFG.messages, rowId: Appwrite.ID.unique(),
-          data: { roomcode, userId, PlayerName: userName || getName(), content: JSON.stringify(storedRoomSettings),
-            phase: 'lobby', messageType: 'room_settings', targetUserId: '', isRead: false }
-        });
-      } catch (settingsError) {
-        console.warn('Room settings metadata could not be saved:', settingsError);
-        if (roomSettings.privacy === 'private') {
-          try {
-            await db.deleteRow({
-              databaseId: CFG.database,
-              tableId: CFG.rooms,
-              rowId: roomId
-            });
-          } catch (cleanupError) {
-            console.error('Private room cleanup failed:', cleanupError);
-          }
-          throw new Error('تنظیمات امن اتاق خصوصی ذخیره نشد؛ برای جلوگیری از ورود بدون رمز، ساخت اتاق لغو شد.');
-        }
+      if (!created?.success || !created.roomcode || !created.roomId) {
+        throw new Error(created?.message || 'ساخت اتاق دوستانه در سرور ناموفق بود.');
       }
+      roomcode = created.roomcode;
+      roomId = created.roomId;
     }
     const joined = await enterRoom(roomcode);
 

@@ -1201,6 +1201,103 @@ async function createProfessionalRoom(userId, body) {
   return { success: true, roomId: created.$id, roomcode };
 }
 
+
+async function createFriendlyRoom(userId, body) {
+  if (!userId) throw new Error('ابتدا وارد حساب کاربری شو.');
+
+  const maxplayers = Number(body.maxplayers);
+  if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
+    throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+  }
+
+  const scenario = clean(body.scenario || 'classic', 30).toLowerCase();
+  const supportedScenarios = [
+    'classic', 'commando', 'negotiation', 'shadow_family',
+    'blood_contract', 'blackout', 'double_agent', 'jack', 'nostradamus'
+  ];
+  if (!supportedScenarios.includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
+  if (scenario !== 'classic' && maxplayers < 10) {
+    throw new Error('این سناریو حداقل به ۱۰ بازیکن نیاز دارد.');
+  }
+
+  const phaseDuration = Number(body.phaseDuration || 60);
+  if (![30, 45, 60, 90, 120].includes(phaseDuration)) {
+    throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
+  }
+
+  const input = body.roomSettings && typeof body.roomSettings === 'object' ? body.roomSettings : {};
+  const privacy = ['public', 'private', 'invite'].includes(input.privacy) ? input.privacy : 'public';
+  const timing = input.timings && typeof input.timings === 'object' ? input.timings : {};
+  const safeDuration = value => [30, 45, 60, 90, 120].includes(Number(value)) ? Number(value) : 60;
+  const settings = {
+    title: clean(input.title, 40),
+    description: clean(input.description, 180),
+    privacy,
+    password: privacy === 'private' ? clean(input.password, 80) : '',
+    allowSpectators: input.allowSpectators === true,
+    assistantModeratorName: clean(input.assistantModeratorName, 40),
+    autoStart: input.autoStart === true,
+    minimumPlayerLevel: Math.max(1, Math.min(100, Number(input.minimumPlayerLevel) || 1)),
+    language: input.language === 'en' ? 'en' : 'fa',
+    timings: {
+      night: safeDuration(timing.night),
+      day: safeDuration(timing.day),
+      vote: safeDuration(timing.vote),
+      defense: 60
+    },
+    enableMusic: input.enableMusic === true,
+    lobbyMode: 'friendly'
+  };
+
+  if (privacy === 'private' && settings.password.length < 4) {
+    throw new Error('برای اتاق خصوصی، رمز حداقل ۴ کاراکتری لازم است.');
+  }
+  if (privacy === 'private') {
+    Object.assign(settings, createRoomPasswordRecord(settings.password));
+    delete settings.password;
+  } else {
+    delete settings.password;
+  }
+
+  const prefix = privacy === 'private' ? 'R-' : privacy === 'invite' ? 'I-' : 'F-';
+  const roomcode = prefix + makeId().slice(0, 6).toUpperCase();
+  const created = await createRow(CONFIG.roomsTable, {
+    roomcode,
+    hostId: userId,
+    status: 'waiting',
+    maxplayers,
+    currentphase: 'lobby',
+    scenario,
+    assistantModeratorId: '',
+    isPaused: false,
+    phaseDuration,
+    phaseStartedAt: new Date().toISOString(),
+    winner: ''
+  });
+
+  try {
+    await createRow(CONFIG.messagesTable, {
+      roomcode,
+      userId,
+      PlayerName: settings.title || 'گرداننده اتاق',
+      content: JSON.stringify(settings),
+      phase: 'lobby',
+      messageType: 'room_settings',
+      targetUserId: '',
+      isRead: false
+    });
+  } catch (error) {
+    try {
+      await deleteRow(CONFIG.roomsTable, created.$id);
+    } catch (cleanupError) {
+      console.error('Friendly room cleanup failed:', cleanupError);
+    }
+    throw new Error('اتاق ساخته نشد؛ ذخیره تنظیمات اتاق ناموفق بود: ' + clean(error?.message || error, 300));
+  }
+
+  return { success: true, roomId: created.$id, roomcode };
+}
+
 async function adminDashboard(userId) {
   const ownerId = getOwnerId();
 
@@ -2234,6 +2331,7 @@ module.exports = async (context) => {
           'adminDashboard',
           'checkOfficialModerator',
           'createProfessionalRoom',
+          'createFriendlyRoom',
           'adminGrantModerator',
          'adminRevokeModerator',
 'getMyProfile',
@@ -2379,6 +2477,10 @@ module.exports = async (context) => {
 
           case 'createProfessionalRoom':
             result = await createProfessionalRoom(userId, body);
+            break;
+
+          case 'createFriendlyRoom':
+            result = await createFriendlyRoom(userId, body);
             break;
 
           case 'adminGrantModerator':
