@@ -4445,16 +4445,18 @@ async function refreshPlayers(){
   if(list){
    list.innerHTML='';
 
-   roomPlayers.forEach((p,index)=>{
+   // میزبان روی صندلی اختصاصی گرداننده نمایش داده می‌شود؛
+  // بنابراین در فهرست صندلی‌های بازیکنان تکرار نمی‌شود.
+  roomPlayers
+   .filter(p=>p.UserId!==currentHost)
+   .forEach((p,index)=>{
     const name=p.PlayerName||'بازیکن';
     const initial=Array.from(name.trim())[0]||'♟';
     const alive=p.isAlive===false;
-    const isHost=p.UserId===currentHost;
 
     const li=document.createElement('li');
     li.className='royal-player-card';
-
-    if(isHost)li.classList.add('is-host');
+    li.dataset.userId=p.UserId;
     if(alive)li.classList.add('is-out');
 
     const avatar=document.createElement('div');
@@ -5637,8 +5639,10 @@ setupVoiceControls();
   function decorateSpeaker() {
     document.querySelectorAll(
       '#players .royal-player-card'
-    ).forEach((card, index) => {
-      const player = roomPlayers[index];
+    ).forEach(card => {
+      const player = roomPlayers.find(
+        p => p.UserId === card.dataset.userId
+      );
       if (!player) return;
 
       card.querySelectorAll('.mafia-turn-badge')
