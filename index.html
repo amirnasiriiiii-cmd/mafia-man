@@ -2659,7 +2659,7 @@ storage=new Appwrite.Storage(client);
 
 }catch(e){sdkError=e.message;console.error(e)}
 let userId='',userName='',currentRoom='',currentHost='',myPlayerRow='',savedAvatarRef='';
-let roomPlayers=[],ready=false,currentPhase='lobby',currentSpeakerId='',currentDefenseTargetId='',myRole='';
+let roomPlayers=[],ready=false,currentPhase='lobby',currentSpeakerId='',currentDefenseTargetId='',myRole='',hasNightWeapon=false;
 let isModerator=false,isPaused=false;
 let refreshInterval=null,timerInterval=null,secondsLeft=60;
 let advancingPhase=false,refreshing=false,lastPhase='';
@@ -4924,9 +4924,11 @@ $('gamePanel').classList.toggle(
 
    const state=await callRole('getState');
    currentDefenseTargetId=state?.room?.defenseTargetId||'';
+   hasNightWeapon=state?.hasGun===true;
   }else{
    $('timer').textContent='۶۰';
    secondsLeft=60;
+   hasNightWeapon=false;
   }
 
   renderActions();
@@ -5120,7 +5122,72 @@ function renderActions(){
    area.textContent='در این مرحله اقدام ویژه‌ای لازم نیست.';
   }
 }
- /* درخواست صحبت */
+function renderNightControls(area,targets){
+ const me=roomPlayers.find(p=>p.UserId===userId);
+ if(!me||me.isAlive===false){addNote(area,'بازیکن حذف‌شده امکان انجام عملیات شب را ندارد.');return;}
+ const alivePlayers=roomPlayers.filter(p=>p.isAlive!==false);
+ const role=myRole||'';
+ const addTargetControl=(options,label)=>{
+  if(!options.length){addNote(area,'هدف فعالی برای انتخاب وجود ندارد.');return false;}
+  area.append(createPlayerSelect('actionTarget',options,label));return true;
+ };
+ const runAction=label=>addActionButton(area,label,nightAction);
+ if(hasNightWeapon){
+  addNote(area,'یک اسلحه برای این شب به شما سپرده شده است؛ هدف زنده را انتخاب کن.');
+  if(addTargetControl(targets,'هدف شلیک را انتخاب کن'))runAction('شلیک با اسلحه دریافتی');
+  return;
+ }
+ if(['godfather','mafia','recruited_mafia'].includes(role)){
+  addNote(area,'عملیات گروه مافیا: هدف حمله شب را انتخاب کن.');
+  if(addTargetControl(targets,'هدف حمله مافیا'))runAction('ثبت حمله شب مافیا');return;
+ }
+ if(role==='doctor'){
+  addNote(area,'دکتر می‌تواند یکی از بازیکنان زنده، حتی خودش را نجات دهد.');
+  if(addTargetControl(alivePlayers,'بازیکن برای نجات'))runAction('ثبت نجات دکتر');return;
+ }
+ if(role==='guard'){
+  addNote(area,'نگهبان باید از یک بازیکن دیگر محافظت کند.');
+  if(addTargetControl(targets,'بازیکن برای محافظت'))runAction('ثبت محافظت نگهبان');return;
+ }
+ if(role==='detective'){
+  addNote(area,'یک بازیکن را برای بررسی هویت انتخاب کن.');
+  if(addTargetControl(targets,'بازیکن برای استعلام'))runAction('بررسی کارآگاه');return;
+ }
+ if(role==='sniper'){
+  addNote(area,'تک‌تیرانداز در کل بازی فقط یک بار می‌تواند شلیک کند.');
+  if(addTargetControl(targets,'هدف شلیک'))runAction('ثبت شلیک تک‌تیرانداز');return;
+ }
+ if(role==='journalist'){
+  addNote(area,'خبرنگار می‌تواند وضعیت جذب‌شدن یک بازیکن را بررسی کند.');
+  if(addTargetControl(targets,'بازیکن برای بررسی'))runAction('بررسی خبرنگار');return;
+ }
+ if(role==='negotiator'){
+  addNote(area,'مذاکره‌کننده پس از حذف یکی از اعضای مافیا می‌تواند شهروند یا زره‌پوش را جذب کند.');
+  const ability=document.createElement('select');ability.id='specialAbility';
+  const option=document.createElement('option');option.value='recruit';option.textContent='جذب بازیکن';ability.append(option);area.append(ability);
+  if(addTargetControl(targets,'بازیکن واجد شرایط جذب'))runAction('ثبت مذاکره و جذب');return;
+ }
+ if(role==='nato'){
+  addNote(area,'ناتو یک بار در بازی می‌تواند نقش یک بازیکن را حدس بزند.');
+  if(!addTargetControl(targets,'بازیکن برای حدس نقش'))return;
+  const guess=document.createElement('select');guess.id='guessRole';
+  const first=document.createElement('option');first.value='';first.textContent='نقش احتمالی را انتخاب کن';guess.append(first);
+  Object.entries(ROLE_NAMES).forEach(([key,value])=>{const option=document.createElement('option');option.value=key;option.textContent=value;guess.append(option);});
+  area.append(guess);runAction('ثبت حدس ناتو');return;
+ }
+ if(role==='hostage_taker'){
+  addNote(area,'گروگان‌گیر می‌تواند توانایی شبانه خود را روی یک بازیکن زنده اجرا کند.');
+  if(addTargetControl(targets,'هدف گروگان‌گیری'))runAction('ثبت گروگان‌گیری');return;
+ }
+ if(role==='gunner'){
+  addNote(area,'تفنگدار می‌تواند یک اسلحه برای بازیکن دیگری ارسال کند؛ دریافت‌کننده در همین شب امکان شلیک دارد.');
+  if(addTargetControl(targets,'بازیکن دریافت‌کننده اسلحه'))runAction('ارسال اسلحه');return;
+ }
+ addNote(area,'نقش شما در این شب عملیات ویژه‌ای ندارد.');
+}
+
+
+/* درخواست صحبت */
  async function requestSpeakFromUI(){
  try{
   const targetId=$('speakTarget')?.value;
@@ -5295,6 +5362,7 @@ async function nightAction(){
    data.ability='guess';
    data.guessRole=guessRole;
   }
+  if(hasNightWeapon && myRole!=='gunner')data.ability='gunner_shoot';
 
   const r=await callRole('nightAction',data);
   say(r.message||'اقدام شب ثبت شد.');
