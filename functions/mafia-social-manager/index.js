@@ -1753,7 +1753,8 @@ async function requestFamilyAlliance(userId,b){await ensureFamilyStorage();const
 const HUB_TABLES = {
   activity: 'mm_activity_2026',
   tournaments: 'mm_tournaments_2026',
-  tournamentMembers: 'mm_tournament_members_2026'
+  tournamentMembers: 'mm_tournament_members_2026',
+  missionClaims: 'mm_mission_claims_2026'
 };
 async function ensureHubTable(id,name,columns){
   try { await api('/tablesdb/'+CONFIG.databaseId+'/tables/'+id); return; }
@@ -1788,6 +1789,13 @@ async function ensureHubStorage(){
     {key:'userId',type:'varchar',size:100,required:true},
     {key:'playerName',type:'varchar',size:80,required:true},
     {key:'joinedAt',type:'datetime',required:true}
+  ]);
+  await ensureHubTable(HUB_TABLES.missionClaims,'MAFIA MAN Mission Claims',[
+    {key:'userId',type:'varchar',size:100,required:true},
+    {key:'missionId',type:'varchar',size:32,required:true},
+    {key:'dateKey',type:'varchar',size:10,required:true},
+    {key:'reward',type:'integer',required:true},
+    {key:'claimedAt',type:'datetime',required:true}
   ]);
 }
 async function recordHubEvent(userId,b){
@@ -1844,12 +1852,48 @@ async function getProgressHub(userId){
     success:true,leaderboard:ranked,activities:activities.slice(-40).reverse(),
     tournaments:tournaments.filter(t=>t.status!=='cancelled').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),
     myTournamentIds:members.map(m=>m.tournamentId),
+    claimedMissionIds:(await listRows(HUB_TABLES.missionClaims,[equalQuery('userId',userId),equalQuery('dateKey',today)])).map(x=>x.missionId),
+    wallet:{balance:Number((await getWallet(userId)).balance||0)},
     missions:[
       {id:'play1',title:'یک بازی کامل انجام بده',target:1,progress:Math.min(1,todayGames),reward:30},
       {id:'play3',title:'سه بازی در یک روز انجام بده',target:3,progress:Math.min(3,todayGames),reward:80},
       {id:'speech1',title:'در گفتگوی روز شرکت کن',target:1,progress:Math.min(1,todaySpeech),reward:20}
     ]
   };
+}
+async function claimHubMission(userId,b){
+  await ensureHubStorage();
+  const missionId=clean(b.missionId,32);
+  const today=new Date().toISOString().slice(0,10);
+  const definitions={
+    play1:{reward:30,target:1,type:'game_result'},
+    play3:{reward:80,target:3,type:'game_result'},
+    speech1:{reward:20,target:1,type:'speech'}
+  };
+  const mission=definitions[missionId];
+  if(!mission) throw Error('مأموریت معتبر نیست.');
+  const existing=await listRows(HUB_TABLES.missionClaims,[
+    equalQuery('userId',userId),equalQuery('missionId',missionId),equalQuery('dateKey',today)
+  ]);
+  if(existing.length) throw Error('پاداش این مأموریت امروز دریافت شده است.');
+  const activity=await listRows(HUB_TABLES.activity,[equalQuery('userId',userId),equalQuery('type',mission.type)]);
+  const progress=activity.filter(x=>String(x.createdAt||'').slice(0,10)===today).length;
+  if(progress<mission.target) throw Error('هنوز شرایط دریافت این پاداش کامل نشده است.');
+  const wallet=await getWallet(userId);
+  const before=Number(wallet.balance||0);
+  const tx=(await createStoreTransaction()).$id;
+  try{
+    await stageStoreOperations(tx,[
+      {action:'increment',databaseId:CONFIG.databaseId,tableId:CONFIG.walletsTable,rowId:wallet.$id,data:{column:'balance',value:mission.reward,min:0}},
+      {action:'create',databaseId:CONFIG.databaseId,tableId:HUB_TABLES.missionClaims,rowId:randomUUID(),data:{userId,missionId,dateKey:today,reward:mission.reward,claimedAt:new Date().toISOString()}},
+      {action:'create',databaseId:CONFIG.databaseId,tableId:CONFIG.transactionsTable,rowId:randomUUID(),data:{userId,transactionType:'mission_reward',amount:mission.reward,balanceBefore:before,balanceAfter:before+mission.reward,itemId:'',itemName:'',quantity:1,targetUserId:'',targetUserName:'',description:'پاداش مأموریت روزانه '+missionId,referenceId:tx}}
+    ]);
+    await finishStoreTransaction(tx,true);
+  }catch(e){
+    try{await finishStoreTransaction(tx,false)}catch(_){}
+    throw e;
+  }
+  return {success:true,reward:mission.reward,message:'پاداش مأموریت به کیف پول اضافه شد.'};
 }
 async function createHubTournament(userId,b){
   await ensureHubStorage();
@@ -1931,6 +1975,7 @@ module.exports = async (context) => {
           'getStoreTransactions',
           // Player hub actions do not belong to a game room.
           'getProgressHub',
+          'claimHubMission',
           'recordHubEvent',
           'createHubTournament',
           'joinHubTournament',
@@ -2099,6 +2144,9 @@ case 'requestFamilyAlliance': result=await requestFamilyAlliance(userId,body); b
 
           case 'getProgressHub':
             result = await getProgressHub(userId);
+            break;
+          case 'claimHubMission':
+            result = await claimHubMission(userId, body);
             break;
           case 'recordHubEvent':
             result = await recordHubEvent(userId, body);
