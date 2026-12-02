@@ -1896,11 +1896,14 @@ async function getProgressHub(userId){
     level:Number(p.level||1),xp:Number(p.xp||0),
     wins:Number(p.wins||0),gamesPlayed:Number(p.gamesPlayed||0)
   }));
+  const sortedProfiles=profiles.slice().sort((a,b)=>(Number(b.xp||0)-Number(a.xp||0))||(Number(b.wins||0)-Number(a.wins||0)));
+  const myProfile=profiles.find(p=>p.userId===userId)||null;
+  const myRank=sortedProfiles.findIndex(p=>p.userId===userId)+1;
   const today=new Date().toISOString().slice(0,10);
   const todayGames=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='game_result').length;
   const todaySpeech=activities.filter(a=>String(a.createdAt||'').slice(0,10)===today&&a.type==='speech').length;
   return {
-    success:true,leaderboard:ranked,families:await (async()=>{try{await ensureFamilyStorage();return (await listRows(FAMILY_TABLES.families)).sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,20).map((f,i)=>({rank:i+1,name:f.name,tag:f.tag,score:Number(f.score||0),memberCount:Number(f.memberCount||0)}))}catch(e){console.warn('Family honors unavailable:',e.message);return []}})(),activities:activities.slice(-40).reverse(),
+    success:true,myProfile:myProfile?{username:myProfile.username||myProfile.firstName||'بازیکن',level:Number(myProfile.level||1),xp:Number(myProfile.xp||0),wins:Number(myProfile.wins||0),losses:Number(myProfile.losses||0),gamesPlayed:Number(myProfile.gamesPlayed||0),rank:myRank||null}:null,leaderboard:ranked,families:await (async()=>{try{await ensureFamilyStorage();return (await listRows(FAMILY_TABLES.families)).sort((a,b)=>Number(b.score||0)-Number(a.score||0)).slice(0,20).map((f,i)=>({rank:i+1,name:f.name,tag:f.tag,score:Number(f.score||0),memberCount:Number(f.memberCount||0)}))}catch(e){console.warn('Family honors unavailable:',e.message);return []}})(),activities:activities.slice(-40).reverse(),
     tournaments:tournaments.filter(t=>t.status!=='cancelled').sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt))),
     myTournamentIds:members.map(m=>m.tournamentId),
     claimedMissionIds:(await listRows(HUB_TABLES.missionClaims,[equalQuery('userId',userId),equalQuery('dateKey',today)])).map(x=>x.missionId),
