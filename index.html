@@ -2058,22 +2058,12 @@ body:has(#welcome:not(.hidden))::before{
 
  <div class="tabs">
   <button id="emailTab" type="button"
-    onclick="
-      document.getElementById('emailMode').classList.remove('hidden');
-      document.getElementById('guestMode').classList.add('hidden');
-      this.classList.add('active');
-      document.getElementById('guestTab').classList.remove('active');
-    ">
+    onclick="showAuth('email')">
     ورود با ایمیل
   </button>
 
   <button id="guestTab" type="button" class="active"
-    onclick="
-      document.getElementById('guestMode').classList.remove('hidden');
-      document.getElementById('emailMode').classList.add('hidden');
-      this.classList.add('active');
-      document.getElementById('emailTab').classList.remove('active');
-    ">
+    onclick="showAuth('guest')">
     ورود مهمان
   </button>
 </div>
@@ -3132,11 +3122,13 @@ async function saveRequiredProfile() {
   // ذخیره تنظیمات در Appwrite؛ خطای این بخش مانع ورود نمی‌شود
   try {
     await account.updatePrefs({
-      ...oldPrefs,
-      playerName: name,
-      playerAge: age,
-      playerGender: gender,
-      playerAvatarRef: savedAvatarRef
+      prefs: {
+        ...oldPrefs,
+        playerName: name,
+        playerAge: age,
+        playerGender: gender,
+        playerAvatarRef: savedAvatarRef
+      }
     });
   } catch (error) {
     console.warn('Saving profile preferences failed:', error);
@@ -3478,95 +3470,75 @@ async function saveProfileChanges() {
 
 
 async function emailRegister() {
+  const button=$('#emailMode .wide.secondary');
+  if(button?.disabled)return;
+  const oldLabel=button?.textContent||'ساخت حساب جدید';
   try {
+    if(button){button.disabled=true;button.textContent='در حال ساخت حساب...'}
     requireSdk();
-
-    const email = $('email').value.trim();
-    const password = $('password').value;
-    const name = $('welcomeName').value.trim();
-    const ageText = $('playerAge').value.trim();
-    const gender = $('playerGender').value;
-
-    // بررسی اطلاعات هویتی قبل از ساخت حساب
-    if (!name || name.length < 2) {
-      throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
-    }
-
-    const age = Number(ageText);
-
-    if (!ageText || !Number.isInteger(age) || age < 1 || age > 120) {
-      throw new Error('سن معتبر بین ۱ تا ۱۲۰ سال وارد کن.');
-    }
-
-    if (!['male', 'female', 'other'].includes(gender)) {
-      throw new Error('لطفاً جنسیت را انتخاب کن.');
-    }
-
-    if (!email) {
-      throw new Error('ایمیل را وارد کن.');
-    }
-
-    if (!password || password.length < 8) {
-      throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
-    }
-
-    // ساخت حساب پس از تأیید اطلاعات
-    await account.create({
-      userId: Appwrite.ID.unique(),
-      email,
-      password,
-      name
-    });
-
-    await account.createEmailPasswordSession({
-      email,
-      password
-    });
-
-    // ذخیره اطلاعات پروفایل
+    const email=$('email').value.trim().toLowerCase();
+    const password=$('password').value;
+    const name=$('welcomeName').value.trim();
+    const ageText=$('playerAge').value.trim();
+    const gender=$('playerGender').value;
+    if(!name||name.length<2)throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
+    const age=Number(ageText);
+    if(!ageText||!Number.isInteger(age)||age<1||age>120)throw new Error('سن معتبر بین ۱ تا ۱۲۰ سال وارد کن.');
+    if(!['male','female','other'].includes(gender))throw new Error('لطفاً جنسیت را انتخاب کن.');
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('یک ایمیل معتبر وارد کن.');
+    if(!password||password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
+    authSay('در حال ساخت حساب امن...');
+    await account.create({userId:Appwrite.ID.unique(),email,password,name});
+    authSay('حساب ساخته شد؛ در حال ورود...');
+    await account.createEmailPasswordSession({email,password});
     await saveRequiredProfile();
-
-    // ورود به بازی
     await enterApp();
-
-  } catch (error) {
-    console.error('Register error:', error);
-    authSay(error.message || 'ساخت حساب ناموفق بود.');
+    authSay('');
+  } catch(error) {
+    console.error('Register error:',error);
+    authSay(error?.message||'ساخت حساب ناموفق بود. دوباره تلاش کن.');
+  } finally {
+    if(button){button.disabled=false;button.textContent=oldLabel}
   }
 }
-
-
-
 
 async function emailLogin() {
+  const button=$('#emailMode .wide:not(.secondary)');
+  if(button?.disabled)return;
+  const oldLabel=button?.textContent||'ورود به حساب';
   try {
+    if(button){button.disabled=true;button.textContent='در حال ورود...'}
     requireSdk();
-
-    const email = $('email').value.trim();
-    const password = $('password').value;
-
-    if (!email || !password) {
-      throw new Error('ایمیل و رمز عبور را وارد کن.');
+    const email=$('email').value.trim().toLowerCase();
+    const password=$('password').value;
+    if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('ایمیل معتبر را وارد کن.');
+    if(!password)throw new Error('رمز عبور را وارد کن.');
+    authSay('در حال بررسی حساب...');
+    await account.createEmailPasswordSession({email,password});
+    const u=await account.get();
+    userId=u.$id;
+    let prefs={};
+    try{
+      const result=await account.getPrefs();
+      prefs=result?.prefs&&typeof result.prefs==='object'?result.prefs:(result||{});
+    }catch(error){console.warn('Profile preferences unavailable:',error)}
+    if(!$('welcomeName').value.trim())$('welcomeName').value=prefs.playerName||u.name||'';
+    if(!$('playerAge').value.trim()&&prefs.playerAge)$('playerAge').value=String(prefs.playerAge);
+    if(!$('playerGender').value&&prefs.playerGender)$('playerGender').value=prefs.playerGender;
+    if(!localStorage.getItem('mafiaManGuestAvatar')&&prefs.playerAvatarRef){
+      savedAvatarRef=prefs.playerAvatarRef;
+      localStorage.setItem('mafiaManGuestAvatar',savedAvatarRef);
     }
-
-    // ایجاد نشست با حساب ایمیلی؛ حتی اگر قبلاً مهمان بوده‌ای
-    await account.createEmailPasswordSession({
-      email,
-      password
-    });
-
-    // بررسی و ذخیره اطلاعات پروفایل
     await saveRequiredProfile();
-
-    // ورود به بازی
     await enterApp();
-
-  } catch (error) {
-    console.error('Login error:', error);
-    authSay(error.message || 'ورود با ایمیل ناموفق بود.');
+    authSay('');
+  } catch(error) {
+    console.error('Login error:',error);
+    authSay(error?.message||'ورود با ایمیل ناموفق بود. ایمیل و رمز عبور را بررسی کن.');
+  } finally {
+    if(button){button.disabled=false;button.textContent=oldLabel}
   }
 }
-
 
 
 async function ensureAuth(){
@@ -3578,8 +3550,13 @@ async function enterApp(){
  requireSdk();
  const u=await account.get();
  userId=u.$id;
- userName=getName()||u.name||'بازیکن';
-await loadSavedAvatar();
+ let prefs={};
+ try{
+   const result=await account.getPrefs();
+   prefs=result?.prefs&&typeof result.prefs==='object'?result.prefs:(result||{});
+ }catch(error){console.warn('Profile preferences unavailable:',error)}
+ userName=$('welcomeName')?.value.trim()||prefs.playerName||u.name||'بازیکن';
+ $('welcomeName').value=userName;
  $('welcome').classList.add('hidden');
  $('app').classList.remove('hidden');
  $('userLabel').textContent='بازیکن: '+userName;
@@ -3587,7 +3564,8 @@ await loadSavedAvatar();
  $('mainMenu').classList.remove('hidden');
  $('entry').classList.add('hidden');
  $('game').classList.add('hidden');
- await loadPublicRooms();
+ try{await loadSavedAvatar()}catch(error){console.warn('Avatar loading skipped:',error)}
+ try{await loadPublicRooms()}catch(error){console.warn('Public rooms loading skipped:',error);say('ورود موفق بود؛ دریافت اتاق‌های عمومی موقتاً ناموفق شد.')}
 }
 
 /* توابع سرور */
