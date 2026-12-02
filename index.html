@@ -4050,7 +4050,28 @@ async function emailRegister() {
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('یک ایمیل معتبر وارد کن.');
     if(!password||password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
     authSay('در حال ساخت حساب امن...');
-    await account.create({userId:Appwrite.ID.unique(), email:email, password:password, name:name});
+    // ثبت‌نام مستقیم با REST؛ برای حذف هرگونه ابهام در تبدیل پارامترهای SDK
+    const signupResponse=await fetch(CFG.endpoint+'/account',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'X-Appwrite-Project':CFG.project
+      },
+      body:JSON.stringify({
+        userId:Appwrite.ID.unique(),
+        email:email,
+        password:password,
+        name:name
+      })
+    });
+    let signupResult={};
+    try{signupResult=await signupResponse.json()}catch(_){}
+    if(!signupResponse.ok){
+      const signupError=new Error(signupResult.message||('خطای ثبت‌نام (HTTP '+signupResponse.status+')'));
+      signupError.type=signupResult.type||'signup_request_failed';
+      signupError.code=signupResponse.status;
+      throw signupError;
+    }
     authSay('حساب ساخته شد؛ در حال ورود...');
     await account.createEmailPasswordSession({email:email, password:password});
     await saveRequiredProfile();
