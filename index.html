@@ -4604,12 +4604,25 @@ async function callFunction(functionId,data){
  const ex=await functions.createExecution({
   functionId,body:JSON.stringify(data),async:false,path:'/',method:'POST'
  });
+
  let out=ex.responseBody||'{}';
  if(typeof out==='string'){
-  try{out=JSON.parse(out)}catch(e){throw new Error('پاسخ تابع قابل خواندن نیست: '+out)}
+  try{
+   out=JSON.parse(out);
+  }catch(parseError){
+   const status=Number(ex.responseStatusCode||ex.statusCode||0);
+   const detail=String(ex.errors||out||'پاسخ نامعتبر از تابع');
+   throw new Error('پاسخ تابع قابل خواندن نیست'+(status?' (HTTP '+status+')':'')+': '+detail.slice(0,700));
+  }
  }
- if(ex.statusCode&&ex.statusCode>=400)throw new Error(out.message||'خطای تابع: '+ex.statusCode);
- if(out&&out.success===false)throw new Error(out.message||'عملیات ناموفق بود.');
+
+ const status=Number(ex.responseStatusCode||ex.statusCode||0);
+ if(status>=400){
+  throw new Error(out?.message||String(ex.errors||'خطای تابع: '+status));
+ }
+ if(out&&out.success===false){
+  throw new Error(out.message||'عملیات ناموفق بود.');
+ }
  return out;
 }
 async function callRole(action,data={}){

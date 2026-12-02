@@ -45,10 +45,25 @@ function equalQuery(attribute, value) {
   });
 }
 
+function getRequestHeader(headers, name) {
+  if (headers && typeof headers.get === 'function') {
+    return headers.get(name) || '';
+  }
+
+  const wanted = String(name).toLowerCase();
+  for (const [key, value] of Object.entries(headers || {})) {
+    if (String(key).toLowerCase() === wanted) {
+      return Array.isArray(value) ? value[0] : value;
+    }
+  }
+
+  return '';
+}
+
 function getUserId(req) {
-  const headers = req.headers || {};
-  return headers['x-appwrite-user-id'] ||
-    headers['X-Appwrite-User-Id'] || '';
+  // Appwrite supplies this trusted header for authenticated executions.
+  // Never accept a userId from the JSON body.
+  return clean(getRequestHeader(req.headers, 'x-appwrite-user-id'), 100);
 }
 
 function getApiKey() {
