@@ -4036,7 +4036,7 @@ async function emailRegister() {
   try {
     if(button){button.disabled=true;button.textContent='در حال ساخت حساب...'}
     requireSdk();
-    const email=$('email').value.trim().toLowerCase();
+    const email=$('email').value.normalize('NFKC').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').replace(/\\s+/g,'').trim().toLowerCase();
     const password=$('password').value;
     const name=$('welcomeName').value.trim();
     const ageText=$('playerAge').value.trim();
@@ -4048,9 +4048,9 @@ async function emailRegister() {
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('یک ایمیل معتبر وارد کن.');
     if(!password||password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
     authSay('در حال ساخت حساب امن...');
-    await account.create(Appwrite.ID.unique(), email, password, name);
+    await account.create({userId:Appwrite.ID.unique(), email:email, password:password, name:name});
     authSay('حساب ساخته شد؛ در حال ورود...');
-    await account.createEmailPasswordSession(email, password);
+    await account.createEmailPasswordSession({email:email, password:password});
     await saveRequiredProfile();
     await enterApp();
     authSay('');
@@ -4069,12 +4069,12 @@ async function emailLogin() {
   try {
     if(button){button.disabled=true;button.textContent='در حال ورود...'}
     requireSdk();
-    const email=$('email').value.trim().toLowerCase();
+    const email=$('email').value.normalize('NFKC').replace(/[\\u200B-\\u200D\\uFEFF]/g,'').replace(/\\s+/g,'').trim().toLowerCase();
     const password=$('password').value;
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('ایمیل معتبر را وارد کن.');
     if(!password)throw new Error('رمز عبور را وارد کن.');
     authSay('در حال بررسی حساب...');
-    await account.createEmailPasswordSession(email, password);
+    await account.createEmailPasswordSession({email:email, password:password});
     const u=await account.get();
     userId=u.$id;
     let prefs={};
