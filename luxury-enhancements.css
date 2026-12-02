@@ -1593,3 +1593,34 @@ body::before{
   #mainMenu .menu-hero{min-height:230px}
   #mainMenu .menu-tile{min-height:76px!important}
 }
+
+
+/* MAFIA MAN — replace the old placeholder background with a real mafia-couple lounge image */
+body{
+  background-image:
+    linear-gradient(180deg,rgba(3,3,4,.30),rgba(3,3,4,.66) 58%,rgba(3,3,4,.84)),
+    url('https://files.idyllic.app/files/static/4137795?optimizer=image&width=1080')!important;
+  background-position:center center!important;
+  background-size:cover!important;
+  background-repeat:no-repeat!important;
+  background-attachment:fixed!important;
+  background-color:#050505!important;
+}
+body::before{
+  background:linear-gradient(90deg,rgba(2,2,3,.30),rgba(2,2,3,.12) 48%,rgba(2,2,3,.38))!important;
+}
+#welcome.welcome{
+  background:rgba(4,4,5,.22)!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+}
+#app .menu-hero{
+  background:linear-gradient(135deg,rgba(8,7,7,.70),rgba(12,9,7,.45))!important;
+}
+@media(max-width:700px){
+  body{
+    background-attachment:scroll!important;
+    background-position:center top!important;
+  }
+}
