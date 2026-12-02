@@ -2114,10 +2114,10 @@ body:has(#welcome:not(.hidden))::before{
     <div class="small">🟢 آنلاین</div>
    </div>
   </div>
-  <div class="menu-icons">
-   <button onclick="openGameSettings()" aria-label="تنظیمات بازی">⚙</button>
-   <button onclick="showMenuSection('رتبه‌بندی','بخش رتبه‌بندی در مرحله بعد متصل می‌شود.')">🏆</button>
-   <button onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')">♧</button>
+  <div class="menu-icons" aria-label="میانبرهای بازی">
+   <button class="mafia-shortcut settings-shortcut" type="button" onclick="openGameSettings()" aria-label="تنظیمات بازی" title="تنظیمات"><span aria-hidden="true">⚙</span></button>
+   <button class="mafia-shortcut ranking-shortcut" type="button" onclick="showMenuSection('رتبه‌بندی','بخش رتبه‌بندی در مرحله بعد متصل می‌شود.')" aria-label="رتبه‌بندی" title="رتبه‌بندی"><span aria-hidden="true">🏆</span></button>
+   <button class="mafia-shortcut alert-shortcut" type="button" onclick="showMenuSection('اعلان‌ها','فعلاً اعلان جدیدی وجود ندارد.')" aria-label="اعلان‌ها" title="اعلان‌ها"><span aria-hidden="true">🔔</span></button>
   </div>
  </div>
 
