@@ -2681,13 +2681,9 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
 </p>
 <section id="mainMenu">
  <div class="menu-top">
-  <div class="menu-profile">
-   <div class="menu-avatar">♟</div>
-   <div>
-    <strong id="menuUserName">بازیکن</strong>
-    <div class="small">🟢 آنلاین</div>
-   </div>
-  </div>
+  <button class="menu-profile menu-avatar-profile" type="button" onclick="openPlayerProfile()" aria-label="باز کردن پروفایل من" title="پروفایل من">
+   <span class="menu-avatar" id="menuAvatar" aria-hidden="true">♟</span>
+  </button>
   <div class="menu-player-status" aria-label="وضعیت بازیکن">
    <span class="status-label">وضعیت بازیکن</span>
    <span class="status-value"><i aria-hidden="true"></i> آنلاین</span>
@@ -2739,11 +2735,6 @@ body:has(#welcome:not(.hidden))>main{position:relative;z-index:1;min-height:100s
   <button class="menu-tile" onclick="openMafiaHub('tournaments')"><span>🏆</span> مسابقات و تورنمنت‌ها</button>
   <button class="menu-tile" onclick="openMafiaHub('archive')"><span>🎬</span> تالار افتخارات و آرشیو</button>
   <button class="menu-tile" onclick="openMafiaHub('watch')"><span>👁</span> تماشای بازی‌ها</button>
-  <button class="menu-tile" onclick="openPlayerProfile()">
-    <span>♙</span> پروفایل من
-   
-  </button>
-
   <button class="menu-tile" onclick="openStore()">
     <span>🛒</span> فروشگاه مافیا
   </button>
@@ -3613,6 +3604,7 @@ async function loadSavedAvatar(fallbackRef = '') {
     console.warn('Load saved avatar:', error);
     savedAvatarRef = String(fallbackRef || '');
   }
+  renderPlayerAvatar($('menuAvatar'), savedAvatarRef, '♟');
 }
 
 async function saveAvatarToAccount(ref) {
@@ -3629,6 +3621,7 @@ async function saveAvatarToAccount(ref) {
   });
 
   savedAvatarRef = String(ref || '');
+  renderPlayerAvatar($('menuAvatar'), savedAvatarRef, '♟');
 }
 
 const ROLE_NAMES={
@@ -8778,4 +8771,31 @@ body:has(#mainMenu:not(.hidden)){
 #mainMenu .menu-top{justify-content:space-between!important}
 #mainMenu .menu-profile{order:1!important;flex:0 1 auto!important;margin-inline-end:auto!important}
 #mainMenu .menu-icons{order:2!important;flex:0 0 auto!important;margin-inline-start:0!important}
+</style>
+
+
+<style id="mafia-avatar-only-profile-entry-v1">
+#mainMenu .menu-profile.menu-avatar-profile{
+  flex:0 0 auto!important;width:54px!important;height:54px!important;
+  min-width:54px!important;min-height:54px!important;padding:4px!important;
+  display:grid!important;place-items:center!important;
+  border:1px solid #d9b66d!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#292015,#090a0c)!important;
+  box-shadow:0 0 0 4px #d5ad5b12,0 0 22px #d5ad5b22!important;
+  cursor:pointer!important;appearance:none!important;-webkit-appearance:none!important;
+}
+#mainMenu .menu-avatar-profile .menu-avatar{
+  display:grid!important;place-items:center!important;
+  width:44px!important;height:44px!important;flex:0 0 44px!important;
+  margin:0!important;border-radius:12px!important;overflow:hidden!important;
+  border:1px solid #e7c77f!important;background:#21180d!important;
+}
+#mainMenu .menu-avatar-profile .menu-avatar img{
+  display:block!important;width:100%!important;height:100%!important;object-fit:cover!important;
+}
+#mainMenu .menu-avatar-profile:active{transform:scale(.96)!important}
+@media(max-width:430px){
+ #mainMenu .menu-profile.menu-avatar-profile{width:43px!important;height:43px!important;min-width:43px!important;min-height:43px!important;padding:3px!important}
+ #mainMenu .menu-avatar-profile .menu-avatar{width:35px!important;height:35px!important;flex-basis:35px!important}
+}
 </style>
