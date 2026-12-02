@@ -5090,13 +5090,9 @@ async function refreshPlayers(){
   }catch(capacityError){console.warn('Room capacity lookup:',capacityError)}
 
   const me=roomPlayers.find(p=>p.UserId===userId);
-  if(!me){
-   say('عضویت شما در اتاق پیدا نشد.');
-   return;
-  }
-
-  myPlayerRow=me.$id;
-  ready=!!me.isReady;
+  // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
+  myPlayerRow=me?.$id||null;
+  ready=!!me?.isReady;
 
   const list=$('players');
 
