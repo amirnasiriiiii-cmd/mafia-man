@@ -5159,7 +5159,7 @@ async function refreshPlayers(){
     li.setAttribute('aria-label','صندلی خالی شماره '+(seatedPlayers.length+seat+2));
     const avatar=document.createElement('div');
     avatar.className='royal-player-avatar';
-    avatar.textContent='＋';
+    avatar.textContent='🪑';
     const info=document.createElement('div');
     info.className='royal-player-info';
     const playerName=document.createElement('span');
@@ -7442,5 +7442,36 @@ window.spinLuckyWheel=function(){
 #game #players .royal-empty-seat .royal-player-state{color:#887653}
 @media(max-width:700px){#game #players .royal-empty-seat{min-height:60px}}
 </style>
+
+<style id="mafia-room-three-column-chair-seats-v1">
+/* سه ستون ثابت برای صندلی‌های اتاق، حتی روی موبایل */
+#game #players.royal-player-list{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:9px!important;
+}
+#game #players.royal-player-list .royal-player-card{
+  min-width:0!important;min-height:108px!important;padding:9px 5px!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  align-items:center!important;gap:5px!important;text-align:center!important;
+}
+#game #players .royal-player-avatar{
+  width:38px!important;height:38px!important;flex:0 0 38px!important;
+  border-radius:12px!important;font-size:17px!important;
+}
+#game #players .royal-player-info{width:100%;min-width:0;flex:0 1 auto;text-align:center!important}
+#game #players .royal-player-name{font-size:11px!important;line-height:1.5;overflow-wrap:anywhere}
+#game #players .royal-player-state{font-size:9px!important;line-height:1.5;overflow-wrap:anywhere}
+#game #players .royal-player-number{font-size:9px!important}
+#game #players .royal-empty-seat .royal-player-avatar{font-size:25px!important;border-radius:12px!important}
+@media(max-width:370px){
+ #game #players.royal-player-list{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
+ #game #players.royal-player-list .royal-player-card{min-height:96px!important;padding:6px 3px!important}
+ #game #players .royal-player-avatar{width:32px!important;height:32px!important;flex-basis:32px!important}
+ #game #players .royal-player-name{font-size:10px!important}
+ #game #players .royal-player-state{font-size:8px!important}
+}
+</style>
+
 </body>
 </html>
