@@ -478,12 +478,14 @@ async function checkWinner() {
         }, 400);
       }
 
-      // ورود به اتاق به‌معنای آمادگی است؛ سوابق قدیمی نیز خودکار آماده می‌شوند.
-      for (const player of players) {
-        if (player.isReady !== true) {
-          await update(C.players, player.$id, { isReady: true });
-          player.isReady = true;
-        }
+      const readyPlayers = players.filter(player =>
+        player.isReady === true || player.isReady === 1 || player.isReady === 'true'
+      );
+      if (readyPlayers.length < 4) {
+        return res.json({
+          success: false,
+          message: `برای شروع بازی حداقل ۴ بازیکن باید آماده باشند. تعداد آماده‌ها: ${readyPlayers.length}`
+        }, 400);
       }
 
       const scenario = String(
