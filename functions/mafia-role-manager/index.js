@@ -461,11 +461,12 @@ async function checkWinner() {
         }, 400);
       }
 
-      if (players.some(p => p.isReady !== true)) {
-        return res.json({
-          success: false,
-          message: 'همه بازیکنان باید آماده باشند.'
-        }, 400);
+      // ورود به اتاق به‌معنای آمادگی است؛ سوابق قدیمی نیز خودکار آماده می‌شوند.
+      for (const player of players) {
+        if (player.isReady !== true) {
+          await update(C.players, player.$id, { isReady: true });
+          player.isReady = true;
+        }
       }
 
       const scenario = String(
