@@ -211,7 +211,7 @@ async function verifyRoomAccess(userId, roomcode, password) {
   if (settings.privacy !== 'private') return { success: true, requiresPassword: false };
 
   const supplied = String(password || '');
-  if (!supplied) return { success: true, requiresPassword: true };
+  if (!supplied) throw new Error('رمز اتاق خصوصی را وارد کن.');
   let valid = false;
   if (settings.passwordHash && settings.passwordSalt) {
     valid = verifyRoomPassword(supplied, settings.passwordSalt, settings.passwordHash);
