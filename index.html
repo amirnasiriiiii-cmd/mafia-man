@@ -3607,6 +3607,7 @@ function showMainGameScreen(){
   if(welcome){
     welcome.classList.add('hidden');
     welcome.hidden=true;
+    welcome.style.setProperty('display','none','important');
     welcome.setAttribute('aria-hidden','true');
   }
   if(app){
@@ -6479,6 +6480,9 @@ async function logout() {
     // بازگشت به صفحه ورود
     $('app').classList.add('hidden');
     $('welcome').classList.remove('hidden');
+    $('welcome').hidden=false;
+    $('welcome').style.removeProperty('display');
+    $('welcome').removeAttribute('aria-hidden');
 
     $('password').value = '';
 
@@ -6784,6 +6788,7 @@ setupVoiceControls();
 // نشست قبلی نباید بدون اقدام کاربر، صفحه بازی را باز کند.
 (function(){
  $('welcome')?.classList.remove('hidden');
+  if($('welcome')){$('welcome').hidden=false;$('welcome').style.removeProperty('display');$('welcome').removeAttribute('aria-hidden');}
  $('app')?.classList.add('hidden');
  $('registerMode')?.classList.remove('hidden');
  $('emailMode')?.classList.add('hidden');
