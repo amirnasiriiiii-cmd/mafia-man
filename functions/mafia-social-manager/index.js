@@ -2338,11 +2338,24 @@ async function ensureHubStorage(){
 async function recordHubEvent(userId,b){
   await ensureHubStorage();
   const type=clean(b.type,32);
-  // نتیجه برد/باخت از کلاینت پذیرفته نمی‌شود؛ این کار جلوی جعل XP و آمار را می‌گیرد.
-  const allowed=['phase','vote','night_action','speech'];
-  if(!allowed.includes(type)) throw Error('نوع رویداد معتبر نیست.');
+  // تا زمان اتصال ثبت نتیجه به پایان قطعی بازی، فقط رویداد گفتار از کلاینت پذیرفته می‌شود.
+  // رویدادهای دلخواه phase/vote/night_action/game_result قابل جعل یا اسپم هستند.
+  if(type!=='speech') throw Error('این نوع رویداد فقط باید از سمت سرور ثبت شود.');
+  const eventData=b.payload && typeof b.payload==='object' ? b.payload : {};
+  const speechRoomCode=clean(eventData.roomcode,20).toUpperCase();
+  if(!speechRoomCode) throw Error('کد اتاق برای ثبت مشارکت صوتی الزامی است.');
+  const speechRoom=await getRoom(speechRoomCode);
+  if(!speechRoom) throw Error('اتاق گفت‌وگو پیدا نشد.');
+  const {me}=await checkMembership(speechRoomCode,userId);
+  const speechPhase=String(speechRoom.currentphase||'').toLowerCase();
+  const canSpeakNow=
+    (speechPhase==='lobby' && speechRoom.status==='waiting') ||
+    (speechPhase==='discussion' && speechRoom.status==='active' && speechRoom.currentSpeakerId===userId);
+  if(!isAlive(me) || speechRoom.isPaused===true || !canSpeakNow) {
+    throw Error('در این مرحله اجازه ثبت مشارکت صوتی ندارید.');
+  }
   const referenceId=clean(b.referenceId,100);
-  const payload=JSON.stringify(b.payload||{}).slice(0,4900);
+  const payload=JSON.stringify(eventData).slice(0,4900);
   if(type==='game_result' && referenceId){
     const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId),equalQuery('userId',userId)]);
     if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
