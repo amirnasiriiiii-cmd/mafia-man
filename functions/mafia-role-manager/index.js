@@ -31,6 +31,14 @@ const MAFIA_ROLES = [
   'recruited_mafia'
 ];
 
+// نقش‌های معتبر موتور بازی؛ حدس نقش باید فقط از این فهرست پذیرفته شود.
+const KNOWN_ROLES = new Set([
+  'godfather', 'mafia', 'independent', 'citizen', 'doctor',
+  'detective', 'negotiator', 'sniper', 'journalist', 'armored',
+  'nato', 'hostage_taker', 'commando', 'guard', 'gunner',
+  'recruited_mafia', 'jack', 'nostradamus'
+]);
+
 const shuffle = array => {
   const a = [...array];
   for (let i = a.length - 1; i > 0; i--) {
@@ -863,6 +871,13 @@ async function checkWinner() {
         }, 400);
       }
 
+      if (!targetRole || !KNOWN_ROLES.has(targetRole)) {
+        return res.json({
+          success: false,
+          message: 'نقش هدف معتبر یا ثبت‌شده نیست؛ عملیات انجام نشد.'
+        }, 400);
+      }
+
       if (targetId === userId && myRole !== 'doctor') {
         return res.json({
           success: false,
@@ -1130,10 +1145,14 @@ async function checkWinner() {
       if (myRole === 'nato') {
         const guessRole = String(body.guessRole || '').trim();
 
-        if (ability !== 'guess' || !guessRole) {
+        if (
+          ability !== 'guess' ||
+          !guessRole ||
+          !KNOWN_ROLES.has(guessRole)
+        ) {
           return res.json({
             success: false,
-            message: 'ناتو باید نقش هدف را حدس بزند.'
+            message: 'ناتو باید یکی از نقش‌های معتبر بازی را برای هدف حدس بزند.'
           }, 400);
         }
 
