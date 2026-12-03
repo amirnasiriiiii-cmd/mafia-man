@@ -278,8 +278,7 @@ export default async ({ req, res, log, error }) => {
     const isHost = room.hostId === userId;
     const isModerator =
       isHost ||
-      room.assistantModeratorId === userId ||
-      me.isModerator === true;
+      room.assistantModeratorId === userId;
 
     const getRole = uid =>
       roles.find(r => r.userId === uid)?.role || '';
@@ -527,10 +526,10 @@ async function checkWinner() {
         player.isReady === '1' ||
         String(player.isReady).toLowerCase() === 'true'
       );
-      if (readyPlayers.length < 4) {
+      if (readyPlayers.length !== players.length) {
         return res.json({
           success: false,
-          message: `برای شروع بازی حداقل ۴ بازیکن باید آماده باشند. تعداد آماده‌ها: ${readyPlayers.length}`
+          message: `شروع بازی فقط با آمادگی تمام اعضای اتاق ممکن است. آماده‌ها: ${readyPlayers.length} از ${players.length}`
         }, 400);
       }
 
@@ -612,7 +611,20 @@ async function checkWinner() {
       }
 
       let assignedMafiaCount = selected.filter(role => MAFIA_ROLES.includes(role)).length;
-      while (assignedMafiaCount < mafiaCount(players.length)) {
+      const targetMafiaCount = mafiaCount(players.length);
+
+      // سناریوهای ثابت هم باید دقیقاً از سقف تعداد مافیای متناسب با جمعیت پیروی کنند.
+      // نقش پدرخوانده حفظ می‌شود؛ نقش‌های مافیایی اضافی از انتهای فهرست حذف می‌شوند.
+      for (let i = selected.length - 1;
+           i >= 0 && assignedMafiaCount > targetMafiaCount;
+           i--) {
+        if (MAFIA_ROLES.includes(selected[i]) && selected[i] !== 'godfather') {
+          selected[i] = 'citizen';
+          assignedMafiaCount--;
+        }
+      }
+
+      while (assignedMafiaCount < targetMafiaCount) {
         selected.push('mafia');
         assignedMafiaCount++;
       }

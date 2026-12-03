@@ -20,6 +20,7 @@ databaseId: '6b07af6f000798319ab0',
   messagesTable: '6b07b4dd003d807c28e1',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
+  rolesTable: '6b07b38700091cb0fcbe',
 profilesTable: '6b0e6b1d00253a4220ff',
   
 walletsTable: '6b0e2b87002437eabae3',
@@ -102,21 +103,31 @@ async function api(path, options = {}) {
 }
 
 async function listRows(tableId, filters = []) {
-  const params = new URLSearchParams();
+  const pageSize = 100;
+  const allRows = [];
+  let offset = 0;
 
-  for (const filter of filters) {
-    params.append('queries[]', filter);
+  // Appwrite بازگرداندن حداکثر ۱۰۰ ردیف در هر صفحه را تضمین می‌کند.
+  // همه صفحات خوانده می‌شوند تا رتبه‌بندی، فهرست‌ها و کنترل‌های دسترسی
+  // با حذف خاموش رکوردهای بعد از صفحه اول ناقص نشوند.
+  while (true) {
+    const params = new URLSearchParams();
+    for (const filter of filters) params.append('queries[]', filter);
+    params.set('limit', String(pageSize));
+    params.set('offset', String(offset));
+
+    const path =
+      `/tablesdb/${CONFIG.databaseId}` +
+      `/tables/${tableId}/rows?${params.toString()}`;
+    const result = await api(path);
+    const rows = result.rows || [];
+    allRows.push(...rows);
+
+    if (rows.length < pageSize) break;
+    offset += rows.length;
   }
 
-  // محدودیت تعداد رکوردها باید پارامتر URL باشد، نه Query دیتابیس.
-  params.set('limit', '100');
-
-  const path =
-    `/tablesdb/${CONFIG.databaseId}` +
-    `/tables/${tableId}/rows?${params.toString()}`;
-
-  const result = await api(path);
-  return result.rows || [];
+  return allRows;
 }
 
 async function createRow(tableId, data) {
@@ -317,7 +328,6 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   if (existing) {
     const updates = {};
-    if (existing.isReady !== true) updates.isReady = true;
     if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
     if ((room.hostId === userId || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
     if (isAssistant && room.assistantModeratorId !== userId) {
@@ -332,7 +342,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
         if (Object.keys(updates).length) await updateRow(CONFIG.playersTable, existing.$id, updates);
       }
     }
-    return { success: true, playerRow: { ...existing, ...updates, isReady: true }, room, settings };
+    return { success: true, playerRow: { ...existing, ...updates }, room, settings };
   }
 
   if (status !== 'waiting') throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
@@ -341,7 +351,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   const playerData = {
     roomcode: code, PlayerName: playerName, UserId: userId,
-    isReady: true, isAlive: true, isSilenced: false,
+    isReady: false, isAlive: true, isSilenced: false,
     canVote: true, hasSpoken: false,
     isModerator: room.hostId === userId || isAssistant
   };
@@ -357,6 +367,35 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
   }
   return { success: true, playerRow: created, room, settings };
+}
+
+async function setPlayerReady(userId, roomcode, requestedReady) {
+  const code = clean(roomcode, 20).toUpperCase();
+  if (!code) throw new Error('کد اتاق ارسال نشده است.');
+  const room = await getRoom(code);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || 'lobby').toLowerCase() !== 'lobby') {
+    throw new Error('در این مرحله امکان تغییر آمادگی وجود ندارد.');
+  }
+  const { players, me } = await checkMembership(code, userId);
+  if (players.length < 4 || players.length > 12) {
+    throw new Error('تعداد بازیکنان اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+  }
+  const isReady = requestedReady === true || requestedReady === 1 ||
+    requestedReady === '1' || String(requestedReady).toLowerCase() === 'true';
+  await updateRow(CONFIG.playersTable, me.$id, { isReady });
+  return {
+    success: true,
+    isReady,
+    readyCount: players.filter(p => p.UserId === userId ? isReady :
+      (p.isReady === true || p.isReady === 1 || p.isReady === '1' ||
+       String(p.isReady).toLowerCase() === 'true')).length,
+    playerCount: players.length,
+    allReady: players.every(p => p.UserId === userId ? isReady :
+      (p.isReady === true || p.isReady === 1 || p.isReady === '1' ||
+       String(p.isReady).toLowerCase() === 'true'))
+  };
 }
 
 async function getRoomSnapshot(userId, roomcode) {
@@ -478,8 +517,7 @@ function isVotingPhase(room) {
 function isRoomModerator(room, player) {
   return (
     room.hostId === player.UserId ||
-    room.assistantModeratorId === player.UserId ||
-    player.isModerator === true
+    room.assistantModeratorId === player.UserId
   );
 }
 
@@ -2339,26 +2377,77 @@ async function recordHubEvent(userId,b){
   const type=clean(b.type,32);
   const allowed=['game_result','phase','vote','night_action','speech'];
   if(!allowed.includes(type)) throw Error('نوع رویداد معتبر نیست.');
+
   const referenceId=clean(b.referenceId,100);
-  const payload=JSON.stringify(b.payload||{}).slice(0,4900);
-  if(type==='game_result' && referenceId){
-    const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId),equalQuery('userId',userId)]);
+  const payload=b.payload&&typeof b.payload==='object'?b.payload:{};
+  let verifiedResult=null;
+
+  // نتیجه بازی و پاداش فقط با استناد به وضعیت نهایی ذخیره‌شده در سرور ثبت می‌شود.
+  // مقادیر won و winner ارسالی از مرورگر قابل اعتماد نیستند.
+  if(type==='game_result'){
+    const roomcode=clean(payload.roomcode,20).toUpperCase();
+    if(!roomcode) throw Error('کد بازی برای ثبت نتیجه ارسال نشده است.');
+    const room=await getRoom(roomcode);
+    if(!room || !['finished','ended','closed'].includes(String(room.status||'').toLowerCase()) ||
+       String(room.currentphase||'').toLowerCase()!=='finished'){
+      throw Error('نتیجه فقط پس از پایان ثبت‌شده بازی قابل ثبت است.');
+    }
+    const players=await getPlayers(roomcode);
+    if(!players.some(p=>p.UserId===userId)){
+      throw Error('فقط شرکت‌کنندگان همان بازی می‌توانند نتیجه خود را ثبت کنند.');
+    }
+    const roleRows=await listRows(CONFIG.rolesTable,[
+      equalQuery('roomcode',roomcode),
+      equalQuery('userId',userId)
+    ]);
+    if(!roleRows.length) throw Error('نقش بازیکن برای تأیید نتیجه پیدا نشد.');
+    const role=String(roleRows[0].role||'').toLowerCase();
+    const mafiaRoles=['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'];
+    const isMafia=mafiaRoles.includes(role);
+    const isIndependent=['independent','jack'].includes(role);
+    const winner=String(room.winner||'').toLowerCase();
+    const won=(winner==='mafia'&&isMafia)||
+      (winner==='citizens'&&!isMafia&&!isIndependent)||
+      (winner==='independent'&&isIndependent);
+    verifiedResult={roomcode,winner,won,role};
+    const safeReference=roomcode+':'+userId;
+    const existing=await listRows(HUB_TABLES.activity,[
+      equalQuery('type','game_result'),
+      equalQuery('referenceId',safeReference),
+      equalQuery('userId',userId)
+    ]);
     if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
   }
+
+  const safePayload=type==='game_result'
+    ? {...verifiedResult,winnerLabel:verifiedResult.winner==='mafia'?'پیروزی مافیا':verifiedResult.winner==='citizens'?'پیروزی شهروندان':verifiedResult.winner==='independent'?'پیروزی مستقل':'بدون برنده'}
+    : payload;
+  const safeReference=type==='game_result'?verifiedResult.roomcode+':'+userId:referenceId;
+  const title=type==='game_result'?'بازی '+verifiedResult.roomcode:clean(b.title||type,120);
+
   await createRow(HUB_TABLES.activity,{
-    userId,type,title:clean(b.title||type,120),payload,referenceId,
-    createdAt:new Date().toISOString()
+    userId,type,title,payload:JSON.stringify(safePayload).slice(0,4900),
+    referenceId:safeReference,createdAt:new Date().toISOString()
   });
+
   if(type==='game_result'){
-    try{await ensureFamilyStorage();const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);if(memberships.length){const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];if(family)await updateRow(FAMILY_TABLES.families,family.$id,{score:Number(family.score||0)+(b.payload&&b.payload.won?100:20)});}}catch(familyError){console.warn('Family score update skipped:',familyError.message)}
+    try{
+      await ensureFamilyStorage();
+      const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);
+      if(memberships.length){
+        const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];
+        if(family) await updateRow(FAMILY_TABLES.families,family.$id,{
+          score:Number(family.score||0)+(verifiedResult.won?100:20)
+        });
+      }
+    }catch(familyError){console.warn('Family score update skipped:',familyError.message)}
     const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
     const profile=profiles[0];
     if(profile){
-      const won=Boolean(b.payload&&b.payload.won);
       const games=Number(profile.gamesPlayed||0)+1;
-      const wins=Number(profile.wins||0)+(won?1:0);
-      const losses=Number(profile.losses||0)+(won?0:1);
-      const xp=Number(profile.xp||0)+(won?50:20);
+      const wins=Number(profile.wins||0)+(verifiedResult.won?1:0);
+      const losses=Number(profile.losses||0)+(verifiedResult.won?0:1);
+      const xp=Number(profile.xp||0)+(verifiedResult.won?50:20);
       await updateRow(CONFIG.profilesTable,profile.$id,{
         gamesPlayed:games,wins,losses,xp,level:Math.max(1,Math.floor(xp/250)+1)
       });
@@ -2697,6 +2786,10 @@ module.exports = async (context) => {
 
           case 'ensureRoomPlayer':
             result = await ensureRoomPlayer(userId, roomcode, body);
+            break;
+
+          case 'setPlayerReady':
+            result = await setPlayerReady(userId, roomcode, body.isReady);
             break;
 
           case 'getPublicRooms':
