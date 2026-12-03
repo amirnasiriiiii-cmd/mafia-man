@@ -488,9 +488,10 @@ function isRoomModerator(room, player) {
 // ------------------------------------------
 
 async function sendChat(userId, roomcode, rawContent) {
-  const content = clean(rawContent, 1000);
-  if (!content) throw new Error('متن پیام خالی است.');
-  if (content.length > 1000) throw new Error('حداکثر طول پیام ۱۰۰۰ نویسه است.');
+  const rawText = String(rawContent ?? '').trim();
+  if (!rawText) throw new Error('متن پیام خالی است.');
+  if (rawText.length > 1000) throw new Error('حداکثر طول پیام ۱۰۰۰ نویسه است.');
+  const content = clean(rawText, 1000);
 
   const room = await getRoom(roomcode);
   if (!room) throw new Error('اتاق پیدا نشد.');
