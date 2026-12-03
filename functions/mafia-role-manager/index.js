@@ -373,11 +373,18 @@ async function phase(next) {
 
     function countVotes(rows) {
       const counts = {};
+      const countedVoters = new Set();
 
       for (const vote of rows) {
-        if (!vote.targetId) continue;
-        counts[vote.targetId] =
-          (counts[vote.targetId] || 0) + 1;
+        const voterId = String(vote.voterId || '').trim();
+        const targetId = String(vote.targetId || '').trim();
+
+        // هر بازیکن در هر مرحله فقط یک رأی مؤثر دارد؛
+        // رکوردهای تکراری یا درخواست‌های هم‌زمان نباید وزن رأی را زیاد کنند.
+        if (!voterId || !targetId || countedVoters.has(voterId)) continue;
+
+        countedVoters.add(voterId);
+        counts[targetId] = (counts[targetId] || 0) + 1;
       }
 
       let highest = 0;
