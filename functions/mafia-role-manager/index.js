@@ -527,10 +527,10 @@ async function checkWinner() {
         player.isReady === '1' ||
         String(player.isReady).toLowerCase() === 'true'
       );
-      if (readyPlayers.length < 4) {
+      if (readyPlayers.length !== players.length) {
         return res.json({
           success: false,
-          message: `برای شروع بازی حداقل ۴ بازیکن باید آماده باشند. تعداد آماده‌ها: ${readyPlayers.length}`
+          message: `شروع بازی فقط وقتی مجاز است که همه بازیکنان آماده باشند. آماده: ${readyPlayers.length} از ${players.length}`
         }, 400);
       }
 
