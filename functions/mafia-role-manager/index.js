@@ -611,8 +611,30 @@ async function checkWinner() {
         if (players.length >= 7) selected.push('detective');
       }
 
+      const targetMafiaCount = mafiaCount(players.length);
       let assignedMafiaCount = selected.filter(role => MAFIA_ROLES.includes(role)).length;
-      while (assignedMafiaCount < mafiaCount(players.length)) {
+
+      // اگر سناریو نقش‌های مافیای ویژه را بیش از سقف مجاز تعیین کرده باشد،
+      // ابتدا مافیای معمولی اضافه را حذف می‌کنیم تا نقش‌های ویژه حفظ شوند.
+      for (
+        let i = selected.length - 1;
+        i >= 0 && assignedMafiaCount > targetMafiaCount;
+        i--
+      ) {
+        if (selected[i] === 'mafia') {
+          selected.splice(i, 1);
+          assignedMafiaCount--;
+        }
+      }
+
+      if (assignedMafiaCount > targetMafiaCount) {
+        return res.json({
+          success: false,
+          message: 'ترکیب نقش‌های این سناریو از سقف تعداد مافیا بیشتر است.'
+        }, 400);
+      }
+
+      while (assignedMafiaCount < targetMafiaCount) {
         selected.push('mafia');
         assignedMafiaCount++;
       }
