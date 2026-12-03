@@ -5958,14 +5958,15 @@ async function loadMyRole(){
    'gunner',
    'sniper',
    'nato',
-   'hostage_taker'
+   'hostage_taker',
+   'nostradamus'
   ];
 
   if(mafiaRoles.includes(myRole)){
    card.classList.add('role-mafia');
   }else if(townRoles.includes(myRole)){
    card.classList.add('role-town');
-  }else if(myRole === 'independent'){
+  }else if(['independent','jack'].includes(myRole)){
    card.classList.add('role-independent');
   }else{
    card.classList.add('role-special');
