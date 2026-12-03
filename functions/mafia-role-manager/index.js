@@ -163,17 +163,28 @@ export default async ({ req, res, log, error }) => {
         params.append('queries[]', JSON.stringify(filter));
       }
 
-      params.append('queries[]', JSON.stringify({
-        method: 'limit',
-        values: [100]
-      }));
+      const allRows = [];
+      const pageSize = 100;
+      for (let offset = 0; offset < 1000; offset += pageSize) {
+        const pageParams = new URLSearchParams(params.toString());
+        pageParams.append('queries[]', JSON.stringify({
+          method: 'limit',
+          values: [pageSize]
+        }));
+        pageParams.append('queries[]', JSON.stringify({
+          method: 'offset',
+          values: [offset]
+        }));
 
-      const result = await api(
-        tableId,
-        '?' + params.toString()
-      );
-
-      return result.rows || [];
+        const result = await api(
+          tableId,
+          '?' + pageParams.toString()
+        );
+        const batch = result.rows || [];
+        allRows.push(...batch);
+        if (batch.length < pageSize) break;
+      }
+      return allRows;
     }
 
     async function create(tableId, data, rowId = makeId()) {
