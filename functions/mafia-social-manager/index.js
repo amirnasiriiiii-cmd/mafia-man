@@ -421,6 +421,78 @@ async function setPlayerReady(userId, roomcode, requestedReady) {
   };
 }
 
+async function updatePlayerDetails(userId, roomcode, body = {}) {
+  const { me } = await checkMembership(roomcode, userId);
+  const updates = {};
+  if (typeof body.PlayerName === 'string') {
+    const name = clean(body.PlayerName, 60);
+    if (!name) throw new Error('نام بازیکن معتبر نیست.');
+    updates.PlayerName = name;
+  }
+  if (typeof body.avatarFileId === 'string') {
+    updates.avatarFileId = clean(body.avatarFileId, 120);
+  }
+  if (!Object.keys(updates).length) throw new Error('اطلاعاتی برای به‌روزرسانی ارسال نشده است.');
+  await updateRow(CONFIG.playersTable, me.$id, updates);
+  return { success: true, updates };
+}
+
+async function closeExpiredWaitingRoom(userId, roomcode) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || '').toLowerCase() !== 'lobby') {
+    return { success: true, closed: false };
+  }
+  const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
+  if (!Number.isFinite(createdAt) || Date.now() - createdAt < 30 * 60 * 1000) {
+    return { success: true, closed: false };
+  }
+  const players = await getPlayers(roomcode);
+  await updateRow(CONFIG.roomsTable, room.$id, {
+    status: 'closed', currentphase: 'closed', isPaused: true,
+    hostId: '', assistantModeratorId: '', currentSpeakerId: ''
+  });
+  const results = await Promise.allSettled(players.map(p => deleteRow(CONFIG.playersTable, p.$id)));
+  return {
+    success: true, closed: true,
+    cleanupPending: results.some(r => r.status === 'rejected')
+  };
+}
+
+async function publishNarration(userId, roomcode, rawContent) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  const { me } = await checkMembership(roomcode, userId);
+  if (!isRoomModerator(room, me)) throw new Error('فقط میزبان یا گرداننده کمکی اجازه ثبت روایت دارد.');
+  const content = clean(rawContent, 500);
+  if (!content) throw new Error('متن روایت خالی است.');
+  const created = await createRow(CONFIG.messagesTable, {
+    roomcode, userId, PlayerName: 'راوی هوشمند', content,
+    phase: clean(room.currentphase || 'lobby', 20),
+    messageType: 'narrator', targetUserId: '', isRead: false
+  });
+  return { success: true, messageId: created.$id };
+}
+
+async function listNarration(userId, roomcode) {
+  await checkMembership(roomcode, userId);
+  const rows = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('messageType', 'narrator')
+  ]);
+  return {
+    success: true,
+    messages: rows
+      .sort((a,b) => String(a.$createdAt || '').localeCompare(String(b.$createdAt || '')))
+      .slice(-60)
+      .map(row => ({
+        id: row.$id, content: clean(row.content, 500),
+        phase: row.phase || '', createdAt: row.$createdAt || ''
+      }))
+  };
+}
+
 async function getRoomSnapshot(userId, roomcode) {
   const code = clean(roomcode, 20).toUpperCase();
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
@@ -541,7 +613,7 @@ function isRoomModerator(room, player) {
   return (
     room.hostId === player.UserId ||
     room.assistantModeratorId === player.UserId ||
-    player.isModerator === true
+    false
   );
 }
 
@@ -2831,6 +2903,22 @@ module.exports = async (context) => {
 
           case 'setReady':
             result = await setPlayerReady(userId, roomcode, body.isReady);
+            break;
+
+          case 'updatePlayerDetails':
+            result = await updatePlayerDetails(userId, roomcode, body);
+            break;
+
+          case 'closeExpiredWaitingRoom':
+            result = await closeExpiredWaitingRoom(userId, roomcode);
+            break;
+
+          case 'publishNarration':
+            result = await publishNarration(userId, roomcode, body.content);
+            break;
+
+          case 'listNarration':
+            result = await listNarration(userId, roomcode);
             break;
 
           case 'ensureRoomPlayer':
