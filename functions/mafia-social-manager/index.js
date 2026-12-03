@@ -331,7 +331,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
         if (Object.keys(updates).length) await updateRow(CONFIG.playersTable, existing.$id, updates);
       }
     }
-    return { success: true, playerRow: { ...existing, ...updates, isReady: true }, room, settings };
+    return { success: true, playerRow: { ...existing, ...updates }, room, settings };
   }
 
   if (status !== 'waiting') throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
