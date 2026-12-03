@@ -128,13 +128,13 @@ async function listRows(tableId, filters = []) {
   return allRows;
 }
 
-async function createRow(tableId, data) {
+async function createRow(tableId, data, rowId = makeId()) {
   return api(
     `/tablesdb/${CONFIG.databaseId}/tables/${tableId}/rows`,
     {
       method: 'POST',
       body: {
-        rowId: makeId(),
+        rowId,
         data
       }
     }
@@ -262,9 +262,45 @@ async function getPlayers(roomcode) {
 }
 
 
+async function withRoomJoinLock(roomcode, operation) {
+  const lockId = createHash('sha256')
+    .update('mafia-room-join:' + String(roomcode).toUpperCase())
+    .digest('hex')
+    .slice(0, 32);
+  const lockData = {
+    roomcode, userId: 'SYSTEM_ROOM_JOIN_LOCK', PlayerName: 'SYSTEM',
+    content: 'ROOM_JOIN_LOCK', phase: 'lock', messageType: 'room_join_lock',
+    targetUserId: '', isRead: false
+  };
+  try {
+    await createRow(CONFIG.messagesTable, lockData, lockId);
+  } catch (createError) {
+    let existing = null;
+    try {
+      existing = await api('/tablesdb/' + CONFIG.databaseId + '/tables/' +
+        CONFIG.messagesTable + '/rows/' + encodeURIComponent(lockId));
+    } catch (readError) { throw createError; }
+    const createdAt = Date.parse(existing.$createdAt || '');
+    if (!Number.isFinite(createdAt) || Date.now() - createdAt < 30000) {
+      throw new Error('ورود بازیکن دیگری در حال انجام است؛ چند لحظه بعد دوباره تلاش کن.');
+    }
+    await deleteRow(CONFIG.messagesTable, lockId);
+    await createRow(CONFIG.messagesTable, lockData, lockId);
+  }
+  try {
+    return await operation();
+  } finally {
+    try { await deleteRow(CONFIG.messagesTable, lockId); }
+    catch (unlockError) {
+      console.error('Room join lock release failed:', unlockError?.message || unlockError);
+    }
+  }
+}
+
 async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const code = clean(roomcode, 20).toUpperCase();
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
+  return withRoomJoinLock(code, async () => {
   const room = await getRoom(code);
   if (!room) throw new Error('اتاق پیدا نشد.');
 
@@ -326,7 +362,6 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   if (existing) {
     const updates = {};
-    if (existing.isReady !== true) updates.isReady = true;
     if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
     if ((room.hostId === userId || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
     if (isAssistant && room.assistantModeratorId !== userId) {
@@ -341,7 +376,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
         if (Object.keys(updates).length) await updateRow(CONFIG.playersTable, existing.$id, updates);
       }
     }
-    return { success: true, playerRow: { ...existing, ...updates, isReady: true }, room, settings };
+    return { success: true, playerRow: { ...existing, ...updates }, room, settings };
   }
 
   if (status !== 'waiting') throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
@@ -350,7 +385,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   const playerData = {
     roomcode: code, PlayerName: playerName, UserId: userId,
-    isReady: true, isAlive: true, isSilenced: false,
+    isReady: false, isAlive: true, isSilenced: false,
     canVote: true, hasSpoken: false,
     isModerator: room.hostId === userId || isAssistant
   };
@@ -366,6 +401,96 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
   }
   return { success: true, playerRow: created, room, settings };
+  });
+}
+
+async function setPlayerReady(userId, roomcode, requestedReady) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || '').toLowerCase() !== 'lobby') {
+    throw new Error('در این مرحله امکان تغییر آمادگی وجود ندارد.');
+  }
+  const { me } = await checkMembership(roomcode, userId);
+  const isReady = requestedReady === true;
+  await updateRow(CONFIG.playersTable, me.$id, { isReady });
+  return {
+    success: true,
+    isReady,
+    message: isReady ? 'آمادگی شما ثبت شد.' : 'آمادگی شما لغو شد.'
+  };
+}
+
+async function updatePlayerDetails(userId, roomcode, body = {}) {
+  const { me } = await checkMembership(roomcode, userId);
+  const updates = {};
+  if (typeof body.PlayerName === 'string') {
+    const name = clean(body.PlayerName, 60);
+    if (!name) throw new Error('نام بازیکن معتبر نیست.');
+    updates.PlayerName = name;
+  }
+  if (typeof body.avatarFileId === 'string') {
+    updates.avatarFileId = clean(body.avatarFileId, 120);
+  }
+  if (!Object.keys(updates).length) throw new Error('اطلاعاتی برای به‌روزرسانی ارسال نشده است.');
+  await updateRow(CONFIG.playersTable, me.$id, updates);
+  return { success: true, updates };
+}
+
+async function closeExpiredWaitingRoom(userId, roomcode) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || '').toLowerCase() !== 'lobby') {
+    return { success: true, closed: false };
+  }
+  const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
+  if (!Number.isFinite(createdAt) || Date.now() - createdAt < 30 * 60 * 1000) {
+    return { success: true, closed: false };
+  }
+  const players = await getPlayers(roomcode);
+  await updateRow(CONFIG.roomsTable, room.$id, {
+    status: 'closed', currentphase: 'closed', isPaused: true,
+    hostId: '', assistantModeratorId: '', currentSpeakerId: ''
+  });
+  const results = await Promise.allSettled(players.map(p => deleteRow(CONFIG.playersTable, p.$id)));
+  return {
+    success: true, closed: true,
+    cleanupPending: results.some(r => r.status === 'rejected')
+  };
+}
+
+async function publishNarration(userId, roomcode, rawContent) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  const { me } = await checkMembership(roomcode, userId);
+  if (!isRoomModerator(room, me)) throw new Error('فقط میزبان یا گرداننده کمکی اجازه ثبت روایت دارد.');
+  const content = clean(rawContent, 500);
+  if (!content) throw new Error('متن روایت خالی است.');
+  const created = await createRow(CONFIG.messagesTable, {
+    roomcode, userId, PlayerName: 'راوی هوشمند', content,
+    phase: clean(room.currentphase || 'lobby', 20),
+    messageType: 'narrator', targetUserId: '', isRead: false
+  });
+  return { success: true, messageId: created.$id };
+}
+
+async function listNarration(userId, roomcode) {
+  await checkMembership(roomcode, userId);
+  const rows = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('messageType', 'narrator')
+  ]);
+  return {
+    success: true,
+    messages: rows
+      .sort((a,b) => String(a.$createdAt || '').localeCompare(String(b.$createdAt || '')))
+      .slice(-60)
+      .map(row => ({
+        id: row.$id, content: clean(row.content, 500),
+        phase: row.phase || '', createdAt: row.$createdAt || ''
+      }))
+  };
 }
 
 async function getRoomSnapshot(userId, roomcode) {
@@ -488,7 +613,7 @@ function isRoomModerator(room, player) {
   return (
     room.hostId === player.UserId ||
     room.assistantModeratorId === player.UserId ||
-    player.isModerator === true
+    false
   );
 }
 
@@ -1419,13 +1544,12 @@ async function createProfessionalRoom(userId, body) {
   ];
   if (!supportedScenarios.includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
   if (scenario !== 'classic' && maxplayers < 10) throw new Error('این سناریو حداقل به ۱۰ بازیکن نیاز دارد.');
-  const phaseDuration = Number(body.phaseDuration || 60);
-  if (![30, 45, 60, 90, 120].includes(phaseDuration)) throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
+  const phaseDuration = 60;
 
   const input = body.roomSettings && typeof body.roomSettings === 'object' ? body.roomSettings : {};
   const privacy = ['public', 'private', 'invite'].includes(input.privacy) ? input.privacy : 'public';
-  const timing = input.timings && typeof input.timings === 'object' ? input.timings : {};
-  const safeDuration = value => [30, 45, 60, 90, 120].includes(Number(value)) ? Number(value) : 60;
+  // زمان‌بندی مراحل فقط توسط موتور بازی مدیریت می‌شود.
+  const fixedTimings = { night: 60, day: 60, vote: 60, defense: 60 };
   const settings = {
     title: clean(input.title, 40),
     description: clean(input.description, 180),
@@ -1436,7 +1560,7 @@ async function createProfessionalRoom(userId, body) {
     autoStart: input.autoStart === true,
     minimumPlayerLevel: Math.max(3, Math.min(100, Number(input.minimumPlayerLevel) || 3)),
     language: input.language === 'en' ? 'en' : 'fa',
-    timings: { night: safeDuration(timing.night), day: safeDuration(timing.day), vote: safeDuration(timing.vote), defense: 60 },
+    timings: fixedTimings,
     enableMusic: input.enableMusic === true,
     lobbyMode: 'professional'
   };
@@ -1490,15 +1614,12 @@ async function createFriendlyRoom(userId, body) {
     throw new Error('این سناریو حداقل به ۱۰ بازیکن نیاز دارد.');
   }
 
-  const phaseDuration = Number(body.phaseDuration || 60);
-  if (![30, 45, 60, 90, 120].includes(phaseDuration)) {
-    throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
-  }
+  const phaseDuration = 60;
 
   const input = body.roomSettings && typeof body.roomSettings === 'object' ? body.roomSettings : {};
   const privacy = ['public', 'private', 'invite'].includes(input.privacy) ? input.privacy : 'public';
-  const timing = input.timings && typeof input.timings === 'object' ? input.timings : {};
-  const safeDuration = value => [30, 45, 60, 90, 120].includes(Number(value)) ? Number(value) : 60;
+  // زمان‌بندی مراحل فقط توسط موتور بازی مدیریت می‌شود.
+  const fixedTimings = { night: 60, day: 60, vote: 60, defense: 60 };
   const settings = {
     title: clean(input.title, 40),
     description: clean(input.description, 180),
@@ -1509,12 +1630,7 @@ async function createFriendlyRoom(userId, body) {
     autoStart: input.autoStart === true,
     minimumPlayerLevel: Math.max(1, Math.min(100, Number(input.minimumPlayerLevel) || 1)),
     language: input.language === 'en' ? 'en' : 'fa',
-    timings: {
-      night: safeDuration(timing.night),
-      day: safeDuration(timing.day),
-      vote: safeDuration(timing.vote),
-      defense: 60
-    },
+    timings: fixedTimings,
     enableMusic: input.enableMusic === true,
     lobbyMode: 'friendly'
   };
@@ -2784,6 +2900,26 @@ module.exports = async (context) => {
           // --------------------------
           // ROOM
           // --------------------------
+
+          case 'setReady':
+            result = await setPlayerReady(userId, roomcode, body.isReady);
+            break;
+
+          case 'updatePlayerDetails':
+            result = await updatePlayerDetails(userId, roomcode, body);
+            break;
+
+          case 'closeExpiredWaitingRoom':
+            result = await closeExpiredWaitingRoom(userId, roomcode);
+            break;
+
+          case 'publishNarration':
+            result = await publishNarration(userId, roomcode, body.content);
+            break;
+
+          case 'listNarration':
+            result = await listNarration(userId, roomcode);
+            break;
 
           case 'ensureRoomPlayer':
             result = await ensureRoomPlayer(userId, roomcode, body);

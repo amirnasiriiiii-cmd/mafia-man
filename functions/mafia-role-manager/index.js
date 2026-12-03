@@ -393,8 +393,7 @@ export default async ({ req, res, log, error }) => {
     const isHost = room.hostId === userId;
     const isModerator =
       isHost ||
-      room.assistantModeratorId === userId ||
-      me.isModerator === true;
+      room.assistantModeratorId === userId;
 
     const getRole = uid =>
       roles.find(r => r.userId === uid)?.role || '';
