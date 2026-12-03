@@ -1609,14 +1609,17 @@ async function checkWinner() {
       else if (room.currentphase === 'voting') {
         const allVotes = await getVotes('voting');
 
+        const livingNow = alive();
         const valid = allVotes.filter(v =>
-          alive().some(p =>
+          v.voteType === 'nomination' &&
+          livingNow.some(p =>
             p.UserId === v.voterId &&
             p.canVote !== false
           ) &&
-          alive().some(p =>
+          livingNow.some(p =>
             p.UserId === v.targetId
-          )
+          ) &&
+          v.voterId !== v.targetId
         );
 
         const candidateId = countVotes(valid);
