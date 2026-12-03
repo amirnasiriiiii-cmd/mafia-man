@@ -1356,26 +1356,50 @@ async function checkWinner() {
       if (room.currentphase === 'night') {
         const night = await getVotes('night');
 
-        const blocks = night.filter(
+        const submittedBlocks = night.filter(
           v => v.voteType === 'hostage_taker_block'
         );
 
-        // اگر خود نگهبان گروگان گرفته شده باشد، محافظتش نباید اجرا شود.
-        const initiallyBlockedIds = new Set(
-          blocks.map(v => v.targetId)
+        // اگر گروگان‌گیر خودش توسط عملیات معتبر دیگری مسدود شده باشد،
+        // دستور گروگان‌گیری او نباید روی هدفش اثر بگذارد.
+        // این محاسبه تا رسیدن به وضعیت پایدار تکرار می‌شود.
+        let effectiveBlocks = [...submittedBlocks];
+        let guardProtected = new Set();
+
+        for (let pass = 0; pass <= submittedBlocks.length; pass++) {
+          const currentlyTargeted = new Set(
+            effectiveBlocks.map(v => v.targetId)
+          );
+
+          guardProtected = new Set(
+            night
+              .filter(v =>
+                v.voteType === 'guard_save' &&
+                !currentlyTargeted.has(v.voterId)
+              )
+              .map(v => v.targetId)
+          );
+
+          const nextBlocks = effectiveBlocks.filter(v =>
+            !currentlyTargeted.has(v.voterId) &&
+            !guardProtected.has(v.targetId)
+          );
+
+          if (nextBlocks.length === effectiveBlocks.length) break;
+          effectiveBlocks = nextBlocks;
+        }
+
+        const blockedIds = new Set(
+          effectiveBlocks.map(v => v.targetId)
         );
-        const guardProtected = new Set(
+
+        // محافظت نگهبان فقط در صورتی معتبر است که خود نگهبان مسدود نشده باشد.
+        guardProtected = new Set(
           night
             .filter(v =>
               v.voteType === 'guard_save' &&
-              !initiallyBlockedIds.has(v.voterId)
+              !blockedIds.has(v.voterId)
             )
-            .map(v => v.targetId)
-        );
-
-        const blockedIds = new Set(
-          blocks
-            .filter(v => !guardProtected.has(v.targetId))
             .map(v => v.targetId)
         );
 
