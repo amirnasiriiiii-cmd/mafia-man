@@ -1426,8 +1426,21 @@ async function checkWinner() {
         const sniperShots = night.filter(v =>
           v.voteType === 'sniper_shot' && validNightAction(v)
         );
+
+        // شلیک تفنگدار فقط وقتی معتبر است که توزیع‌کننده اسلحه
+        // خودش گروگان‌گرفته نشده و عملیات توزیعش معتبر بوده باشد.
+        const validGunRecipients = new Set(
+          night
+            .filter(v =>
+              v.voteType === 'gunner_give' &&
+              validNightAction(v)
+            )
+            .map(v => v.targetId)
+        );
         const gunnerShots = night.filter(v =>
-          v.voteType === 'gunner_shot' && validNightAction(v)
+          v.voteType === 'gunner_shot' &&
+          validNightAction(v) &&
+          validGunRecipients.has(v.voterId)
         );
 
         const attackTargets = [];
