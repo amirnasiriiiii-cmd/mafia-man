@@ -357,16 +357,12 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const avatarFileId = clean(body.avatarFileId, 120);
   const players = await getPlayers(code);
   const existing = players.find(player => player.UserId === userId);
-  const isAssistant = !!settings.assistantModeratorName &&
-    playerName.localeCompare(clean(settings.assistantModeratorName, 40), 'fa', { sensitivity: 'base' }) === 0;
+  const isAssistant = room.assistantModeratorId === userId;
 
   if (existing) {
     const updates = {};
     if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
     if ((room.hostId === userId || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
-    if (isAssistant && room.assistantModeratorId !== userId) {
-      await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
-    }
     if (avatarFileId && existing.avatarFileId !== avatarFileId) updates.avatarFileId = avatarFileId;
     if (Object.keys(updates).length) {
       try { await updateRow(CONFIG.playersTable, existing.$id, updates); }
@@ -396,9 +392,6 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     if (!Object.prototype.hasOwnProperty.call(playerData, 'avatarFileId')) throw error;
     delete playerData.avatarFileId;
     created = await createRow(CONFIG.playersTable, playerData);
-  }
-  if (isAssistant && room.assistantModeratorId !== userId) {
-    await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
   }
   return { success: true, playerRow: created, room, settings };
   });
@@ -490,6 +483,27 @@ async function listNarration(userId, roomcode) {
         id: row.$id, content: clean(row.content, 500),
         phase: row.phase || '', createdAt: row.$createdAt || ''
       }))
+  };
+}
+
+async function setAssistantModerator(userId, roomcode, targetUserId) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (room.hostId !== userId) throw new Error('فقط میزبان اصلی می‌تواند دستیار گرداننده را تعیین کند.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || '').toLowerCase() !== 'lobby') {
+    throw new Error('تعیین دستیار فقط در لابی امکان‌پذیر است.');
+  }
+  const target = clean(targetUserId, 100);
+  const players = await getPlayers(roomcode);
+  if (target && !players.some(player => player.UserId === target)) {
+    throw new Error('بازیکن انتخاب‌شده عضو این اتاق نیست.');
+  }
+  await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: target });
+  return {
+    success: true,
+    assistantModeratorId: target,
+    message: target ? 'دستیار گرداننده با موفقیت تعیین شد.' : 'دستیار گرداننده حذف شد.'
   };
 }
 
@@ -2903,6 +2917,10 @@ module.exports = async (context) => {
 
           case 'setReady':
             result = await setPlayerReady(userId, roomcode, body.isReady);
+            break;
+
+          case 'setAssistantModerator':
+            result = await setAssistantModerator(userId, roomcode, body.targetUserId);
             break;
 
           case 'updatePlayerDetails':
