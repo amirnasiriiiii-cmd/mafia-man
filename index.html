@@ -6338,7 +6338,7 @@ async function nightAction(){
    data.ability='guess';
    data.guessRole=guessRole;
   }
-  if(hasNightWeapon && myRole!=='gunner')data.ability='gunner_shoot';
+  if(hasNightWeapon)data.ability='gunner_shoot';
 
   const r=await callRole('nightAction',data);
   if(myRole==='detective' && typeof r.isMafia==='boolean'){
