@@ -218,7 +218,7 @@ export default async ({ req, res, log, error }) => {
 
     // قفل با مهلت انقضا: اگر اجرای تابع قبل از finally متوقف شود،
     // رکورد قفل پس از ۵ دقیقه قابل بازیابی خواهد بود.
-    async function acquireLock(tableId, rowId, data, leaseMs = 5 * 60 * 1000) {
+    async function acquireLock(tableId, rowId, data, leaseMs = 20 * 60 * 1000) {
       try {
         return await create(tableId, data, rowId);
       } catch (createError) {
