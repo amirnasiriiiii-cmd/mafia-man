@@ -3153,7 +3153,7 @@ body.menu-subpage-open{overflow:hidden!important}
         </details>
         <div class="room-setup-footer">
           <div class="room-setup-note"><span>◆</span> تو به‌عنوان سازنده، گرداننده این اتاق خواهی بود.</div>
-          <button type="button" class="wide gold-action room-create-submit" onclick="createRoom(event)"><span>♛</span> ساخت اتاق و ورود به بازی</button>
+          <button id="createRoomSubmit" type="button" class="wide gold-action room-create-submit"><span>♛</span> ساخت اتاق و ورود به بازی</button>
           <p id="roomCreateStatus" class="small" role="status" aria-live="polite" style="min-height:1.6em;margin:10px 0 0;text-align:center;color:#e5bd70"></p>
         </div>
       </section>
@@ -6824,6 +6824,22 @@ window.addEventListener('pagehide', () => {
 
 
 setupVoiceControls();
+
+// ثبت مستقیم رویداد کلیک؛ وابستگی به inline onclick حذف شده است.
+(function bindRoomCreationButton(){
+  const button = document.getElementById('createRoomSubmit');
+  if (!button || button.dataset.bound === '1') return;
+  button.dataset.bound = '1';
+  button.addEventListener('click', function(event){
+    event.preventDefault();
+    if (typeof createRoom !== 'function') {
+      const status = document.getElementById('roomCreateStatus');
+      if (status) status.textContent = 'خطای رابط کاربری: تابع ساخت اتاق بارگذاری نشده است.';
+      return;
+    }
+    createRoom(event);
+  });
+})();
 
 // همیشه ورود به برنامه از صفحه ثبت‌نام آغاز می‌شود؛
 // نشست قبلی نباید بدون اقدام کاربر، صفحه بازی را باز کند.
