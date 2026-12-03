@@ -5838,6 +5838,7 @@ async function refreshGameState(){
 
   currentHost=room.hostId||'';
   currentPhase=room.currentphase||'lobby';
+  renderReadyPanel();
   
 const royalRoom = document.querySelector('#game .royal-room');
 
