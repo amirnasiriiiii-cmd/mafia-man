@@ -639,6 +639,21 @@ async function checkWinner() {
         assignedMafiaCount++;
       }
 
+      // تعداد نقش‌های مستقل باید در همه سناریوها با قانون تعداد بازیکنان هماهنگ باشد.
+      // نقش Jack خودش یک نقش مستقل محسوب می‌شود و دوباره شمرده نمی‌شود.
+      const targetIndependentCount = independentCount(players.length);
+      let assignedIndependentCount = selected.filter(role =>
+        ['independent', 'jack'].includes(role)
+      ).length;
+
+      while (
+        assignedIndependentCount < targetIndependentCount &&
+        selected.length < players.length
+      ) {
+        selected.push('independent');
+        assignedIndependentCount++;
+      }
+
       while (selected.length < players.length) {
         selected.push('citizen');
       }
