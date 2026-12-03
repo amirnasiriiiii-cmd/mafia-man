@@ -1688,6 +1688,7 @@ async function checkWinner() {
         const uniqueVoters = new Set(
           finalVotes
             .filter(v =>
+              v.voteType === 'final_elimination' &&
               v.targetId === marker.targetId &&
               validVoters.has(v.voterId)
             )
