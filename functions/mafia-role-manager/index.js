@@ -1436,8 +1436,9 @@ async function checkWinner() {
 
       // قفل اتمیک دیتابیسی برای جلوگیری از اجرای هم‌زمان انتقال یک مرحله.
       // شناسه بر اساس اتاق و زمان شروع مرحله است؛ بنابراین هر مرحله قفل مستقل دارد.
+      const lockedPhaseStartedAt = room.phaseStartedAt;
       const phaseLockId = stableActionId(
-        `${roomcode}:advance-phase:${room.phaseStartedAt}`
+        `${roomcode}:advance-phase:${lockedPhaseStartedAt}`
       );
       try {
         await create(C.votes, {
@@ -1455,6 +1456,20 @@ async function checkWinner() {
       }
 
       try {
+        // ممکن است درخواست دوم پیش از گرفتن قفل، وضعیت قدیمی اتاق را خوانده
+        // و پس از اتمام درخواست اول به قفل برسد؛ وضعیت را دوباره از دیتابیس می‌خوانیم.
+        await reload();
+        if (
+          room.phaseStartedAt !== lockedPhaseStartedAt ||
+          room.status !== 'active' ||
+          room.isPaused === true
+        ) {
+          return res.json({
+            success: false,
+            message: 'مرحله بازی تغییر کرده است؛ وضعیت جدید را بارگذاری کنید.'
+          }, 409);
+        }
+
         let next = '';
 
         // ----------------------------------------
