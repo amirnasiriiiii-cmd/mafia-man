@@ -103,21 +103,31 @@ async function api(path, options = {}) {
 }
 
 async function listRows(tableId, filters = []) {
-  const params = new URLSearchParams();
+  const pageSize = 100;
+  const allRows = [];
+  let offset = 0;
 
-  for (const filter of filters) {
-    params.append('queries[]', filter);
+  // Appwrite بازگرداندن حداکثر ۱۰۰ ردیف در هر صفحه را تضمین می‌کند.
+  // همه صفحات خوانده می‌شوند تا رتبه‌بندی، فهرست‌ها و کنترل‌های دسترسی
+  // با حذف خاموش رکوردهای بعد از صفحه اول ناقص نشوند.
+  while (true) {
+    const params = new URLSearchParams();
+    for (const filter of filters) params.append('queries[]', filter);
+    params.set('limit', String(pageSize));
+    params.set('offset', String(offset));
+
+    const path =
+      `/tablesdb/${CONFIG.databaseId}` +
+      `/tables/${tableId}/rows?${params.toString()}`;
+    const result = await api(path);
+    const rows = result.rows || [];
+    allRows.push(...rows);
+
+    if (rows.length < pageSize) break;
+    offset += rows.length;
   }
 
-  // محدودیت تعداد رکوردها باید پارامتر URL باشد، نه Query دیتابیس.
-  params.set('limit', '100');
-
-  const path =
-    `/tablesdb/${CONFIG.databaseId}` +
-    `/tables/${tableId}/rows?${params.toString()}`;
-
-  const result = await api(path);
-  return result.rows || [];
+  return allRows;
 }
 
 async function createRow(tableId, data) {
