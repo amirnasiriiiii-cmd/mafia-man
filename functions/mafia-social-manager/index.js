@@ -1541,6 +1541,7 @@ async function createFriendlyRoom(userId, body) {
     isPaused: false,
     phaseDuration,
     phaseStartedAt: new Date().toISOString(),
+    currentSpeakerId: '',
     winner: ''
   });
 
