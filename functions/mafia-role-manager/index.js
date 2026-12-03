@@ -600,6 +600,31 @@ async function checkWinner() {
         }, 403);
       }
 
+      const startLockId = stableActionId(`${roomcode}:start-game`);
+      try {
+        await create(C.votes, {
+          roomcode,
+          voterId: 'SYSTEM_START_LOCK',
+          targetId: roomcode,
+          phase: 'phaseLock',
+          voteType: 'game_start_lock'
+        }, startLockId);
+      } catch (lockError) {
+        return res.json({
+          success: false,
+          message: 'شروع بازی توسط مدیر دیگری در حال انجام است؛ کمی بعد دوباره تلاش کنید.'
+        }, 409);
+      }
+
+      try {
+        await reload();
+        if (!['waiting', 'lobby'].includes(room.status)) {
+          return res.json({
+            success: false,
+            message: 'بازی قبلاً شروع شده است.'
+          }, 409);
+        }
+
       if (!['waiting', 'lobby'].includes(room.status)) {
         return res.json({
           success: false,
@@ -852,6 +877,15 @@ async function checkWinner() {
         scenario,
         playerCount: players.length
       });
+      } finally {
+        try {
+          await remove(C.votes, startLockId);
+        } catch (unlockError) {
+          if (typeof log === 'function') {
+            log('Start-game lock release failed: ' + (unlockError.message || String(unlockError)));
+          }
+        }
+      }
     }
 
     // ------------------------------------------
