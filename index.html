@@ -3459,14 +3459,7 @@ renderPlayerAvatar(
 );
     // اگر داخل اتاق هستیم، آواتار بازیکن را هم به‌روز کن
     if (myPlayerRow) {
-      await db.updateRow({
-        databaseId: CFG.database,
-        tableId: CFG.players,
-        rowId: myPlayerRow,
-        data: {
-          avatarFileId: avatarRef
-        }
-      });
+      await callSocial('updatePlayerDetails',{avatarFileId:avatarRef});
     }
 
     const panel = $('presetAvatarPanel');
@@ -3568,14 +3561,7 @@ async function uploadPlayerAvatar(file) {
 
     // اگر بازیکن داخل اتاق است، عکس اتاق هم به‌روزرسانی شود
     if (myPlayerRow) {
-      await db.updateRow({
-        databaseId: CFG.database,
-        tableId: CFG.players,
-        rowId: myPlayerRow,
-        data: {
-          avatarFileId: avatarRef
-        }
-      });
+      await callSocial('updatePlayerDetails',{avatarFileId:avatarRef});
     }
 
     // نمایش عکس جدید در پروفایل
@@ -4418,14 +4404,7 @@ async function saveProfileChanges() {
     userName = firstName + ' ' + lastName;
 
     if (myPlayerRow) {
-      await db.updateRow({
-        databaseId: CFG.database,
-        tableId: CFG.players,
-        rowId: myPlayerRow,
-        data: {
-          PlayerName: userName
-        }
-      });
+      await callSocial('updatePlayerDetails',{PlayerName:userName});
     }
 
     if ($('userLabel')) {
@@ -5137,31 +5116,14 @@ async function createRoom(event) {
 
 /* بستن خودکار اتاقی که پس از ۳۰ دقیقه هنوز شروع نشده است */
 async function closeExpiredWaitingRoom(room) {
-  if (!room || !room.$id) return false;
-  const phase=String(room.currentphase||'lobby').toLowerCase();
-  const status=String(room.status||'waiting').toLowerCase();
-  if (phase!=='lobby' || status!=='waiting') return false;
-
-  const createdAt=Date.parse(room.$createdAt||room.phaseStartedAt||'');
-  if (!Number.isFinite(createdAt) || Date.now()-createdAt<ROOM_LOBBY_TIMEOUT_MS) return false;
-
+  if (!room || !room.roomcode) return false;
   try {
-    const playersResult=await db.listRows({
-      databaseId:CFG.database,tableId:CFG.players,
-      queries:[Appwrite.Query.equal('roomcode',room.roomcode),Appwrite.Query.limit(100)]
-    });
-    await Promise.allSettled((playersResult.rows||[]).map(player=>db.deleteRow({
-      databaseId:CFG.database,tableId:CFG.players,rowId:player.$id
-    })));
+    const result = await callSocial('closeExpiredWaitingRoom',{roomcode:room.roomcode});
+    return result?.success === true && result?.closed === true;
   } catch(error) {
-    console.warn('Expired room player cleanup:',room.roomcode,error);
+    console.warn('Expired room cleanup:',room.roomcode,error);
+    return false;
   }
-
-  await db.updateRow({
-    databaseId:CFG.database,tableId:CFG.rooms,rowId:room.$id,
-    data:{status:'closed',currentphase:'closed',isPaused:true}
-  });
-  return true;
 }
 
 function startLobbyExpiryWatch() {
@@ -5784,15 +5746,15 @@ async function publishNarration(message){
  if(!currentRoom||!message||!isModerator||narratorBusy)return;
  narratorBusy=true;
  try{
-  await db.createRow({databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),data:{roomcode:currentRoom,userId,PlayerName:'راوی هوشمند',content:String(message).slice(0,500),phase:currentPhase,messageType:'narrator',targetUserId:'',isRead:false}});
+  await callSocial('publishNarration',{content:String(message).slice(0,500)});
  }catch(e){console.warn('Narrator event save failed:',e)}
  finally{narratorBusy=false}
 }
 async function loadNarration(){
  if(!currentRoom)return;
  try{
-  const r=await db.listRows({databaseId:CFG.database,tableId:CFG.messages,queries:[Appwrite.Query.equal('roomcode',currentRoom),Appwrite.Query.equal('messageType','narrator'),Appwrite.Query.limit(60)]});
-  const rows=(r.rows||[]).sort((a,b)=>String(a.$createdAt||'').localeCompare(String(b.$createdAt||'')));
+  const r=await callSocial('listNarration');
+  const rows=r.messages||[];
   const feed=$('narratorFeed');if(!feed)return;
   feed.replaceChildren();
   if(!rows.length){feed.innerHTML='<div class="mafia-narrator-empty">هنوز گزارشی ثبت نشده است.</div>';$('narratorLatest').textContent='راوی در انتظار آغاز ماجراست...';return}
