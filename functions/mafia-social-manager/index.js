@@ -317,7 +317,6 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   if (existing) {
     const updates = {};
-    if (existing.isReady !== true) updates.isReady = true;
     if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
     if ((room.hostId === userId || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
     if (isAssistant && room.assistantModeratorId !== userId) {
@@ -341,7 +340,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   const playerData = {
     roomcode: code, PlayerName: playerName, UserId: userId,
-    isReady: true, isAlive: true, isSilenced: false,
+    isReady: false, isAlive: true, isSilenced: false,
     canVote: true, hasSpoken: false,
     isModerator: room.hostId === userId || isAssistant
   };
@@ -357,6 +356,35 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: userId });
   }
   return { success: true, playerRow: created, room, settings };
+}
+
+async function setPlayerReady(userId, roomcode, requestedReady) {
+  const code = clean(roomcode, 20).toUpperCase();
+  if (!code) throw new Error('کد اتاق ارسال نشده است.');
+  const room = await getRoom(code);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || 'lobby').toLowerCase() !== 'lobby') {
+    throw new Error('در این مرحله امکان تغییر آمادگی وجود ندارد.');
+  }
+  const { players, me } = await checkMembership(code, userId);
+  if (players.length < 4 || players.length > 12) {
+    throw new Error('تعداد بازیکنان اتاق باید بین ۴ تا ۱۲ نفر باشد.');
+  }
+  const isReady = requestedReady === true || requestedReady === 1 ||
+    requestedReady === '1' || String(requestedReady).toLowerCase() === 'true';
+  await updateRow(CONFIG.playersTable, me.$id, { isReady });
+  return {
+    success: true,
+    isReady,
+    readyCount: players.filter(p => p.UserId === userId ? isReady :
+      (p.isReady === true || p.isReady === 1 || p.isReady === '1' ||
+       String(p.isReady).toLowerCase() === 'true')).length,
+    playerCount: players.length,
+    allReady: players.every(p => p.UserId === userId ? isReady :
+      (p.isReady === true || p.isReady === 1 || p.isReady === '1' ||
+       String(p.isReady).toLowerCase() === 'true'))
+  };
 }
 
 async function getRoomSnapshot(userId, roomcode) {
@@ -478,8 +506,7 @@ function isVotingPhase(room) {
 function isRoomModerator(room, player) {
   return (
     room.hostId === player.UserId ||
-    room.assistantModeratorId === player.UserId ||
-    player.isModerator === true
+    room.assistantModeratorId === player.UserId
   );
 }
 
@@ -2697,6 +2724,10 @@ module.exports = async (context) => {
 
           case 'ensureRoomPlayer':
             result = await ensureRoomPlayer(userId, roomcode, body);
+            break;
+
+          case 'setPlayerReady':
+            result = await setPlayerReady(userId, roomcode, body.isReady);
             break;
 
           case 'getPublicRooms':
