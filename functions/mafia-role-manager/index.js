@@ -1,6 +1,6 @@
 'use strict';
 
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 
 const C = {
   endpoint: 'https://fra.cloud.appwrite.io/v1',
@@ -176,11 +176,11 @@ export default async ({ req, res, log, error }) => {
       return result.rows || [];
     }
 
-    async function create(tableId, data) {
+    async function create(tableId, data, rowId = makeId()) {
       return api(tableId, '', {
         method: 'POST',
         body: {
-          rowId: makeId(),
+          rowId,
           data
         }
       });
@@ -255,11 +255,45 @@ export default async ({ req, res, log, error }) => {
       }
     }
 
+    // شناسه قطعی برای عملیات حساس: شناسه ردیف Appwrite نقش قفل یکتا را دارد.
+    // درخواست هم‌زمان همان بازیکن/توانایی نمی‌تواند رکورد دوم بسازد.
+    const stableActionId = key =>
+      createHash('sha256')
+        .update(String(key))
+        .digest('hex')
+        .slice(0, 32);
+
+    const ONE_TIME_ABILITIES = new Set([
+      'gunner_shot',
+      'sniper_shot',
+      'negotiator_recruit',
+      'nato_guess',
+      'armor_broken'
+    ]);
+
     async function addVote(data) {
-      return create(C.votes, {
-        roomcode,
-        ...data
-      });
+      const rowData = { roomcode, ...data };
+      let rowId;
+
+      if (
+        data.phase === 'night' &&
+        data.voterId &&
+        data.voteType
+      ) {
+        rowId = stableActionId(
+          `${roomcode}:night:${data.voterId}:${data.voteType}`
+        );
+      } else if (
+        data.phase === 'abilityHistory' &&
+        data.voterId &&
+        ONE_TIME_ABILITIES.has(data.voteType)
+      ) {
+        rowId = stableActionId(
+          `${roomcode}:ability:${data.voterId}:${data.voteType}`
+        );
+      }
+
+      return create(C.votes, rowData, rowId || makeId());
     }
 
     let room = await getRoom();
@@ -1180,15 +1214,17 @@ async function checkWinner() {
           }, 400);
         }
 
-        await update(C.roles, targetRoleRow.$id, {
-          role: 'recruited_mafia'
-        });
-
+        // ابتدا سهمیه یک‌بارمصرف را با شناسه قطعی رزرو می‌کنیم؛
+        // درخواست هم‌زمان مذاکره‌کننده نمی‌تواند هدف دیگری را هم جذب کند.
         await recordOnce(
           userId,
           'negotiator_recruit',
           targetId
         );
+
+        await update(C.roles, targetRoleRow.$id, {
+          role: 'recruited_mafia'
+        });
 
         await reload();
 
