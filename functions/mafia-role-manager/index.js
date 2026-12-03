@@ -1434,10 +1434,31 @@ async function checkWinner() {
         }, 400);
       }
 
-      let next = '';
+      // قفل اتمیک دیتابیسی برای جلوگیری از اجرای هم‌زمان انتقال یک مرحله.
+      // شناسه بر اساس اتاق و زمان شروع مرحله است؛ بنابراین هر مرحله قفل مستقل دارد.
+      const phaseLockId = stableActionId(
+        `${roomcode}:advance-phase:${room.phaseStartedAt}`
+      );
+      try {
+        await create(C.votes, {
+          roomcode,
+          voterId: 'SYSTEM_PHASE_LOCK',
+          targetId: room.phaseStartedAt,
+          phase: 'phaseLock',
+          voteType: 'phase_advance_lock'
+        }, phaseLockId);
+      } catch (lockError) {
+        return res.json({
+          success: false,
+          message: 'در حال حاضر تغییر این مرحله توسط مدیر دیگری در حال انجام است؛ چند لحظه بعد دوباره تلاش کنید.'
+        }, 409);
+      }
 
-      // ----------------------------------------
-      // NIGHT -> DISCUSSION
+      try {
+        let next = '';
+
+        // ----------------------------------------
+        // NIGHT -> DISCUSSION
       // ----------------------------------------
 
       if (room.currentphase === 'night') {
@@ -1800,12 +1821,22 @@ async function checkWinner() {
 
       const durationNext = await phase(next);
 
-      return res.json({
-        success: true,
-        phase: next,
-        duration: durationNext,
-        message: 'مرحله بازی تغییر کرد.'
-      });
+        return res.json({
+          success: true,
+          phase: next,
+          duration: durationNext,
+          message: 'مرحله بازی تغییر کرد.'
+        });
+      } finally {
+        // قفل حتی در صورت خطا یا پاسخ زودهنگام آزاد می‌شود.
+        try {
+          await remove(C.votes, phaseLockId);
+        } catch (unlockError) {
+          if (typeof log === 'function') {
+            log('Phase lock release failed: ' + (unlockError.message || String(unlockError)));
+          }
+        }
+      }
     }
 
     return res.json({
