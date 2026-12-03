@@ -656,13 +656,6 @@ async function checkWinner() {
           }, 409);
         }
 
-      if (!['waiting', 'lobby'].includes(room.status)) {
-        return res.json({
-          success: false,
-          message: 'بازی قبلاً شروع شده است.'
-        }, 400);
-      }
-
       if (players.length < 4 || players.length > 12) {
         return res.json({
           success: false,
