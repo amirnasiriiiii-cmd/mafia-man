@@ -1088,9 +1088,16 @@ async function checkWinner() {
 
         await reload();
 
+        // جذب بازیکن می‌تواند توازن تعداد مافیا و سایر بازیکنان را تغییر دهد؛
+        // بنابراین شرط پیروزی باید بلافاصله پس از تغییر تیم دوباره بررسی شود.
+        const winner = await checkWinner();
+
         return res.json({
           success: true,
-          message: 'بازیکن به گروه مافیا جذب شد.'
+          winner: winner || null,
+          message: winner
+            ? 'بازیکن جذب شد و بازی به پایان رسید.'
+            : 'بازیکن به گروه مافیا جذب شد.'
         });
       }
 
