@@ -6396,17 +6396,12 @@ async function showModeratorRoles(){
 
 /* گفتگو */
 async function sendChat(){
- const content=$('chatInput').value.trim();
+ const input=$('chatInput');
+ const content=input?.value.trim()||'';
  if(!content||!currentRoom)return;
  try{
-  await db.createRow({
-   databaseId:CFG.database,tableId:CFG.messages,rowId:Appwrite.ID.unique(),
-   data:{
-    roomcode:currentRoom,userId,PlayerName:userName,content,
-    phase:currentPhase,messageType:'chat',targetUserId:'',isRead:false
-   }
-  });
-  $('chatInput').value='';
+  await callSocial('sendChat',{content});
+  input.value='';
   await loadChat();
  }catch(e){say('ارسال پیام ناموفق بود: '+e.message)}
 }
@@ -6414,17 +6409,11 @@ async function sendChat(){
 async function loadChat(){
  if(!currentRoom)return;
  try{
-  const r=await db.listRows({
-   databaseId:CFG.database,tableId:CFG.messages,
-   queries:[
-    Appwrite.Query.equal('roomcode',currentRoom),
-    Appwrite.Query.equal('messageType','chat'),
-    Appwrite.Query.limit(100)
-   ]
-  });
-
-  $('chatBox').innerHTML='';
-  for(const m of r.rows){
+  const r=await callSocial('listChat');
+  const box=$('chatBox');
+  if(!box)return;
+  box.replaceChildren();
+  for(const m of (r.messages||[])){
    const d=document.createElement('div');
    d.className='chat-message';
    const b=document.createElement('b');
@@ -6432,9 +6421,9 @@ async function loadChat(){
    const s=document.createElement('span');
    s.textContent=m.content||'';
    d.append(b,s);
-   $('chatBox').append(d);
+   box.append(d);
   }
-  $('chatBox').scrollTop=$('chatBox').scrollHeight;
+  box.scrollTop=box.scrollHeight;
  }catch(e){console.warn('Chat error:',e)}
 }
 
