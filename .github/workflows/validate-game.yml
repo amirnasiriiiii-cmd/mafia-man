@@ -1,0 +1,74 @@
+name: Validate MAFIA MAN
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check backend JavaScript syntax
+        run: |
+          node --check functions/mafia-role-manager/index.js
+          node --check functions/mafia-social-manager/index.js
+
+      - name: Check inline JavaScript in index.html
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          class ScriptExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.external = False
+                  self.parts = []
+                  self.scripts = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  self.active = True
+                  self.external = bool(attrs.get("src")) or attrs.get("type") == "application/json"
+                  self.parts = []
+
+              def handle_data(self, data):
+                  if self.active and not self.external:
+                      self.parts.append(data)
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.active:
+                      if not self.external:
+                          self.scripts.append("".join(self.parts))
+                      self.active = False
+                      self.external = False
+                      self.parts = []
+
+          parser = ScriptExtractor()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not parser.scripts:
+              raise SystemExit("No inline JavaScript blocks found in index.html")
+
+          with tempfile.TemporaryDirectory() as directory:
+              for index, source in enumerate(parser.scripts):
+                  file = Path(directory) / f"inline-{index}.js"
+                  file.write_text(source, encoding="utf-8")
+                  subprocess.run(["node", "--check", str(file)], check=True)
+          print(f"Validated {len(parser.scripts)} inline JavaScript blocks.")
+          PY
