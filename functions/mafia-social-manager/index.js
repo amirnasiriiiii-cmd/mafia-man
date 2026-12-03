@@ -102,21 +102,30 @@ async function api(path, options = {}) {
 }
 
 async function listRows(tableId, filters = []) {
-  const params = new URLSearchParams();
+  const allRows = [];
+  const pageSize = 100;
 
-  for (const filter of filters) {
-    params.append('queries[]', filter);
+  for (let offset = 0; offset < 1000; offset += pageSize) {
+    const params = new URLSearchParams();
+    for (const filter of filters) {
+      params.append('queries[]', filter);
+    }
+
+    // خواندن صفحه‌ای برای جلوگیری از نادیده‌ماندن رکوردهای قدیمی‌تر.
+    params.set('limit', String(pageSize));
+    params.set('offset', String(offset));
+
+    const path =
+      `/tablesdb/${CONFIG.databaseId}` +
+      `/tables/${tableId}/rows?${params.toString()}`;
+
+    const result = await api(path);
+    const batch = result.rows || [];
+    allRows.push(...batch);
+    if (batch.length < pageSize) break;
   }
 
-  // محدودیت تعداد رکوردها باید پارامتر URL باشد، نه Query دیتابیس.
-  params.set('limit', '100');
-
-  const path =
-    `/tablesdb/${CONFIG.databaseId}` +
-    `/tables/${tableId}/rows?${params.toString()}`;
-
-  const result = await api(path);
-  return result.rows || [];
+  return allRows;
 }
 
 async function createRow(tableId, data) {
