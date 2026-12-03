@@ -3153,7 +3153,8 @@ body.menu-subpage-open{overflow:hidden!important}
         </details>
         <div class="room-setup-footer">
           <div class="room-setup-note"><span>◆</span> تو به‌عنوان سازنده، گرداننده این اتاق خواهی بود.</div>
-          <button class="wide gold-action room-create-submit" onclick="createRoom()"><span>♛</span> ساخت اتاق و ورود به بازی</button>
+          <button type="button" class="wide gold-action room-create-submit" onclick="createRoom(event)"><span>♛</span> ساخت اتاق و ورود به بازی</button>
+          <p id="roomCreateStatus" class="small" role="status" aria-live="polite" style="min-height:1.6em;margin:10px 0 0;text-align:center;color:#e5bd70"></p>
         </div>
       </section>
     </div>
@@ -5051,13 +5052,17 @@ async function loadStoreTransactions() {
 /* SUPER ADMIN PANEL */
 
 /* ساخت اتاق */
-async function createRoom() {
+async function createRoom(event) {
+  event?.preventDefault?.();
   if (window.__mafiaCreatingRoom) return;
 
-  const button = document.querySelector('button[onclick="createRoom()"]');
+  const button = document.querySelector('button[onclick="createRoom(event)"]');
+  const status = $('roomCreateStatus');
   const oldText = button?.textContent || 'ساخت اتاق';
 
   window.__mafiaCreatingRoom = true;
+  if (status) status.textContent = 'در حال بررسی تنظیمات و اتصال به سرور...';
+  say('در حال ساخت اتاق؛ لطفاً صفحه را نبند.');
 
   if (button) {
     button.disabled = true;
@@ -5128,7 +5133,9 @@ async function createRoom() {
 
   } catch (error) {
     console.error('Create room error:', error);
-    say('ساخت اتاق ناموفق بود: ' + (error?.message || 'خطای نامشخص'));
+    const detail = 'ساخت اتاق ناموفق بود: ' + (error?.message || 'خطای نامشخص');
+    if (status) status.textContent = detail;
+    say(detail);
   } finally {
     window.__mafiaCreatingRoom = false;
 
