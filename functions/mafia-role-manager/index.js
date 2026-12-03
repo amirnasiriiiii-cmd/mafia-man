@@ -280,8 +280,15 @@ export default async ({ req, res, log, error }) => {
         data.voterId &&
         data.voteType
       ) {
+        // هر شب با phaseStartedAt شناسه جداگانه دارد؛
+        // تکرار همان درخواست در همان شب مسدود می‌شود،
+        // اما همان بازیکن می‌تواند شب‌های بعد دوباره اقدام کند.
+        const nightKey = room.phaseStartedAt;
+        if (!nightKey) {
+          throw new Error('زمان شروع مرحله شب ثبت نشده است.');
+        }
         rowId = stableActionId(
-          `${roomcode}:night:${data.voterId}:${data.voteType}`
+          `${roomcode}:night:${nightKey}:${data.voterId}:${data.voteType}`
         );
       } else if (
         data.phase === 'abilityHistory' &&
