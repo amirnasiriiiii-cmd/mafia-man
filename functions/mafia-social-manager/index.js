@@ -1453,7 +1453,8 @@ async function createProfessionalRoom(userId, body) {
   const created = await createRow(CONFIG.roomsTable, {
     roomcode, hostId: userId, status: 'waiting', maxplayers,
     currentphase: 'lobby', scenario, assistantModeratorId: '',
-    isPaused: false, phaseDuration, phaseStartedAt: new Date().toISOString(), winner: ''
+    isPaused: false, phaseDuration, phaseStartedAt: new Date().toISOString(),
+    currentSpeakerId: '', winner: ''
   });
   try {
     await createRow(CONFIG.messagesTable, {
