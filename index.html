@@ -3129,7 +3129,7 @@ body.menu-subpage-open{overflow:hidden!important}
           <summary>تنظیمات پیشرفته لابی <span>＋</span></summary>
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>مدیریت و گرداننده کمکی</b><small>سازنده همیشه گرداننده اصلی باقی می‌ماند</small></div></div>
-            <input id="assistantModeratorName" class="room-setting-select" maxlength="40" placeholder="نام بازیکن گرداننده کمکی (اختیاری)">
+            <div class="action-note">میزبان پس از ورود بازیکنان، دستیار را مستقیماً از فهرست اعضای اتاق انتخاب می‌کند.</div>
             <div class="room-setting-check"><input id="autoStartRoom" type="checkbox"><label for="autoStartRoom">شروع خودکار فقط پس از آماده‌شدن تمام بازیکنان (حداقل ۴ نفر)</label></div>
           </div>
           <div class="room-setting-block">
@@ -3233,6 +3233,13 @@ body.menu-subpage-open{overflow:hidden!important}
       </div>
 
       <div class="club-control-panel">
+                <div id="assistantModeratorControls" class="room-setting-block hidden">
+          <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>دستیار گرداننده</b><small>فقط میزبان اصلی می‌تواند دستیار را تعیین یا حذف کند</small></div></div>
+          <select id="assistantModeratorSelect" class="room-setting-select">
+            <option value="">بدون دستیار</option>
+          </select>
+          <button id="assistantModeratorSave" class="royal-start-button" type="button" onclick="assignAssistantModerator()">ثبت دستیار</button>
+        </div>
         <div class="club-auto-ready">
           <span class="club-ready-icon">✦</span>
           <div><strong>آمادگی بازیکنان</strong><small id="readyNote">برای شروع، همه اعضای اتاق باید آمادگی خود را ثبت کنند.</small></div>
@@ -4057,7 +4064,7 @@ function collectRoomSettings(){
  const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
  if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
  const duration=id=>Number($(id)?.value||60);
- return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,assistantModeratorName:($('assistantModeratorName')?.value||'').trim().slice(0,40),autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
+ return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
 }
 
 async function prepareRoomSettingsForStorage(settings){
@@ -5229,7 +5236,7 @@ async function enterRoom(code) {
     currentRoomDocumentId = room.$id || '';
     currentRoomCreatedAt = Date.parse(room.$createdAt || room.phaseStartedAt || '') || 0;
     currentHost = room.hostId || '';
-    isModerator = currentHost === userId;
+    isModerator = currentHost === userId || room.assistantModeratorId === userId;
     currentPhase = room.currentphase || 'lobby';
     currentSpeakerId = room.currentSpeakerId || '';
 
@@ -5458,6 +5465,21 @@ async function refreshPlayers(){
   ready=!!me?.isReady;
   const lobbyOpen=String(snapshot.room?.status||'').toLowerCase()==='waiting' &&
     String(snapshot.room?.currentphase||'').toLowerCase()==='lobby';
+  const assistantControls=$('assistantModeratorControls');
+  const assistantSelect=$('assistantModeratorSelect');
+  const isRoomHost=String(currentHost)===String(userId);
+  if(assistantControls) assistantControls.classList.toggle('hidden',!isRoomHost||!lobbyOpen);
+  if(assistantSelect){
+    const previous=assistantSelect.value;
+    assistantSelect.innerHTML='<option value="">بدون دستیار</option>';
+    roomPlayers.filter(p=>p.UserId!==currentHost).forEach(p=>{
+      const option=document.createElement('option');
+      option.value=p.UserId;
+      option.textContent=p.PlayerName||'بازیکن';
+      assistantSelect.append(option);
+    });
+    assistantSelect.value=snapshot.room?.assistantModeratorId||previous||'';
+  }
   const readyButton=$('readyButton');
   const readyNote=$('readyNote');
   if(readyButton){
@@ -5587,6 +5609,24 @@ async function refreshPlayers(){
   say('خطا در دریافت بازیکنان: '+e.message);
  }
 }
+async function assignAssistantModerator(){
+  if(!currentRoom||String(currentHost)!==String(userId)) return;
+  const button=$('assistantModeratorSave');
+  if(button) button.disabled=true;
+  try{
+    const targetUserId=$('assistantModeratorSelect')?.value||'';
+    const result=await callSocial('setAssistantModerator',{targetUserId});
+    if(!result?.success) throw new Error(result?.message||'تعیین دستیار ناموفق بود.');
+    say(result.message||'دستیار گرداننده به‌روزرسانی شد.');
+    await refreshPlayers();
+    await refreshGameState();
+  }catch(error){
+    say('تعیین دستیار ناموفق بود: '+error.message);
+  }finally{
+    if(button) button.disabled=false;
+  }
+}
+
 async function toggleReadyStatus(){
   if(!currentRoom) return;
   const button=$('readyButton');
@@ -5832,7 +5872,7 @@ royalRoom.classList.remove(
   isPaused=room.isPaused===true;
 
   const me=roomPlayers.find(p=>p.UserId===userId);
-  isModerator=currentHost===userId||room.assistantModeratorId===userId||me?.isModerator===true;
+  isModerator=currentHost===userId||room.assistantModeratorId===userId;
   await observeNarratorState(room);
 
   $('roomStatus').textContent='وضعیت: '+room.status;
