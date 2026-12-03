@@ -1043,6 +1043,88 @@
   font-size: 13px;
 }
 
+
+.room-custom-title {
+  color: #ffe0a0;
+  font-size: 13px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.room-custom-description {
+  color: #cbb994;
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.room-role-preview {
+  min-width: 0;
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid #76582d88;
+}
+
+.room-role-heading {
+  color: #e9c77f;
+  font-size: 11px;
+  font-weight: bold;
+  margin-bottom: 7px;
+}
+
+.room-role-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #9c7439 #17120b;
+}
+
+.room-role-item {
+  position: relative;
+  flex: 0 0 58px;
+  min-width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 3px;
+  border: 1px solid #76582d;
+  border-radius: 9px;
+  background: linear-gradient(145deg,#241a0d,#090909);
+}
+
+.room-role-art {
+  display: block;
+  width: 39px;
+  height: 39px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.room-role-name {
+  width: 100%;
+  color: #f0dfbd;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.room-role-count {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  color: #171006;
+  background: #e9c77f;
+  border-radius: 8px;
+  padding: 0 4px;
+  font-size: 9px;
+  font-weight: bold;
+}
+
 .room-empty {
   text-align: center;
   padding: 25px 12px;
@@ -2661,6 +2743,29 @@ body.menu-subpage-open{overflow:hidden!important}
 #mafiaLuckyWheel .lucky-wheel-card{max-height:calc(100dvh - 36px);overflow-y:auto}
 @media(min-width:760px){#storePanel:not(.hidden),#familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden){padding-left:max(24px,calc((100vw - 700px)/2))!important;padding-right:max(24px,calc((100vw - 700px)/2))!important}}
 </style>
+<style id="mafia-phone-auth-styles">
+#phoneMode{
+  width:100%;padding:17px;border:1px solid #806236;border-radius:17px;
+  background:linear-gradient(145deg,#17130d,#090909);
+}
+#phoneMode label,#profilePhoneLinkCard label{
+  display:block;margin:12px 0 6px;font-size:12px;color:#e8cf9d;
+}
+#phoneMode input,#profilePhoneLinkCard input{
+  display:block;width:100%;min-width:0;height:46px;min-height:46px;
+  margin:0 0 9px;padding:0 12px;border:1px solid #80643b;
+  border-radius:11px;background:#080909;color:#fff;font-size:14px;
+}
+#phoneMode button,#profilePhoneLinkCard button{margin-top:9px}
+#phoneOtpPanel,#profilePhoneOtpPanel{margin-top:13px;padding-top:10px;border-top:1px solid #604a2c}
+#phoneMode [hidden],#profilePhoneLinkCard [hidden]{display:none!important}
+.phone-link-card{
+  margin:20px 0;padding:15px;border:1px solid #806236;border-radius:16px;
+  background:linear-gradient(145deg,#19150f,#090909);
+}
+.phone-link-card h3{margin:8px 0;color:#f1d69e;font-size:16px}
+.phone-link-card p{line-height:1.8}
+</style>
 </head>
 <body>
 <main>
@@ -2702,6 +2807,7 @@ body.menu-subpage-open{overflow:hidden!important}
       <input id="password" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر">
     </div>
     <button id="registerAccountButton" class="wide" type="button" onclick="emailRegister()">ثبت‌نام و ورود به بازی</button>
+    <button class="wide secondary" type="button" onclick="showPhoneAuth('register')">ثبت‌نام با شماره موبایل</button>
     <button id="registerGuestButton" class="wide secondary" type="button" onclick="guestLogin()">ورود سریع به‌عنوان مهمان</button>
     <p class="small" style="text-align:center;margin:6px 0 12px">بدون ایمیل و رمز عبور؛ با نام و مشخصات بازیکن وارد شو.</p>
     <div class="auth-switch-row">
@@ -2718,8 +2824,23 @@ body.menu-subpage-open{overflow:hidden!important}
     <label for="loginPassword">رمز عبور</label>
     <input id="loginPassword" type="password" autocomplete="current-password" placeholder="رمز عبور">
     <button id="loginAccountButton" class="wide" type="button" onclick="emailLogin()">ورود به بازی</button>
+    <button class="wide secondary" type="button" onclick="showPhoneAuth('login')">ورود با شماره موبایل</button>
     <button class="wide secondary" type="button" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
     <button class="wide secondary" type="button" onclick="showAuth('register')">بازگشت به ثبت‌نام</button>
+  </div>
+
+  <div id="phoneMode" class="hidden">
+    <h3 id="phoneModeTitle">ورود با شماره موبایل</h3>
+    <p id="phoneModeDescription" class="small">شماره را همراه کد کشور وارد کن؛ مانند ‎+98912... یا ‎+49...</p>
+    <label for="phoneAuthNumber">شماره موبایل</label>
+    <input id="phoneAuthNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="+989121234567" dir="ltr">
+    <button id="phoneSendCodeButton" class="wide" type="button" onclick="sendPhoneAuthCode()">ارسال کد پیامکی</button>
+    <div id="phoneOtpPanel" hidden>
+      <label for="phoneAuthOtp">کد تأیید پیامک‌شده</label>
+      <input id="phoneAuthOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="کد پیامک" dir="ltr">
+      <button id="phoneVerifyCodeButton" class="wide" type="button" onclick="verifyPhoneAuthCode()">تأیید کد و ورود</button>
+    </div>
+    <button class="wide secondary" type="button" onclick="showAuth(phoneAuthState.purpose==='register'?'register':'email')">بازگشت</button>
   </div>
 
   <p id="authMessage" class="small" role="alert" aria-live="polite"></p>
@@ -2897,6 +3018,23 @@ body.menu-subpage-open{overflow:hidden!important}
         <span>سکه</span><strong id="profileCoins">۰</strong>
       </div>
     </div>
+
+    <section id="profilePhoneLinkCard" class="phone-link-card">
+      <div class="section-eyebrow">ACCOUNT SECURITY</div>
+      <h3>اتصال شماره موبایل به حساب فعلی</h3>
+      <p class="small">اگر قبلاً با ایمیل ثبت‌نام کرده‌ای، شماره را از این قسمت به همین حساب متصل کن تا اطلاعات و سابقه بازی حفظ شود.</p>
+      <label for="profilePhoneLinkNumber">شماره موبایل با کد کشور</label>
+      <input id="profilePhoneLinkNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="+989121234567" dir="ltr">
+      <label for="profilePhoneLinkPassword">رمز عبور همین حساب</label>
+      <input id="profilePhoneLinkPassword" type="password" autocomplete="current-password" placeholder="رمز حساب ایمیلی" dir="ltr">
+      <button id="profilePhoneSendButton" class="wide secondary" type="button" onclick="sendProfilePhoneLinkCode()">ارسال کد برای اتصال شماره</button>
+      <div id="profilePhoneOtpPanel" hidden>
+        <label for="profilePhoneLinkOtp">کد تأیید پیامک‌شده</label>
+        <input id="profilePhoneLinkOtp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="کد پیامک" dir="ltr">
+        <button id="profilePhoneVerifyButton" class="wide" type="button" onclick="verifyProfilePhoneLink()">تأیید و اتصال به حساب</button>
+      </div>
+      <p id="profilePhoneLinkMessage" class="small" role="status"></p>
+    </section>
 
     <p id="profileMessage" class="small" role="status"></p>
 
@@ -3076,14 +3214,8 @@ body.menu-subpage-open{overflow:hidden!important}
         </div>
 
         <div class="room-setting-block">
-          <div class="room-setting-title"><span class="room-setting-icon">♟</span><div><b>ظرفیت بازیکنان</b><small>تعداد صندلی‌های اتاق را مشخص کن</small></div></div>
-          <select id="maxPlayers" class="room-setting-select">
-            <option value="4">۴ بازیکن</option><option value="5">۵ بازیکن</option>
-            <option value="6">۶ بازیکن</option><option value="7">۷ بازیکن</option>
-            <option value="8">۸ بازیکن</option><option value="9">۹ بازیکن</option>
-            <option value="10">۱۰ بازیکن</option><option value="11">۱۱ بازیکن</option>
-            <option value="12" selected>۱۲ بازیکن</option>
-          </select>
+          <div class="room-setting-title"><span class="room-setting-icon">♟</span><div><b>ظرفیت خودکار بازیکنان</b><small>ظرفیت بر اساس سناریوی انتخاب‌شده تعیین می‌شود</small></div></div>
+          <div id="capacityAutoLabel" class="room-setting-select" aria-live="polite">۱۲ بازیکن · کلاسیک</div>
         </div>
 
         <div class="room-setting-block">
@@ -3106,13 +3238,6 @@ body.menu-subpage-open{overflow:hidden!important}
           <div id="scenarioInfo" class="action-note">سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.</div>
         </div>
 
-        <div class="room-setting-block">
-          <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان هر مرحله</b><small>مدت زمان مرحله‌های زمان‌دار بازی</small></div></div>
-          <select id="phaseDuration" class="room-setting-select">
-            <option value="30">۳۰ ثانیه</option><option value="45">۴۵ ثانیه</option>
-            <option value="60" selected>۶۰ ثانیه</option><option value="90">۹۰ ثانیه</option>
-            <option value="120">۱۲۰ ثانیه</option>
-          </select>
         </div>
 
         <div class="room-setting-block">
@@ -3123,18 +3248,18 @@ body.menu-subpage-open{overflow:hidden!important}
         </div>
         <div class="room-setting-block">
           <div class="room-setting-title"><span class="room-setting-icon">⌑</span><div><b>حریم خصوصی و دسترسی</b><small>مشخص کن چه کسانی بتوانند وارد اتاق شوند</small></div></div>
-          <select id="roomPrivacy" class="room-setting-select" onchange="updateRoomPrivacyFields()">
-            <option value="public" selected>عمومی — نمایش در فهرست اتاق‌ها</option><option value="private">خصوصی — ورود با کد و رمز</option><option value="invite">فقط دعوتی — ورود با کد اختصاصی</option>
+          <select id="roomPrivacy" class="room-setting-select">
+            <option value="public" selected>عمومی — نمایش در فهرست اتاق‌ها و ورود آزاد</option>
+            <option value="private">خصوصی — مخفی از فهرست و ورود با کد اختصاصی</option>
           </select>
-          <div id="roomPasswordWrap" class="room-extra-field hidden"><label class="room-setting-label" for="roomPassword">رمز عبور لابی</label><input id="roomPassword" class="room-setting-select" type="password" minlength="4" maxlength="32" placeholder="حداقل ۴ کاراکتر"></div>
           <div class="room-setting-check"><input id="allowSpectators" type="checkbox"><label for="allowSpectators">اجازه تماشای زنده بدون ورود به بازی</label></div>
         </div>
         <details class="room-advanced-settings">
           <summary>تنظیمات پیشرفته لابی <span>＋</span></summary>
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>مدیریت و گرداننده کمکی</b><small>سازنده همیشه گرداننده اصلی باقی می‌ماند</small></div></div>
-            <input id="assistantModeratorName" class="room-setting-select" maxlength="40" placeholder="نام بازیکن گرداننده کمکی (اختیاری)">
-            <div class="room-setting-check"><input id="autoStartRoom" type="checkbox"><label for="autoStartRoom">شروع خودکار فقط پس از آماده‌شدن تمام بازیکنان (حداقل ۴ نفر)</label></div>
+            <p class="room-setting-note">دستیار مدیر پس از ورود بازیکنان، از فهرست اعضای حاضر در لابی انتخاب می‌شود.</p>
+            <div class="room-setting-check"><input id="autoStartRoom" type="checkbox"><label for="autoStartRoom">شروع خودکار فقط پس از آماده‌شدن تمام اعضای اتاق (حداقل ۴ نفر)</label></div>
           </div>
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">◈</span><div><b>محدودیت ورود</b><small>برای لابی رقابتی، حداقل سطح بازیکن تعیین کن</small></div></div>
@@ -3142,12 +3267,6 @@ body.menu-subpage-open{overflow:hidden!important}
             <label class="room-setting-label" for="roomLanguage">زبان لابی</label><select id="roomLanguage" class="room-setting-select"><option value="fa">فارسی</option><option value="en">English</option></select>
           </div>
           <div class="room-setting-block">
-            <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان‌بندی اختصاصی مراحل</b><small>زمان دفاع طبق قانون بازی یک دقیقه است</small></div></div>
-            <div class="room-timing-grid">
-              <label>شب<select id="nightDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
-              <label>گفت‌وگو<select id="dayDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
-              <label>رأی‌گیری<select id="voteDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
-            </div>
             <div class="room-setting-check"><input id="enableMusic" type="checkbox" checked><label for="enableMusic">موسیقی پس‌زمینه هنگام ورود به بازی روشن باشد</label></div>
           </div>
         </details>
@@ -3240,12 +3359,30 @@ body.menu-subpage-open{overflow:hidden!important}
         <ul id="players" class="royal-player-list"></ul>
       </div>
 
+      <div id="assistantModeratorControl" class="room-setting-block hidden">
+        <div class="room-setting-title">
+          <span class="room-setting-icon">♜</span>
+          <div><b>دستیار مدیر اتاق</b><small>فقط میزبان اصلی می‌تواند این گزینه را تغییر دهد</small></div>
+        </div>
+        <select id="assistantModeratorSelect" class="room-setting-select">
+          <option value="">بدون دستیار</option>
+        </select>
+        <button type="button" class="wide secondary" onclick="saveAssistantModerator()">ثبت دستیار مدیر</button>
+        <small id="assistantModeratorStatus"></small>
+      </div>
+
       <div class="club-control-panel">
         <div class="club-auto-ready">
           <span class="club-ready-icon">✦</span>
-          <div><strong>ورود شما ثبت شد</strong><small>تمام اعضای حاضر به‌صورت خودکار آماده‌اند</small></div>
-          <span class="club-ready-status">● آماده</span>
+          <div>
+            <strong id="readyPanelTitle">آمادگی خود را اعلام کنید</strong>
+            <small id="readyPanelDescription">برای شروع بازی، همه اعضای اتاق باید آماده شوند.</small>
+          </div>
+          <span id="readyPanelStatus" class="club-ready-status">۰ نفر آماده</span>
         </div>
+        <button id="readyButton" type="button" class="royal-ready-button" onclick="toggleMyReady()">
+          اعلام آمادگی
+        </button>
         <button id="startButton" class="royal-start-button hidden" onclick="startGame()">♛ &nbsp; آغاز بازی</button>
         <button class="royal-leave-button" onclick="leaveRoom()">خروج از اتاق</button>
       </div>
@@ -3366,6 +3503,7 @@ storage=new Appwrite.Storage(client);
 }catch(e){sdkError=e.message;console.error(e)}
 let userId='',userName='',currentRoom='',currentHost='',myPlayerRow='',savedAvatarRef='';
 let roomPlayers=[],ready=false,currentPhase='lobby',currentSpeakerId='',currentDefenseTargetId='',myRole='',hasNightWeapon=false;
+let seenNightResultIds=new Set();
 let isModerator=false,isPaused=false;
 let refreshInterval=null,timerInterval=null,secondsLeft=60;
 let lobbyExpiryInterval=null,currentRoomCreatedAt=0,currentRoomDocumentId='';
@@ -3684,6 +3822,165 @@ async function saveAvatarToAccount(ref) {
   renderPlayerAvatar($('menuAvatar'), savedAvatarRef, '♟');
 }
 
+
+function buildScenarioRolePreview(scenarioKey) {
+  const capacity = scenarioKey === 'classic' ? 12 : 10;
+  const mafiaRoles = [
+    'godfather', 'mafia', 'negotiator',
+    'nato', 'hostage_taker', 'recruited_mafia'
+  ];
+
+  const mafiaCount = n => n <= 5 ? 1 : n <= 8 ? 2 : n <= 10 ? 3 : 4;
+  const independentCount = n => n <= 6 ? 0 : n <= 10 ? 1 : 2;
+
+  const scenarioRoles = {
+    negotiation: [
+      'godfather', 'mafia', 'negotiator', 'doctor',
+      'detective', 'sniper', 'journalist', 'armored', 'citizen'
+    ],
+    commando: [
+      'godfather', 'nato', 'hostage_taker', 'commando',
+      'detective', 'doctor', 'guard', 'gunner', 'citizen'
+    ],
+    shadow_family: [
+      'godfather', 'negotiator', 'hostage_taker',
+      'doctor', 'detective', 'journalist', 'guard', 'armored'
+    ],
+    blood_contract: [
+      'godfather', 'mafia', 'hostage_taker', 'sniper',
+      'doctor', 'guard', 'detective', 'gunner', 'armored'
+    ],
+    blackout: [
+      'godfather', 'mafia', 'nato', 'commando',
+      'gunner', 'doctor', 'detective', 'journalist', 'guard'
+    ],
+    double_agent: [
+      'godfather', 'negotiator', 'nato',
+      'journalist', 'detective', 'sniper', 'armored', 'guard'
+    ],
+    jack: [
+      'godfather', 'mafia', 'jack', 'doctor',
+      'detective', 'guard', 'sniper', 'journalist', 'citizen'
+    ],
+    nostradamus: [
+      'godfather', 'mafia', 'nostradamus', 'doctor',
+      'detective', 'journalist', 'armored', 'guard', 'citizen'
+    ]
+  };
+
+  let roles = scenarioKey === 'classic'
+    ? ['godfather']
+    : [...(scenarioRoles[scenarioKey] || ['godfather'])];
+
+  if (scenarioKey === 'classic') {
+    for (let i = 1; i < mafiaCount(capacity); i++) roles.push('mafia');
+    for (let i = 0; i < independentCount(capacity); i++) roles.push('independent');
+    if (capacity >= 6) roles.push('doctor');
+    if (capacity >= 7) roles.push('detective');
+  }
+
+  let mafiaTotal = roles.filter(role => mafiaRoles.includes(role)).length;
+  const targetMafia = mafiaCount(capacity);
+
+  for (let i = roles.length - 1; i >= 0 && mafiaTotal > targetMafia; i--) {
+    if (roles[i] === 'mafia') {
+      roles.splice(i, 1);
+      mafiaTotal--;
+    }
+  }
+
+  while (mafiaTotal < targetMafia) {
+    roles.push('mafia');
+    mafiaTotal++;
+  }
+
+  while (roles.length < capacity) roles.push('citizen');
+  roles = roles.slice(0, capacity);
+
+  const art = {
+    godfather: ['♛', '#e7b84f'],
+    mafia: ['♠', '#c34b45'],
+    independent: ['⚖', '#9c83d6'],
+    citizen: ['♟', '#a8a8a8'],
+    doctor: ['✚', '#65c9a0'],
+    detective: ['⌕', '#75b9df'],
+    negotiator: ['⚑', '#d5a35b'],
+    sniper: ['◎', '#bd7777'],
+    journalist: ['✎', '#e3c36d'],
+    armored: ['⛨', '#91a5b8'],
+    nato: ['⬟', '#6e9ed0'],
+    hostage_taker: ['⛓', '#b77d58'],
+    commando: ['⚔', '#c4a05c'],
+    guard: ['▣', '#8cae8c'],
+    gunner: ['✹', '#cf8055'],
+    recruited_mafia: ['♠', '#a94b63'],
+    jack: ['🃏', '#d5b6e8'],
+    nostradamus: ['🔮', '#9b86d5']
+  };
+
+  const counts = new Map();
+  roles.forEach(role => counts.set(role, (counts.get(role) || 0) + 1));
+
+  const section = document.createElement('section');
+  section.className = 'room-role-preview';
+
+  const heading = document.createElement('div');
+  heading.className = 'room-role-heading';
+  heading.textContent = '♜ ترکیب نقش‌ها در ظرفیت کامل';
+  section.append(heading);
+
+  const strip = document.createElement('div');
+  strip.className = 'room-role-strip';
+
+  for (const [role, count] of counts) {
+    const [glyph, color] = art[role] || ['✦', '#c9a45b'];
+
+    const item = document.createElement('div');
+    item.className = 'room-role-item';
+
+    const image = document.createElement('img');
+    image.className = 'room-role-art';
+    image.alt = 'تصویر نقش ' + (ROLE_NAMES[role] || role);
+
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="${color}"/>
+            <stop offset="1" stop-color="#100c08"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="90" height="90" rx="18"
+          fill="url(#bg)" stroke="#f0ce82" stroke-width="2"/>
+        <circle cx="48" cy="43" r="29" fill="#080808" opacity=".58"
+          stroke="#f1d08a" stroke-opacity=".65" stroke-width="1.5"/>
+        <text x="48" y="55" text-anchor="middle" font-size="35"
+          fill="#fff0c7" font-family="Arial,sans-serif">${glyph}</text>
+        <path d="M22 78 H74" stroke="#f1d08a" stroke-width="2"
+          stroke-linecap="round"/>
+      </svg>`;
+    image.src = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+
+    const name = document.createElement('span');
+    name.className = 'room-role-name';
+    name.textContent = ROLE_NAMES[role] || role;
+
+    item.append(image, name);
+
+    if (count > 1) {
+      const quantity = document.createElement('small');
+      quantity.className = 'room-role-count';
+      quantity.textContent = '×' + count;
+      item.append(quantity);
+    }
+
+    strip.append(item);
+  }
+
+  section.append(strip);
+  return section;
+}
+
 const ROLE_NAMES={
  godfather:'پدرخوانده',mafia:'مافیا',independent:'مستقل',
  citizen:'شهروند',doctor:'دکتر',detective:'کارآگاه',
@@ -3711,7 +4008,8 @@ const ROLE_HELP={
  citizen:'عضو شهروندان؛ در رأی‌گیری و گفتگو نقش دارد.',
  independent:'نقش مستقل با شرایط پیروزی جداگانه.',
  jack:'جک؛ نقش مستقل که برای پیروزی مستقل رقابت می‌کند.',
- nostradamus:'نوستراداموس؛ در جبهه شهروندان قرار دارد. توانایی اختصاصی این نقش هنوز در موتور بازی پیاده‌سازی نشده است.'
+  recruited_mafia:'شهروندی که به گروه مافیا جذب شده است؛ از آن پس در تیم مافیا قرار می‌گیرد و در رأی حمله شب مشارکت می‌کند.',
+  nostradamus:'نوستراداموس؛ پیشگوی جبهه شهروندان که با تحلیل نشانه‌ها و روند رأی‌ها به شهر کمک می‌کند.'
 };
 
 function requireSdk(){
@@ -3830,6 +4128,15 @@ async function guestLogin() {
       console.warn('Public rooms load error:', error);
     }
 
+    try {
+      const vpsUser = await verifyVpsConnection();
+      say('اتصال امن به سرور بازی برقرار شد.');
+      console.info('MAFIA MAN VPS authenticated:', vpsUser.id);
+    } catch (vpsError) {
+      console.error('VPS authentication test failed:', vpsError);
+      say('ورود موفق بود؛ اتصال VPS برقرار نشد: ' + vpsError.message);
+    }
+
     authSay('');
 
   } catch (error) {
@@ -3935,11 +4242,213 @@ async function saveRequiredProfile(options = {}) {
 
  
 function getName(){return $('welcomeName').value.trim()||userName||'بازیکن'}
+
 function showAuth(mode){
  const login=mode==='email';
+ const phone=mode==='phone';
  $('emailMode').classList.toggle('hidden',!login);
- $('registerMode').classList.toggle('hidden',login);
+ $('registerMode').classList.toggle('hidden',login||phone);
+ $('phoneMode').classList.toggle('hidden',!phone);
  authSay('');
+}
+
+const phoneAuthState = {
+ purpose:'login',
+ userId:'',
+ phone:'',
+ isExistingAccount:false
+};
+
+const profilePhoneLinkState = {
+ userId:'',
+ phone:''
+};
+
+function normalizePhoneE164(value){
+ const phone=String(value||'').normalize('NFKC').replace(/[\s()-]/g,'');
+ if(!/^\+[1-9]\d{7,14}$/.test(phone)){
+   throw new Error('شماره را با علامت + و کد کشور وارد کن؛ مانند +989121234567.');
+ }
+ return phone;
+}
+
+function showPhoneAuth(purpose){
+ phoneAuthState.purpose=purpose==='register'?'register':'login';
+ phoneAuthState.userId='';
+ phoneAuthState.phone='';
+ $('phoneAuthNumber').value='';
+ $('phoneAuthOtp').value='';
+ $('phoneOtpPanel').hidden=true;
+ $('phoneModeTitle').textContent=phoneAuthState.purpose==='register'?'ثبت‌نام با شماره موبایل':'ورود با شماره موبایل';
+ $('phoneModeDescription').textContent=phoneAuthState.purpose==='register'
+   ?'ابتدا نام، سن و جنسیت را در فرم ثبت‌نام تکمیل کن؛ سپس شماره را با کد کشور وارد کن.'
+   :'شماره موبایل متصل به حساب خود را با کد کشور وارد کن؛ مانند +98912... یا +49...';
+ $('phoneSendCodeButton').disabled=false;
+ $('phoneSendCodeButton').textContent='ارسال کد پیامکی';
+ showAuth('phone');
+}
+
+async function sendPhoneAuthCode(){
+ const button=$('phoneSendCodeButton');
+ if(button.disabled)return;
+ const old=button.textContent;
+ try{
+   requireSdk();
+   button.disabled=true;
+   button.textContent='در حال ارسال...';
+   const phone=normalizePhoneE164($('phoneAuthNumber').value);
+
+   if(phoneAuthState.purpose==='register'){
+     const name=$('welcomeName').value.trim();
+     const ageText=$('playerAge').value.trim();
+     const age=Number(ageText);
+     const gender=$('playerGender').value;
+     if(!name||name.length<2)throw new Error('ابتدا نام بازیکن را در فرم ثبت‌نام وارد کن.');
+     if(!ageText||!Number.isInteger(age)||age<1||age>120)throw new Error('ابتدا سن معتبر را در فرم ثبت‌نام وارد کن.');
+     if(!['male','female','other'].includes(gender))throw new Error('ابتدا جنسیت را در فرم ثبت‌نام انتخاب کن.');
+   }
+
+   authSay('در حال درخواست کد پیامکی...');
+   const requestedUserId=Appwrite.ID.unique();
+   const token=await account.createPhoneToken({
+     userId:requestedUserId,
+     phone
+   });
+   if(!token?.userId)throw new Error('درخواست کد انجام نشد؛ شناسه تأیید دریافت نشد.');
+
+   phoneAuthState.userId=token.userId;
+   phoneAuthState.phone=phone;
+   phoneAuthState.isExistingAccount=token.userId!==requestedUserId;
+   $('phoneOtpPanel').hidden=false;
+   $('phoneAuthOtp').value='';
+   $('phoneAuthOtp').focus();
+   authSay('درخواست ارسال کد ثبت شد. پیامک را بررسی کن؛ کد تا ۱۵ دقیقه اعتبار دارد.');
+ }catch(error){
+   console.error('Phone OTP request failed:',error);
+   authSay(error?.message||'ارسال کد پیامکی ناموفق بود.');
+ }finally{
+   button.disabled=false;
+   button.textContent=old;
+ }
+}
+
+async function verifyPhoneAuthCode(){
+ const button=$('phoneVerifyCodeButton');
+ if(button.disabled)return;
+ const old=button.textContent;
+ try{
+   requireSdk();
+   const otp=String($('phoneAuthOtp').value||'').trim();
+   if(!phoneAuthState.userId||!phoneAuthState.phone)throw new Error('ابتدا درخواست ارسال کد را انجام بده.');
+   if(!/^\d{4,10}$/.test(otp))throw new Error('کد پیامکی معتبر را وارد کن.');
+
+   button.disabled=true;
+   button.textContent='در حال تأیید...';
+   authSay('در حال تأیید کد و ساخت نشست امن...');
+   await account.createSession({
+     userId:phoneAuthState.userId,
+     secret:otp
+   });
+
+   const currentUser=await account.get();
+   userId=currentUser.$id;
+
+   if(phoneAuthState.purpose==='register'&&!phoneAuthState.isExistingAccount){
+     const profile=await saveRequiredProfile();
+     if(profile?.name&&currentUser.name!==profile.name){
+       try{await account.updateName({name:profile.name})}
+       catch(error){console.warn('Phone account display name update failed:',error)}
+     }
+   }else{
+     // مشخصات حساب قدیمی نباید با فرم ثبت‌نام جدید بازنویسی شود.
+     let prefs={};
+     try{
+       const result=await account.getPrefs();
+       prefs=result?.prefs&&typeof result.prefs==='object'?result.prefs:(result||{});
+     }catch(error){console.warn('Phone account preferences unavailable:',error)}
+     $('welcomeName').value=prefs.playerName||currentUser.name||'';
+     if(prefs.playerAge)$('playerAge').value=String(prefs.playerAge);
+     if(prefs.playerGender)$('playerGender').value=prefs.playerGender;
+     if(prefs.playerAvatarRef){
+       savedAvatarRef=prefs.playerAvatarRef;
+       localStorage.setItem('mafiaManGuestAvatar',savedAvatarRef);
+     }
+     if(phoneAuthState.purpose==='login'){
+       await saveRequiredProfile({requireDemographics:false});
+     }
+     if(phoneAuthState.isExistingAccount){
+       authSay('این شماره از قبل به حساب موجود متصل است؛ اطلاعات قبلی حفظ شد. در حال ورود...');
+     }
+   }
+
+   authSay('ورود موفق بود؛ در حال باز کردن بازی...');
+   await enterApp();
+   authSay('');
+ }catch(error){
+   console.error('Phone OTP verification failed:',error);
+   authSay(error?.message||'تأیید کد پیامکی ناموفق بود.');
+ }finally{
+   button.disabled=false;
+   button.textContent=old;
+ }
+}
+
+async function sendProfilePhoneLinkCode(){
+ const button=$('profilePhoneSendButton');
+ if(button.disabled)return;
+ const old=button.textContent;
+ try{
+   requireSdk();
+   button.disabled=true;
+   button.textContent='در حال ارسال...';
+   const currentUser=await account.get();
+   if(!currentUser?.$id)throw new Error('ابتدا وارد حساب کاربری شو.');
+   if(!currentUser.email)throw new Error('برای اتصال شماره به حساب فعلی، ابتدا با حساب ایمیلی وارد شو.');
+   const phone=normalizePhoneE164($('profilePhoneLinkNumber').value);
+   const password=$('profilePhoneLinkPassword').value;
+   if(!password)throw new Error('رمز عبور همین حساب را وارد کن.');
+
+   await account.updatePhone({phone,password});
+   const challenge=await account.createPhoneVerification();
+   profilePhoneLinkState.userId=challenge?.userId||currentUser.$id;
+   profilePhoneLinkState.phone=phone;
+   $('profilePhoneOtpPanel').hidden=false;
+   $('profilePhoneLinkOtp').value='';
+   $('profilePhoneLinkMessage').textContent='درخواست کد ثبت شد؛ پیامک را بررسی کن.';
+ }catch(error){
+   console.error('Profile phone linking request failed:',error);
+   $('profilePhoneLinkMessage').textContent=error?.message||'ارسال کد اتصال شماره ناموفق بود.';
+ }finally{
+   button.disabled=false;
+   button.textContent=old;
+ }
+}
+
+async function verifyProfilePhoneLink(){
+ const button=$('profilePhoneVerifyButton');
+ if(button.disabled)return;
+ const old=button.textContent;
+ try{
+   requireSdk();
+   const otp=String($('profilePhoneLinkOtp').value||'').trim();
+   if(!profilePhoneLinkState.userId)throw new Error('ابتدا کد اتصال شماره را درخواست کن.');
+   if(!/^\d{4,10}$/.test(otp))throw new Error('کد پیامکی معتبر را وارد کن.');
+   button.disabled=true;
+   button.textContent='در حال تأیید...';
+   await account.updatePhoneVerification({
+     userId:profilePhoneLinkState.userId,
+     secret:otp
+   });
+   $('profilePhoneLinkMessage').textContent='شماره با موفقیت به همین حساب متصل و تأیید شد.';
+   $('profilePhoneLinkPassword').value='';
+   $('profilePhoneOtpPanel').hidden=true;
+ }catch(error){
+   console.error('Profile phone verification failed:',error);
+   $('profilePhoneLinkMessage').textContent=error?.message||'تأیید و اتصال شماره ناموفق بود.';
+ }finally{
+   button.disabled=false;
+   button.textContent=old;
+ }
 }
 
 function phaseLabel(p){
@@ -4028,7 +4537,19 @@ function applyScenarioRoomBackground(scenarioKey){
   roomPanel.dataset.scenario=String(scenarioKey||'classic');
 }
 
+function updateAutomaticRoomCapacity(){
+  const scenario = $('scenario')?.value || 'classic';
+  const capacity = scenario === 'classic' ? 12 : 10;
+  const label = $('capacityAutoLabel');
+  if(label){
+    label.textContent = capacity + ' بازیکن · ' +
+      (scenario === 'classic' ? 'ظرفیت کلاسیک' : 'ظرفیت ثابت سناریوی ویژه');
+  }
+  return capacity;
+}
+
 function scenarioHint(){
+  updateAutomaticRoomCapacity();
   const value = $('scenario').value;
   const info = SCENARIO_INFO[value] || SCENARIO_INFO.classic;
 $('scenarioInfo').textContent =
@@ -4074,29 +4595,21 @@ function openGameEntry(){
   window.scrollTo({top:0,behavior:'instant'});
 }
 
-function updateRoomPrivacyFields(){const p=$('roomPrivacy')?.value||'public';$('roomPasswordWrap')?.classList.toggle('hidden',p!=='private')}
 function collectRoomSettings(){
- const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
- if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
- const duration=id=>Number($(id)?.value||60);
- return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,assistantModeratorName:($('assistantModeratorName')?.value||'').trim().slice(0,40),autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:duration('nightDuration'),day:duration('dayDuration'),vote:duration('voteDuration'),defense:60},enableMusic:!!$('enableMusic')?.checked};
+ const privacy=$('roomPrivacy')?.value==='private'?'private':'public';
+ return {
+  title:($('roomTitle')?.value||'').trim().slice(0,40),
+  description:($('roomDescription')?.value||'').trim().slice(0,180),
+  privacy,
+  accessMode:privacy==='private'?'room_code':'public',
+  allowSpectators:!!$('allowSpectators')?.checked,
+  autoStart:!!$('autoStartRoom')?.checked,
+  minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),
+  language:$('roomLanguage')?.value||'fa',
+  enableMusic:!!$('enableMusic')?.checked
+ };
 }
 
-async function prepareRoomSettingsForStorage(settings){
- const safe={...settings};
- if(safe.privacy!=='private'){delete safe.password;return safe;}
- const password=String(safe.password||'');
- if(password.length<4)throw new Error('رمز اتاق خصوصی باید حداقل ۴ کاراکتر باشد.');
- if(!window.crypto?.subtle)throw new Error('مرورگر شما از رمزنگاری امن پشتیبانی نمی‌کند؛ ساخت اتاق خصوصی ممکن نیست.');
- const salt=window.crypto.getRandomValues(new Uint8Array(16));
- const key=await window.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
- const bits=await window.crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},key,256);
- const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
- safe.passwordSalt=hex(salt);
- safe.passwordHash=hex(new Uint8Array(bits));
- delete safe.password;
- return safe;
-}
 function toggleRoomCreationSettings(open){
   const panel=$('roomCreationSettings');
   const button=$('openRoomBuilder');
@@ -4107,7 +4620,7 @@ function toggleRoomCreationSettings(open){
   button.setAttribute('aria-expanded',String(show));
   if(show){
     panel.scrollIntoView({behavior:'smooth',block:'start'});
-    setTimeout(()=> $('maxPlayers')?.focus({preventScroll:true}),180);
+    setTimeout(()=> $('scenario')?.focus({preventScroll:true}),180);
   }
 }
 
@@ -4472,6 +4985,47 @@ function cleanAuthEmail(value) {
     .toLowerCase();
 }
 
+async function activateEmailSession(email, password) {
+  let activeUser = null;
+
+  try {
+    activeUser = await account.get();
+  } catch (error) {
+    activeUser = null;
+  }
+
+  if (activeUser && activeUser.$id) {
+    const activeEmail = cleanAuthEmail(activeUser.email || '');
+
+    if (activeEmail === email) {
+      return activeUser;
+    }
+
+    await account.deleteSession({ sessionId: 'current' });
+
+    try {
+      const remainingUser = await account.get();
+
+      if (remainingUser && remainingUser.$id) {
+        throw new Error(
+          'نشست حساب قبلی هنوز فعال است. از حساب فعلی خارج شو و دوباره تلاش کن.'
+        );
+      }
+    } catch (error) {
+      if (error?.message?.includes('نشست حساب قبلی هنوز فعال است')) {
+        throw error;
+      }
+    }
+  }
+
+  await account.createEmailPasswordSession({
+    email: email,
+    password: password
+  });
+
+  return await account.get();
+}
+
 async function emailRegister() {
   const button=$('registerAccountButton');
   if(button?.disabled)return;
@@ -4516,7 +5070,7 @@ async function emailRegister() {
       throw signupError;
     }
     authSay('حساب ساخته شد؛ در حال ورود...');
-    await account.createEmailPasswordSession({email:email, password:password});
+    await activateEmailSession(email, password);
     await saveRequiredProfile();
     await enterApp();
     authSay('');
@@ -4546,7 +5100,7 @@ async function emailLogin() {
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('ایمیل معتبر را وارد کن.');
     if(!password)throw new Error('رمز عبور را وارد کن.');
     authSay('در حال بررسی حساب...');
-    await account.createEmailPasswordSession({email:email, password:password});
+    await activateEmailSession(email, password);
     const u=await account.get();
     userId=u.$id;
     let prefs={};
@@ -4597,6 +5151,56 @@ async function enterApp(){
  $('game').classList.add('hidden');
  try{await loadSavedAvatar()}catch(error){console.warn('Avatar loading skipped:',error)}
  try{await loadPublicRooms()}catch(error){console.warn('Public rooms loading skipped:',error);say('ورود موفق بود؛ دریافت اتاق‌های عمومی موقتاً ناموفق شد.')}
+ try{
+   const vpsUser = await verifyVpsConnection();
+   say('اتصال امن به سرور بازی برقرار شد.');
+   console.info('MAFIA MAN VPS authenticated:', vpsUser.id);
+ }catch(vpsError){
+   console.error('VPS authentication test failed:',vpsError);
+   say('ورود موفق بود؛ اتصال VPS برقرار نشد: '+vpsError.message);
+ }
+}
+
+/* اتصال امن بازی به VPS با JWT کوتاه‌مدت Appwrite */
+async function verifyVpsConnection(){
+  requireSdk();
+
+  const currentUser = await account.get();
+  if(!currentUser || !currentUser.$id){
+    throw new Error('حساب کاربری معتبر نیست.');
+  }
+
+  if(typeof account.createJWT !== 'function'){
+    throw new Error('متد ساخت JWT در SDK موجود نیست.');
+  }
+
+  const tokenResult = await account.createJWT();
+  if(!tokenResult || !tokenResult.jwt){
+    throw new Error('دریافت توکن امنیتی ناموفق بود.');
+  }
+
+  const response = await fetch('/api/me', {
+    method: 'GET',
+    headers: {
+      'X-Appwrite-JWT': tokenResult.jwt
+    },
+    cache: 'no-store'
+  });
+
+  let result = {};
+  try {
+    result = await response.json();
+  } catch (_) {}
+
+  if(!response.ok){
+    throw new Error(result.message || ('خطای اتصال VPS: ' + response.status));
+  }
+
+  if(!result.success || !result.user || result.user.id !== currentUser.$id){
+    throw new Error('شناسه کاربر دریافتی از VPS با حساب فعلی مطابقت ندارد.');
+  }
+
+  return result.user;
 }
 
 /* توابع سرور */
@@ -5090,17 +5694,11 @@ async function createRoom(event) {
     }
     roomSettings.lobbyMode=mode;
     let roomcode = '';
-    const maxplayers = Number($('maxPlayers').value);
-    if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
-
     const scenario = $('scenario').value;
-    if (scenario !== 'classic' && maxplayers < 10) throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
-
-    const phaseDuration = Number($('phaseDuration')?.value || 60);
-    if (![30,45,60,90,120].includes(phaseDuration)) throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
+    const maxplayers = scenario === 'classic' ? 12 : 10;
 
     if (mode === 'professional') {
-      const created = await callSocial('createProfessionalRoom', { roomSettings, maxplayers, scenario, phaseDuration });
+      const created = await callSocial('createProfessionalRoom', { roomSettings, maxplayers, scenario });
       if (!created?.success || !created.roomcode || !created.roomId) throw new Error(created?.message || 'ساخت امن اتاق حرفه‌ای ناموفق بود.');
       roomcode = created.roomcode;
       roomId = created.roomId;
@@ -5108,8 +5706,7 @@ async function createRoom(event) {
       const created = await callSocial('createFriendlyRoom', {
         roomSettings,
         maxplayers,
-        scenario,
-        phaseDuration
+        scenario
       });
       if (!created?.success || !created.roomcode || !created.roomId) {
         throw new Error(created?.message || 'ساخت اتاق دوستانه در سرور ناموفق بود.');
@@ -5248,17 +5845,24 @@ async function enterRoom(code) {
     }
 
     const playerName = (userName || getName() || 'بازیکن').trim();
-    let roomPassword = '';
-    if (code.startsWith('R-')) {
-      roomPassword = window.prompt('این اتاق خصوصی است. رمز ورود را وارد کن:');
-      if (roomPassword === null) throw new Error('ورود به اتاق خصوصی لغو شد.');
-    }
-    const ensured = await callSocial('ensureRoomPlayer', {
+    const joinPayload = {
       roomcode: code,
       PlayerName: playerName,
-      avatarFileId: savedAvatarRef || '',
-      password: roomPassword
-    });
+      avatarFileId: savedAvatarRef || ''
+    };
+    let ensured;
+    try {
+      ensured = await callSocial('ensureRoomPlayer', joinPayload);
+    } catch (joinError) {
+      const message = String(joinError?.message || joinError || '');
+      if (!/رمز اتاق خصوصی|رمز عبور|رمز.*اشتباه/.test(message)) throw joinError;
+      const legacyPassword = window.prompt('این اتاق خصوصی قدیمی است؛ رمز قبلی را وارد کن:');
+      if (legacyPassword === null) throw new Error('ورود به اتاق خصوصی لغو شد.');
+      ensured = await callSocial('ensureRoomPlayer', {
+        ...joinPayload,
+        password: legacyPassword
+      });
+    }
     const room = ensured?.room;
     if (!room?.$id) throw new Error('اطلاعات اتاق از سرور دریافت نشد.');
     window.__mafiaCurrentRoomSettings = ensured?.settings || {};
@@ -5371,7 +5975,7 @@ async function loadPublicRooms() {
     for(const item of visibleRoomData){
       const room = item.room;
       const scenario = SCENARIO_INFO[room.scenario] || SCENARIO_INFO.classic;
-      const maxPlayers = Number(room.maxplayers || 0);
+      const maxPlayers = room.scenario === 'classic' ? 12 : 10;
 
       const card = document.createElement('article');
       card.className = 'room-card luxury-room';
@@ -5450,6 +6054,16 @@ async function loadPublicRooms() {
 
       details.append(playerChip, scenarioChip, expiryChip);
 
+      const roomTitle = document.createElement('div');
+      roomTitle.className = 'room-custom-title';
+      roomTitle.textContent = item.roomTitle || '';
+
+      const roomDescription = document.createElement('div');
+      roomDescription.className = 'room-custom-description';
+      roomDescription.textContent = item.description || '';
+
+      const rolePreview = buildScenarioRolePreview(room.scenario || 'classic');
+
       const code = document.createElement('div');
       code.className = 'room-code';
       code.textContent = 'کد اتاق: ' + room.roomcode;
@@ -5472,6 +6086,9 @@ if (!roomIsFull) {
         hostName,
         status,
         details,
+        ...(roomTitle.textContent ? [roomTitle] : []),
+        ...(roomDescription.textContent ? [roomDescription] : []),
+        rolePreview,
         code,
         enterButton
       );
@@ -5499,12 +6116,53 @@ async function refreshPlayers(){
   const snapshot=await callSocial('getRoomSnapshot');
   if(!snapshot?.success)throw new Error(snapshot?.message||'دریافت اطلاعات بازیکنان ناموفق بود.');
   roomPlayers=snapshot.players||[];
-  const roomCapacity=Math.max(4,Math.min(12,Number(snapshot.room?.maxplayers)||10));
+  const roomCapacity=(snapshot.room?.scenario||'classic')==='classic' ? 12 : 10;
+  currentHost = snapshot.room?.hostId || '';
 
   const me=roomPlayers.find(p=>p.UserId===userId);
   // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
   myPlayerRow=me?.$id||null;
-  ready=!!me?.isReady;
+  ready=!!me && (
+    me.isReady === true || me.isReady === 1 ||
+    me.isReady === '1' || String(me.isReady).toLowerCase() === 'true'
+  );
+
+  const readyButton = $('readyButton');
+  const readyPanelTitle = $('readyPanelTitle');
+  const readyPanelDescription = $('readyPanelDescription');
+  const readyPanelStatus = $('readyPanelStatus');
+
+  const canChangeReady = !!me &&
+    String(snapshot.room?.status || 'waiting').toLowerCase() === 'waiting' &&
+    String(snapshot.room?.currentphase || 'lobby').toLowerCase() === 'lobby';
+
+  const readyCountNow = roomPlayers.filter(player =>
+    player.isReady === true || player.isReady === 1 ||
+    player.isReady === '1' ||
+    String(player.isReady).toLowerCase() === 'true'
+  ).length;
+
+  if (readyButton) {
+    readyButton.classList.toggle('hidden', !canChangeReady);
+    readyButton.textContent = ready ? 'لغو آمادگی' : 'اعلام آمادگی';
+  }
+
+  if (readyPanelTitle) {
+    readyPanelTitle.textContent = ready
+      ? 'شما آماده بازی هستید'
+      : 'آمادگی خود را اعلام کنید';
+  }
+
+  if (readyPanelDescription) {
+    readyPanelDescription.textContent = ready
+      ? 'برای شروع، منتظر اعلام آمادگی سایر اعضا باشید.'
+      : 'برای شروع بازی، باید شخصاً آمادگی خود را ثبت کنید.';
+  }
+
+  if (readyPanelStatus) {
+    readyPanelStatus.textContent =
+      readyCountNow + ' از ' + roomPlayers.length + ' نفر آماده‌اند';
+  }
 
   const list=$('players');
 
@@ -5545,7 +6203,10 @@ async function refreshPlayers(){
 
     if(alive){
      state.textContent='حذف‌شده';
-    }else if(p.isReady){
+    }else if(
+     p.isReady === true || p.isReady === 1 ||
+     p.isReady === '1' || String(p.isReady).toLowerCase() === 'true'
+    ){
      state.textContent='آماده ورود به بازی';
     }else{
      state.textContent='در انتظار آمادگی';
@@ -5585,6 +6246,48 @@ async function refreshPlayers(){
    }
   }
 
+  // انتخاب دستیار فقط برای میزبان اصلی و فقط در لابی فعال است.
+  const roomSnapshot = snapshot.room || {};
+  currentHost = roomSnapshot.hostId || '';
+  const assistantControl = $('assistantModeratorControl');
+  const assistantSelect = $('assistantModeratorSelect');
+  const assistantStatus = $('assistantModeratorStatus');
+  const roomStatus = String(roomSnapshot.status || 'waiting').toLowerCase();
+  const roomPhase = String(roomSnapshot.currentphase || 'lobby').toLowerCase();
+  const canChooseAssistant =
+    String(roomSnapshot.hostId || '') === String(userId) &&
+    roomStatus === 'waiting' &&
+    roomPhase === 'lobby';
+
+  if (assistantControl) {
+    assistantControl.classList.toggle('hidden', !canChooseAssistant);
+  }
+
+  if (assistantSelect && canChooseAssistant) {
+    assistantSelect.innerHTML = '';
+    const noneOption = document.createElement('option');
+    noneOption.value = '';
+    noneOption.textContent = 'بدون دستیار';
+    assistantSelect.append(noneOption);
+
+    roomPlayers
+      .filter(player => String(player.UserId) !== String(roomSnapshot.hostId))
+      .forEach(player => {
+        const option = document.createElement('option');
+        option.value = player.UserId;
+        option.textContent = player.PlayerName || 'بازیکن';
+        assistantSelect.append(option);
+      });
+
+    const assignedAssistant = String(roomSnapshot.assistantModeratorId || '');
+    assistantSelect.value = assignedAssistant;
+    if (assistantStatus) {
+      assistantStatus.textContent = assignedAssistant
+        ? 'دستیار فعلی: ' + (roomPlayers.find(p => String(p.UserId) === assignedAssistant)?.PlayerName || 'عضو اتاق')
+        : 'هنوز دستیار مدیری تعیین نشده است.';
+    }
+  }
+
   // نام گرداننده در جایگاه مرکزی؛ عکس بالای صفحه متعلق به بازیکن فعلی است.
   const host=roomPlayers.find(p=>String(p.UserId)===String(currentHost));
   const self=roomPlayers.find(p=>String(p.UserId)===String(userId));
@@ -5621,6 +6324,57 @@ async function refreshPlayers(){
   say('خطا در دریافت بازیکنان: '+e.message);
  }
 }
+async function saveAssistantModerator(){
+ const select=$('assistantModeratorSelect');
+ if(!select || !currentRoom)return;
+
+ try{
+  const result=await callSocial('setAssistantModerator',{
+   targetUserId:select.value||''
+  });
+  say(result.message||'تنظیم دستیار مدیر ذخیره شد.');
+  await refreshPlayers();
+  await refreshGameState();
+ }catch(error){
+  say('تغییر دستیار مدیر ناموفق بود: '+error.message);
+ }
+}
+
+async function toggleMyReady(){
+  const button = $('readyButton');
+
+  if (!currentRoom || !myPlayerRow) {
+    say('ابتدا باید وارد اتاق شده باشید.');
+    return;
+  }
+
+  const nextReady = !ready;
+
+  if (button) button.disabled = true;
+
+  try {
+    const result = await callSocial('setPlayerReady', {
+      isReady: nextReady
+    });
+
+    if (result?.success === false) {
+      throw new Error(result.message || 'ثبت وضعیت آمادگی ناموفق بود.');
+    }
+
+    ready = nextReady;
+
+    await refreshPlayers();
+
+    say(result?.message || (
+      nextReady ? 'آمادگی شما ثبت شد.' : 'آمادگی شما لغو شد.'
+    ));
+  } catch (error) {
+    say('تغییر وضعیت آمادگی ناموفق بود: ' + error.message);
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
 async function startGame(){
  try{
   const r=await callRole('startGame');
@@ -5644,7 +6398,7 @@ function startRoomLoops() {
       await refreshPlayers();
 await refreshGameState();
 
-      // شروع خودکار فقط وقتی مجاز است که تمام اعضای اتاق آماده باشند.
+      // شروع خودکار فقط توسط میزبان و پس از آماده‌شدن تمام اعضای اتاق انجام می‌شود.
       const roomSettings = window.__mafiaCurrentRoomSettings || {};
       const readyCount = roomPlayers.filter(player =>
         player.isReady === true || player.isReady === 1 ||
@@ -5662,7 +6416,7 @@ await refreshGameState();
         try {
           const startResult = await callRole('startGame');
           if (startResult?.success === false) throw new Error(startResult.message || 'شروع خودکار ناموفق بود.');
-          say(startResult?.message || 'با آماده‌شدن تمام بازیکنان، بازی به‌صورت خودکار شروع شد.');
+          say(startResult?.message || 'با آماده‌شدن تمام اعضای اتاق، بازی به‌صورت خودکار شروع شد.');
           await refreshGameState();
         } catch (autoStartError) {
           window.__mafiaAutoStartAttempted = false;
@@ -5848,8 +6602,7 @@ royalRoom.classList.remove(
   currentSpeakerId=room.currentSpeakerId||'';
   isPaused=room.isPaused===true;
 
-  const me=roomPlayers.find(p=>p.UserId===userId);
-  isModerator=currentHost===userId||room.assistantModeratorId===userId||me?.isModerator===true;
+  isModerator=currentHost===userId||room.assistantModeratorId===userId;
   await observeNarratorState(room);
 
   $('roomStatus').textContent='وضعیت: '+room.status;
@@ -5864,7 +6617,26 @@ $('gamePanel').classList.toggle(
   'hidden',
   !['active', 'finished'].includes(room.status)
 );
-  $('startButton').classList.toggle('hidden',!isModerator||currentPhase!=='lobby'||!['waiting','lobby'].includes(String(room.status||'').toLowerCase()));
+  const readyCountForStart = roomPlayers.filter(player =>
+    player.isReady === true || player.isReady === 1 ||
+    player.isReady === '1' ||
+    String(player.isReady).toLowerCase() === 'true'
+  ).length;
+
+  const allPlayersReadyForStart =
+    roomPlayers.length >= 4 &&
+    readyCountForStart === roomPlayers.length;
+
+  const startButton = $('startButton');
+  if (startButton) {
+    startButton.classList.toggle(
+      'hidden',
+      !isModerator ||
+      currentPhase !== 'lobby' ||
+      !['waiting', 'lobby'].includes(String(room.status || '').toLowerCase()) ||
+      !allPlayersReadyForStart
+    );
+  }
   $('moderatorArea').classList.toggle('hidden',!isModerator||room.status!=='active');
   $('pauseStatus').textContent=isPaused?'بازی متوقف شده است.':'';
 
@@ -5889,16 +6661,82 @@ $('gamePanel').classList.toggle(
    const state=await callRole('getState');
    currentDefenseTargetId=state?.room?.defenseTargetId||'';
    hasNightWeapon=state?.hasGun===true;
+
+   const newNightMessages=[];
+   const resultMessages={
+    detective_result_mafia:'عضو گروه مافیاست.',
+    detective_result_not_mafia:'عضو گروه مافیا نیست.',
+    journalist_result_recruited:'مافیای جذب‌شده است.',
+    journalist_result_not_recruited:'مافیای جذب‌شده نیست.',
+    nato_result_correct:'حدس ناتو درست بود و هدف حذف شد.',
+    nato_result_wrong:'حدس ناتو اشتباه بود.',
+    negotiator_result_success:'جذب موفق بود و هدف به گروه مافیا پیوست.',
+    negotiator_result_failed:'جذب انجام نشد؛ شرایط هدف برقرار نبود.',
+    night_action_blocked:'عملیات شبانه شما به‌دلیل گروگان‌گیری مسدود شد؛ توانایی‌تان مصرف نشد.'
+   };
+
+   for(const result of (Array.isArray(state?.privateResults)?state.privateResults:[])){
+    if(!result?.$id||seenNightResultIds.has(result.$id))continue;
+    seenNightResultIds.add(result.$id);
+
+    const target=roomPlayers.find(player=>player.UserId===result.targetId);
+    const targetName=target?.PlayerName||'بازیکن انتخاب‌شده';
+    const detail=resultMessages[result.voteType];
+    if(!detail)continue;
+
+    if(result.voteType==='night_action_blocked'){
+     newNightMessages.push(detail);
+    }else if(result.voteType.startsWith('detective_')){
+     newNightMessages.push('نتیجه استعلام کارآگاه: '+targetName+' '+detail);
+    }else if(result.voteType.startsWith('journalist_')){
+     newNightMessages.push('نتیجه بررسی خبرنگار: '+targetName+' '+detail);
+    }else if(result.voteType.startsWith('nato_')){
+     newNightMessages.push(detail);
+    }else if(result.voteType.startsWith('negotiator_')){
+     newNightMessages.push(detail);
+    }
+   }
+
+   if(newNightMessages.length)say(newNightMessages.join('\n'));
   }else{
    $('timer').textContent='۶۰';
    secondsLeft=60;
    hasNightWeapon=false;
+
+   if(room.status==='finished'){
+    const state=await callRole('getState');
+    const resultMessages={
+     detective_result_mafia:'عضو گروه مافیاست.',
+     detective_result_not_mafia:'عضو گروه مافیا نیست.',
+     journalist_result_recruited:'مافیای جذب‌شده است.',
+     journalist_result_not_recruited:'مافیای جذب‌شده نیست.',
+     nato_result_correct:'حدس ناتو درست بود و هدف حذف شد.',
+     nato_result_wrong:'حدس ناتو اشتباه بود.',
+     negotiator_result_success:'جذب موفق بود و هدف به گروه مافیا پیوست.',
+     negotiator_result_failed:'جذب انجام نشد؛ شرایط هدف برقرار نبود.',
+     night_action_blocked:'عملیات شبانه شما به‌دلیل گروگان‌گیری مسدود شد؛ توانایی‌تان مصرف نشد.'
+    };
+    const newNightMessages=[];
+    for(const result of (Array.isArray(state?.privateResults)?state.privateResults:[])){
+     if(!result?.$id||seenNightResultIds.has(result.$id))continue;
+     seenNightResultIds.add(result.$id);
+     const target=roomPlayers.find(player=>player.UserId===result.targetId);
+     const targetName=target?.PlayerName||'بازیکن انتخاب‌شده';
+     const detail=resultMessages[result.voteType];
+     if(!detail)continue;
+     if(result.voteType==='night_action_blocked')newNightMessages.push(detail);
+     else if(result.voteType.startsWith('detective_'))newNightMessages.push('نتیجه استعلام کارآگاه: '+targetName+' '+detail);
+     else if(result.voteType.startsWith('journalist_'))newNightMessages.push('نتیجه بررسی خبرنگار: '+targetName+' '+detail);
+     else newNightMessages.push(detail);
+    }
+    if(newNightMessages.length)say(newNightMessages.join('\n'));
+   }
   }
 
   renderActions();
 
   if((currentPhase==='lobby'||currentPhase==='discussion')&&!isPaused)
-   await ensureVoiceConnection();
+   ensureVoiceConnection().catch(e=>console.warn('Background voice connection:',e));
   else if(voiceRoomClient||pttHeld||voiceConnecting){
    await disconnectVoice();
    voiceStatus('ارتباط صوتی در این مرحله غیرفعال است.');
@@ -6344,13 +7182,7 @@ async function nightAction(){
   if(hasNightWeapon)data.ability='gunner_shoot';
 
   const r=await callRole('nightAction',data);
-  if(myRole==='detective' && typeof r.isMafia==='boolean'){
-   const target=roomPlayers.find(p=>p.UserId===targetUserId);
-   const targetName=target?.PlayerName||'بازیکن انتخاب‌شده';
-   say(targetName+(r.isMafia?' عضو گروه مافیاست.':' عضو گروه مافیا نیست.'));
-  }else{
-   say(r.message||'اقدام شب ثبت شد.');
-  }
+  say(r.message||'اقدام شب ثبت شد؛ نتیجه پس از پایان شب اعلام می‌شود.');
   await refreshGameState();
  }catch(e){say(e.message)}
 }
@@ -6464,6 +7296,8 @@ async function leaveRoom(showMessage=true){
 
 function clearRoomState(){
  currentRoom='';
+ currentRoomDocumentId='';
+ currentRoomCreatedAt=0;
  currentHost='';
  myPlayerRow='';
  myRole='';
@@ -7531,7 +8365,7 @@ async function loadSpectator(roomcode){
 }
 function honors(c){const rows=data.leaderboard;const best=k=>rows.slice().sort((a,b)=>Number(b[k]||0)-Number(a[k]||0))[0];const w=best('wins'),x=best('xp'),g=best('gamesPlayed');c.innerHTML='<h3>♛ تالار افتخارات</h3><div class="hub-honors"><div class="hub-honor"><b>سلطان پیروزی</b><small>'+esc(w?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>برترین XP</b><small>'+esc(x?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>پرتلاش‌ترین</b><small>'+esc(g?.username||'ثبت نشده')+'</small></div></div><h3>♛ خاندان‌های برتر</h3>';if(!data.families?.length){c.insertAdjacentHTML('beforeend','<p class="hub-empty">هنوز امتیاز خانوادگی ثبت نشده است.</p>');return}data.families.forEach(f=>c.insertAdjacentHTML('beforeend','<div class="hub-row"><span class="hub-rank">'+f.rank+'</span><div class="hub-row-main"><strong>'+esc(f.name)+' ['+esc(f.tag)+']</strong><small>'+f.memberCount+' عضو · '+f.score+' امتیاز خاندان</small></div><span class="hub-badge">خاندان</span></div>'))}
 const old=window.renderVictoryPanel,recorded=new Set();
-if(typeof old==='function')window.renderVictoryPanel=function(room){old.apply(this,arguments);if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;const ref=currentRoom+':'+userId;if(recorded.has(ref))return;recorded.add(ref);const mafia=['godfather','mafia','negotiator','recruited_mafia'].includes(myRole),ind=myRole==='independent';const won=(room.winner==='mafia'&&mafia)||(room.winner==='citizens'&&!mafia&&!ind)||(room.winner==='independent'&&ind);req('recordHubEvent',{type:'game_result',referenceId:ref,title:'بازی '+currentRoom,payload:{roomcode:currentRoom,winner:room.winner,winnerLabel:room.winner==='mafia'?'پیروزی مافیا':room.winner==='citizens'?'پیروزی شهروندان':room.winner==='independent'?'پیروزی مستقل':'بدون برنده',won,role:myRole}}).catch(e=>console.warn('Match result:',e))};
+if(typeof old==='function')window.renderVictoryPanel=function(room){old.apply(this,arguments);if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;const ref=currentRoom+':'+userId;if(recorded.has(ref))return;recorded.add(ref);const mafia=['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'].includes(myRole),ind=['independent','jack'].includes(myRole);const won=(room.winner==='mafia'&&mafia)||(room.winner==='citizens'&&!mafia&&!ind)||(room.winner==='independent'&&ind);req('recordHubEvent',{type:'game_result',referenceId:ref,title:'بازی '+currentRoom,payload:{roomcode:currentRoom,winner:room.winner,winnerLabel:room.winner==='mafia'?'پیروزی مافیا':room.winner==='citizens'?'پیروزی شهروندان':room.winner==='independent'?'پیروزی مستقل':'بدون برنده',won,role:myRole}}).catch(e=>console.warn('Match result:',e))};
 })();
 
 /* MAFIA MAN daily lucky wheel */

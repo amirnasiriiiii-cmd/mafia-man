@@ -393,8 +393,7 @@ export default async ({ req, res, log, error }) => {
     const isHost = room.hostId === userId;
     const isModerator =
       isHost ||
-      room.assistantModeratorId === userId ||
-      me.isModerator === true;
+      room.assistantModeratorId === userId;
 
     const getRole = uid =>
       roles.find(r => r.userId === uid)?.role || '';
@@ -432,6 +431,7 @@ export default async ({ req, res, log, error }) => {
 
     
 async function phase(next) {
+  if (next === 'night') await clearVotes('nightResults');
   const settings = await getRoomSettings();
   const timings = settings.timings && typeof settings.timings === 'object'
     ? settings.timings
@@ -627,6 +627,14 @@ async function checkWinner() {
         v.voteType === 'defense_target'
       );
 
+      const privateResults = (await getVotes('nightResults'))
+        .filter(v => v.voterId === userId)
+        .map(v => ({
+          $id: v.$id,
+          voteType: v.voteType,
+          targetId: v.targetId
+        }));
+
       return res.json({
         success: true,
         room: {
@@ -641,6 +649,7 @@ async function checkWinner() {
           defenseTargetId: marker?.targetId || null
         },
         hasGun,
+        privateResults,
         players: players.map(p => ({
           UserId: p.UserId,
           PlayerName: p.PlayerName,
@@ -691,10 +700,22 @@ async function checkWinner() {
           }, 409);
         }
 
-      if (players.length < 4 || players.length > 12) {
+        const roomScenario = String(room.scenario || 'classic').toLowerCase();
+        const roomCapacity = roomScenario === 'classic' ? 12 : 10;
+
+        if (players.length < 4 || players.length > roomCapacity) {
         return res.json({
           success: false,
-          message: 'تعداد بازیکنان باید بین ۴ تا ۱۲ نفر باشد.'
+          message: roomScenario === 'classic'
+            ? 'تعداد بازیکنان سناریوی کلاسیک باید بین ۴ تا ۱۲ نفر باشد.'
+            : 'ظرفیت سناریوهای ویژه دقیقاً ۱۰ نفر است و تعداد بازیکنان باید ۱۰ نفر باشد.'
+        }, 400);
+      }
+
+      if (roomScenario !== 'classic' && players.length !== 10) {
+        return res.json({
+          success: false,
+          message: 'شروع سناریوی ویژه فقط با حضور دقیقاً ۱۰ بازیکن ممکن است.'
         }, 400);
       }
 
@@ -707,28 +728,13 @@ async function checkWinner() {
       if (readyPlayers.length !== players.length) {
         return res.json({
           success: false,
-          message: `شروع بازی فقط وقتی مجاز است که همه بازیکنان آماده باشند. آماده: ${readyPlayers.length} از ${players.length}`
+          message: `شروع بازی فقط با آمادگی تمام اعضای اتاق ممکن است. آماده‌ها: ${readyPlayers.length} از ${players.length} نفر`
         }, 400);
       }
 
       const scenario = String(
         room.scenario || 'classic'
       ).toLowerCase();
-
-      const extendedScenarios = [
-        'negotiation', 'commando', 'shadow_family',
-        'blood_contract', 'blackout', 'double_agent',
-        'jack', 'nostradamus'
-      ];
-      if (
-        extendedScenarios.includes(scenario) &&
-        players.length < 10
-      ) {
-        return res.json({
-          success: false,
-          message: 'سناریوهای مذاکره و تکاور حداقل به ۱۰ بازیکن نیاز دارند.'
-        }, 400);
-      }
 
       const shuffled = shuffle(players);
       let selected = [];
@@ -745,7 +751,7 @@ async function checkWinner() {
         ];
       } else if (scenario === 'shadow_family') {
         selected = [
-          'godfather', 'mafia', 'negotiator', 'hostage_taker',
+          'godfather', 'negotiator', 'hostage_taker',
           'doctor', 'detective', 'journalist', 'guard', 'armored'
         ];
       } else if (scenario === 'blood_contract') {
@@ -760,7 +766,7 @@ async function checkWinner() {
         ];
       } else if (scenario === 'double_agent') {
         selected = [
-          'godfather', 'mafia', 'negotiator', 'nato',
+          'godfather', 'negotiator', 'nato',
           'journalist', 'detective', 'sniper', 'armored', 'guard'
         ];
       } else if (scenario === 'jack') {
@@ -791,13 +797,10 @@ async function checkWinner() {
       const targetMafiaCount = mafiaCount(players.length);
       let assignedMafiaCount = selected.filter(role => MAFIA_ROLES.includes(role)).length;
 
-      // اگر سناریو نقش‌های مافیای ویژه را بیش از سقف مجاز تعیین کرده باشد،
-      // ابتدا مافیای معمولی اضافه را حذف می‌کنیم تا نقش‌های ویژه حفظ شوند.
-      for (
-        let i = selected.length - 1;
-        i >= 0 && assignedMafiaCount > targetMafiaCount;
-        i--
-      ) {
+      // ابتدا مافیای معمولی اضافی را حذف می‌کنیم تا نقش‌های ویژه حفظ شوند.
+      for (let i = selected.length - 1;
+           i >= 0 && assignedMafiaCount > targetMafiaCount;
+           i--) {
         if (selected[i] === 'mafia') {
           selected.splice(i, 1);
           assignedMafiaCount--;
@@ -912,6 +915,7 @@ async function checkWinner() {
         'voting',
         'defense',
         'finalVoting',
+        'nightResults',
         'abilityHistory'
       ];
 
@@ -1155,7 +1159,6 @@ async function checkWinner() {
           return res.json({ success: false, message: 'شلیک شما برای این شب قبلاً ثبت شده است.' }, 400);
         }
         await addVote({ voterId: userId, targetId, phase: 'night', voteType: 'gunner_shot' });
-        await recordOnce(userId, 'gunner_shot', targetId);
         return res.json({ success: true, message: 'شلیک بازیکن مسلح ثبت شد.' });
       }
 
@@ -1251,12 +1254,7 @@ async function checkWinner() {
 
         return res.json({
           success: true,
-          targetUserId: targetId,
-          isMafia:
-            targetRole === 'godfather'
-              ? false
-              : MAFIA_ROLES.includes(targetRole),
-          message: 'نتیجه بررسی کارآگاه'
+          message: 'درخواست استعلام کارآگاه ثبت شد؛ نتیجه پس از پایان شب اعلام می‌شود.'
         });
       }
 
@@ -1275,8 +1273,6 @@ async function checkWinner() {
           phase: 'night',
           voteType: 'sniper_shot'
         });
-
-        await recordOnce(userId, 'sniper_shot', targetId);
 
         return res.json({
           success: true,
@@ -1333,30 +1329,16 @@ async function checkWinner() {
           }, 400);
         }
 
-        // ابتدا سهمیه یک‌بارمصرف را با شناسه قطعی رزرو می‌کنیم؛
-        // درخواست هم‌زمان مذاکره‌کننده نمی‌تواند هدف دیگری را هم جذب کند.
-        await recordOnce(
-          userId,
-          'negotiator_recruit',
-          targetId
-        );
-
-        await update(C.roles, targetRoleRow.$id, {
-          role: 'recruited_mafia'
+        await addVote({
+          voterId: userId,
+          targetId,
+          phase: 'night',
+          voteType: 'negotiator_recruit'
         });
-
-        await reload();
-
-        // جذب بازیکن می‌تواند توازن تعداد مافیا و سایر بازیکنان را تغییر دهد؛
-        // بنابراین شرط پیروزی باید بلافاصله پس از تغییر تیم دوباره بررسی شود.
-        const winner = await checkWinner();
 
         return res.json({
           success: true,
-          winner: winner || null,
-          message: winner
-            ? 'بازیکن جذب شد و بازی به پایان رسید.'
-            : 'بازیکن به گروه مافیا جذب شد.'
+          message: 'درخواست جذب ثبت شد؛ نتیجه پس از پایان شب مشخص می‌شود.'
         });
       }
 
@@ -1378,10 +1360,7 @@ async function checkWinner() {
 
         return res.json({
           success: true,
-          isRecruited: targetRole === 'recruited_mafia',
-          message: targetRole === 'recruited_mafia'
-            ? 'این بازیکن جذب گروه مافیا شده است.'
-            : 'این بازیکن مافیای جذب‌شده نیست.'
+          message: 'درخواست بررسی خبرنگار ثبت شد؛ نتیجه پس از پایان شب اعلام می‌شود.'
         });
       }
 
@@ -1400,30 +1379,40 @@ async function checkWinner() {
           }, 400);
         }
 
-        if (await hasUsed(userId, 'nato_guess')) {
+        if (!/^[a-z_]{1,60}$/.test(guessRole)) {
           return res.json({
             success: false,
-            message: 'حدس ناتو فقط یک بار در بازی قابل استفاده است.'
+            message: 'نقش انتخاب‌شده برای حدس معتبر نیست.'
           }, 400);
         }
 
-        const correct = guessRole === targetRole;
-
-        await recordOnce(userId, 'nato_guess', targetId);
-
-        if (correct) {
-          await removePlayer(targetId);
+        if (await hasUsed(userId, 'nato_guess')) {
+          return res.json({
+            success: false,
+            message: 'حدس ناتو قبلاً در این بازی استفاده شده است.'
+          }, 400);
         }
 
-        const winner = correct ? await checkWinner() : '';
+        if (nightVotes.some(v =>
+          v.voterId === userId &&
+          String(v.voteType || '').startsWith('nato_guess__')
+        )) {
+          return res.json({
+            success: false,
+            message: 'امشب حدس ناتو قبلاً ثبت شده است.'
+          }, 400);
+        }
+
+        await addVote({
+          voterId: userId,
+          targetId,
+          phase: 'night',
+          voteType: `nato_guess__${guessRole}`
+        });
 
         return res.json({
           success: true,
-          correct,
-          winner: winner || null,
-          message: correct
-            ? 'حدس ناتو درست بود؛ بازیکن حذف شد.'
-            : 'حدس ناتو اشتباه بود.'
+          message: 'حدس ناتو ثبت شد؛ نتیجه پس از پایان شب مشخص می‌شود.'
         });
       }
 
@@ -1455,12 +1444,6 @@ async function checkWinner() {
           phase: 'night',
           voteType: 'hostage_taker_block'
         });
-
-        await recordOnce(
-          userId,
-          'hostage_taker_block',
-          targetId
-        );
 
         return res.json({
           success: true,
@@ -1767,6 +1750,165 @@ async function checkWinner() {
 
           await removePlayer(victim.UserId);
           eliminated.add(victim.UserId);
+        }
+
+        // ثبت نتیجه خصوصی برای هر بازیکن
+        const saveNightResult = async (actorId, targetId, voteType) => {
+          await addVote({
+            voterId: actorId,
+            targetId: targetId || actorId,
+            phase: 'nightResults',
+            voteType
+          });
+        };
+
+        // توانایی‌های بازیکنان مسدودشده اجرا نمی‌شود و مصرف هم نمی‌شود.
+        const blockedActors = new Set(
+          night
+            .filter(v => blockedIds.has(v.voterId))
+            .map(v => v.voterId)
+        );
+
+        for (const actorId of blockedActors) {
+          const action = night.find(v => v.voterId === actorId);
+          await saveNightResult(
+            actorId,
+            action?.targetId || actorId,
+            'night_action_blocked'
+          );
+        }
+
+        // استعلام کارآگاه؛ پدرخوانده در استعلام، مافیا محسوب نمی‌شود.
+        for (const action of night.filter(v =>
+          v.voteType === 'detective_check' && validNightAction(v)
+        )) {
+          const targetRole = getRole(action.targetId);
+          const isMafia = MAFIA_ROLES.includes(targetRole) &&
+            targetRole !== 'godfather';
+
+          await saveNightResult(
+            action.voterId,
+            action.targetId,
+            isMafia
+              ? 'detective_result_mafia'
+              : 'detective_result_not_mafia'
+          );
+        }
+
+        // بررسی خبرنگار
+        for (const action of night.filter(v =>
+          v.voteType === 'journalist_check' && validNightAction(v)
+        )) {
+          await saveNightResult(
+            action.voterId,
+            action.targetId,
+            getRole(action.targetId) === 'recruited_mafia'
+              ? 'journalist_result_recruited'
+              : 'journalist_result_not_recruited'
+          );
+        }
+
+        // حدس ناتو؛ نتیجه و حذف فقط در پایان شب انجام می‌شود.
+        for (const action of night.filter(v =>
+          String(v.voteType || '').startsWith('nato_guess__') &&
+          validNightAction(v)
+        )) {
+          const guessedRole = action.voteType.slice('nato_guess__'.length);
+          const correct = getRole(action.targetId) === guessedRole;
+
+          await recordOnce(
+            action.voterId,
+            'nato_guess',
+            action.targetId
+          );
+
+          if (correct && isAlive(action.targetId)) {
+            await removePlayer(action.targetId);
+            eliminated.add(action.targetId);
+          }
+
+          await saveNightResult(
+            action.voterId,
+            action.targetId,
+            correct ? 'nato_result_correct' : 'nato_result_wrong'
+          );
+        }
+
+        // جذب مذاکره‌کننده؛ فقط در صورت معتبر بودن شرایط در پایان شب.
+        for (const action of night.filter(v =>
+          v.voteType === 'negotiator_recruit' && validNightAction(v)
+        )) {
+          const targetRoleRow = roles.find(
+            r => r.userId === action.targetId
+          );
+
+          const targetRole = targetRoleRow?.role || '';
+          const deadMafia = roles.some(roleRow =>
+            MAFIA_ROLES.includes(roleRow.role) &&
+            players.some(player =>
+              player.UserId === roleRow.userId &&
+              player.isAlive === false
+            )
+          );
+
+          const canRecruit =
+            isAlive(action.targetId) &&
+            targetRoleRow &&
+            ['citizen', 'armored'].includes(targetRole) &&
+            deadMafia;
+
+          if (canRecruit) {
+            await update(C.roles, targetRoleRow.$id, {
+              role: 'recruited_mafia',
+              isRevealed: false
+            });
+            targetRoleRow.role = 'recruited_mafia';
+
+            await recordOnce(
+              action.voterId,
+              'negotiator_recruit',
+              action.targetId
+            );
+
+            await saveNightResult(
+              action.voterId,
+              action.targetId,
+              'negotiator_result_success'
+            );
+          } else {
+            await saveNightResult(
+              action.voterId,
+              action.targetId,
+              'negotiator_result_failed'
+            );
+          }
+        }
+
+        // مصرف توانایی‌های یک‌بارمصرف فقط پس از عبور از مسدودسازی
+        for (const action of sniperShots) {
+          await recordOnce(
+            action.voterId,
+            'sniper_shot',
+            action.targetId
+          );
+        }
+
+        for (const action of gunnerShots) {
+          await recordOnce(
+            action.voterId,
+            'gunner_shot',
+            action.targetId
+          );
+        }
+
+        for (const action of night.filter(v =>
+          v.voteType === 'hostage_taker_block' && validNightAction(v)
+        )) {
+          await recordOnce(
+            action.voterId,
+            'hostage_taker_block',
+            action.targetId
+          );
         }
 
         await clearVotes('night');
