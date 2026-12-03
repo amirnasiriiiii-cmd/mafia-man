@@ -205,6 +205,37 @@ export default async ({ req, res, log, error }) => {
       );
     }
 
+    // قفل با مهلت انقضا: اگر اجرای تابع قبل از finally متوقف شود،
+    // رکورد قفل پس از ۵ دقیقه قابل بازیابی خواهد بود.
+    async function acquireLock(tableId, rowId, data, leaseMs = 5 * 60 * 1000) {
+      try {
+        return await create(tableId, data, rowId);
+      } catch (createError) {
+        let existing = null;
+        try {
+          existing = await api(
+            tableId,
+            '/' + encodeURIComponent(rowId)
+          );
+        } catch (readError) {
+          // نبودن رکورد یعنی خطای ایجاد احتمالاً گذرا بوده است؛
+          // یک بار دیگر ایجاد را امتحان می‌کنیم.
+        }
+
+        if (existing) {
+          const createdAt = Date.parse(existing.$createdAt || '');
+          if (!Number.isFinite(createdAt) || Date.now() - createdAt < leaseMs) {
+            throw new Error('این عملیات هم‌اکنون در حال اجرا است.');
+          }
+
+          // فقط قفل منقضی‌شده حذف می‌شود؛ ایجاد مجدد شناسه یکتا است.
+          await remove(tableId, rowId);
+        }
+
+        return create(tableId, data, rowId);
+      }
+    }
+
     async function getRoom() {
       const rows = await list(C.rooms, [
         equal('roomcode', roomcode)
@@ -602,13 +633,13 @@ async function checkWinner() {
 
       const startLockId = stableActionId(`${roomcode}:start-game`);
       try {
-        await create(C.votes, {
+        await acquireLock(C.votes, startLockId, {
           roomcode,
           voterId: 'SYSTEM_START_LOCK',
           targetId: roomcode,
           phase: 'phaseLock',
           voteType: 'game_start_lock'
-        }, startLockId);
+        });
       } catch (lockError) {
         return res.json({
           success: false,
@@ -1475,13 +1506,13 @@ async function checkWinner() {
         `${roomcode}:advance-phase:${lockedPhaseStartedAt}`
       );
       try {
-        await create(C.votes, {
+        await acquireLock(C.votes, phaseLockId, {
           roomcode,
           voterId: 'SYSTEM_PHASE_LOCK',
           targetId: room.phaseStartedAt,
           phase: 'phaseLock',
           voteType: 'phase_advance_lock'
-        }, phaseLockId);
+        });
       } catch (lockError) {
         return res.json({
           success: false,
