@@ -1622,7 +1622,21 @@ async function checkWinner() {
           v.voterId !== v.targetId
         );
 
-        const candidateId = countVotes(valid);
+        // اگر به‌دلیل درخواست‌های هم‌زمان برای یک بازیکن چند رکورد رأی
+        // ایجاد شده باشد، فقط آخرین رأی ثبت‌شده او در نتیجه اثر دارد.
+        const latestVoteByVoter = new Map();
+        for (const vote of valid) {
+          const previous = latestVoteByVoter.get(vote.voterId);
+          const voteTime = Date.parse(vote.$updatedAt || vote.$createdAt || '') || 0;
+          const previousTime = previous
+            ? (Date.parse(previous.$updatedAt || previous.$createdAt || '') || 0)
+            : -1;
+          if (!previous || voteTime >= previousTime) {
+            latestVoteByVoter.set(vote.voterId, vote);
+          }
+        }
+
+        const candidateId = countVotes([...latestVoteByVoter.values()]);
 
         await clearVotes('voting');
         await clearVotes('defense');
