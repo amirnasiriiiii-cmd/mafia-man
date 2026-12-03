@@ -461,8 +461,45 @@ async function checkWinner() {
 
     if (action === 'getState') {
       const nightRows = room.currentphase === 'night' ? await getVotes('night') : [];
-      const hasGun = nightRows.some(v => v.voteType === 'gunner_give' && v.targetId === userId) &&
-        !nightRows.some(v => v.voteType === 'gunner_shot' && v.voterId === userId) &&
+
+      const submittedBlocks = nightRows.filter(
+        v => v.voteType === 'hostage_taker_block'
+      );
+      let effectiveBlocks = [...submittedBlocks];
+      let protectedByGuard = new Set();
+
+      for (let pass = 0; pass <= submittedBlocks.length; pass++) {
+        const currentlyTargeted = new Set(
+          effectiveBlocks.map(v => v.targetId)
+        );
+        protectedByGuard = new Set(
+          nightRows
+            .filter(v =>
+              v.voteType === 'guard_save' &&
+              !currentlyTargeted.has(v.voterId)
+            )
+            .map(v => v.targetId)
+        );
+        const nextBlocks = effectiveBlocks.filter(v =>
+          !currentlyTargeted.has(v.voterId) &&
+          !protectedByGuard.has(v.targetId)
+        );
+        if (nextBlocks.length === effectiveBlocks.length) break;
+        effectiveBlocks = nextBlocks;
+      }
+
+      const blockedByHostage = new Set(
+        effectiveBlocks.map(v => v.targetId)
+      );
+      const hasGun = nightRows.some(v =>
+        v.voteType === 'gunner_give' &&
+        v.targetId === userId &&
+        !blockedByHostage.has(v.voterId)
+      ) &&
+        !blockedByHostage.has(userId) &&
+        !nightRows.some(v =>
+          v.voteType === 'gunner_shot' && v.voterId === userId
+        ) &&
         !(await hasUsed(userId, 'gunner_shot'));
       const defenseRows = [
         'defense',
