@@ -1285,15 +1285,21 @@ async function checkWinner() {
       if (room.currentphase === 'night') {
         const night = await getVotes('night');
 
-        // نگهبان می‌تواند هدف گروگان‌گیر را از مسدودشدن نجات دهد.
-        const guardProtected = new Set(
-          night
-            .filter(v => v.voteType === 'guard_save')
-            .map(v => v.targetId)
-        );
-
         const blocks = night.filter(
           v => v.voteType === 'hostage_taker_block'
+        );
+
+        // اگر خود نگهبان گروگان گرفته شده باشد، محافظتش نباید اجرا شود.
+        const initiallyBlockedIds = new Set(
+          blocks.map(v => v.targetId)
+        );
+        const guardProtected = new Set(
+          night
+            .filter(v =>
+              v.voteType === 'guard_save' &&
+              !initiallyBlockedIds.has(v.voterId)
+            )
+            .map(v => v.targetId)
         );
 
         const blockedIds = new Set(
@@ -1302,15 +1308,10 @@ async function checkWinner() {
             .map(v => v.targetId)
         );
 
-        // عملیات بازیکنی که گروگان گرفته شده اجرا نمی‌شود.
-        const validNightAction = vote => {
-          if (!blockedIds.has(vote.voterId)) return true;
-
-          return [
-            'night_kill',
-            'hostage_taker_block'
-          ].includes(vote.voteType);
-        };
+        // عملیات هیچ بازیکن گروگان‌گرفته‌شده‌ای اجرا نمی‌شود؛
+        // این قانون شامل رأی کشتن مافیا و توانایی گروگان‌گیری نیز هست.
+        const validNightAction = vote =>
+          !blockedIds.has(vote.voterId);
 
         // نجات دکتر و محافظت نگهبان نیز مشمول مسدودسازی هستند.
         const saves = night.filter(v =>
