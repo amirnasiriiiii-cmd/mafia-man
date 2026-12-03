@@ -1526,7 +1526,6 @@ async function createFriendlyRoom(userId, body) {
   }
 
   const phaseDuration = 60;
-  }
 
   const input = body.roomSettings && typeof body.roomSettings === 'object' ? body.roomSettings : {};
   const privacy = ['public', 'private', 'invite'].includes(input.privacy) ? input.privacy : 'public';
