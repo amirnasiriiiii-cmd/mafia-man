@@ -647,17 +647,62 @@ async function checkWinner() {
         assignedMafiaCount++;
       }
 
-      // تعداد نقش‌های مستقل باید در همه سناریوها با قانون تعداد بازیکنان هماهنگ باشد.
+      // تعداد نقش‌های مستقل باید در همه سناریوها دقیقاً با قانون تعداد بازیکنان هماهنگ باشد.
       // نقش Jack خودش یک نقش مستقل محسوب می‌شود و دوباره شمرده نمی‌شود.
       const targetIndependentCount = independentCount(players.length);
       let assignedIndependentCount = selected.filter(role =>
         ['independent', 'jack'].includes(role)
       ).length;
 
-      while (
-        assignedIndependentCount < targetIndependentCount &&
-        selected.length < players.length
-      ) {
+      // ابتدا ظرفیت لازم برای سهمیه مافیا و مستقل را محاسبه می‌کنیم.
+      // اگر قالب سناریو جا نداشته باشد، فقط نقش‌های عمومی‌تر حذف می‌شوند؛
+      // نقش‌های هویتی سناریو مانند Jack، Nostradamus و Commando حفظ می‌شوند.
+      const missingMafiaCount = Math.max(
+        0,
+        targetMafiaCount - assignedMafiaCount
+      );
+      const missingIndependentCount = Math.max(
+        0,
+        targetIndependentCount - assignedIndependentCount
+      );
+      let overflow =
+        selected.length +
+        missingMafiaCount +
+        missingIndependentCount -
+        players.length;
+
+      const removableRolePriority = [
+        'citizen',
+        'armored',
+        'gunner',
+        'journalist',
+        'guard',
+        'sniper'
+      ];
+
+      for (const removableRole of removableRolePriority) {
+        while (overflow > 0) {
+          const index = selected.lastIndexOf(removableRole);
+          if (index < 0) break;
+          selected.splice(index, 1);
+          overflow--;
+        }
+        if (overflow <= 0) break;
+      }
+
+      if (overflow > 0) {
+        return res.json({
+          success: false,
+          message: 'ترکیب نقش‌های این سناریو با سهمیه مافیا و مستقل‌ها سازگار نیست؛ شروع بازی متوقف شد.'
+        }, 400);
+      }
+
+      while (assignedMafiaCount < targetMafiaCount) {
+        selected.push('mafia');
+        assignedMafiaCount++;
+      }
+
+      while (assignedIndependentCount < targetIndependentCount) {
         selected.push('independent');
         assignedIndependentCount++;
       }
