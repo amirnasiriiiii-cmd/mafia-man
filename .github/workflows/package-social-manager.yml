@@ -1,0 +1,28 @@
+name: Package mafia-social-manager
+on:
+  push:
+    paths:
+      - 'functions/mafia-social-manager/**'
+      - '.github/workflows/package-social-manager.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Appwrite TAR.GZ
+        run: |
+          test -f functions/mafia-social-manager/index.js
+          test -f functions/mafia-social-manager/package.json
+          mkdir -p dist
+          tar -czf dist/mafia-social-manager.tar.gz -C functions/mafia-social-manager index.js package.json
+          tar -tzf dist/mafia-social-manager.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mafia-social-manager-tar-gz
+          path: dist/mafia-social-manager.tar.gz
+          if-no-files-found: error
+          retention-days: 7
