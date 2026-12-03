@@ -5470,7 +5470,6 @@ async function refreshPlayers(){
   const isRoomHost=String(currentHost)===String(userId);
   if(assistantControls) assistantControls.classList.toggle('hidden',!isRoomHost||!lobbyOpen);
   if(assistantSelect){
-    const previous=assistantSelect.value;
     assistantSelect.innerHTML='<option value="">بدون دستیار</option>';
     roomPlayers.filter(p=>p.UserId!==currentHost).forEach(p=>{
       const option=document.createElement('option');
@@ -5478,7 +5477,7 @@ async function refreshPlayers(){
       option.textContent=p.PlayerName||'بازیکن';
       assistantSelect.append(option);
     });
-    assistantSelect.value=snapshot.room?.assistantModeratorId||previous||'';
+    assistantSelect.value=snapshot.room?.assistantModeratorId||'';
   }
   const readyButton=$('readyButton');
   const readyNote=$('readyNote');
