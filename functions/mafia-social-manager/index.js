@@ -404,6 +404,23 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
   });
 }
 
+async function setPlayerReady(userId, roomcode, requestedReady) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  if (String(room.status || '').toLowerCase() !== 'waiting' ||
+      String(room.currentphase || '').toLowerCase() !== 'lobby') {
+    throw new Error('در این مرحله امکان تغییر آمادگی وجود ندارد.');
+  }
+  const { me } = await checkMembership(roomcode, userId);
+  const isReady = requestedReady === true;
+  await updateRow(CONFIG.playersTable, me.$id, { isReady });
+  return {
+    success: true,
+    isReady,
+    message: isReady ? 'آمادگی شما ثبت شد.' : 'آمادگی شما لغو شد.'
+  };
+}
+
 async function getRoomSnapshot(userId, roomcode) {
   const code = clean(roomcode, 20).toUpperCase();
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
@@ -2811,6 +2828,10 @@ module.exports = async (context) => {
           // --------------------------
           // ROOM
           // --------------------------
+
+          case 'setReady':
+            result = await setPlayerReady(userId, roomcode, body.isReady);
+            break;
 
           case 'ensureRoomPlayer':
             result = await ensureRoomPlayer(userId, roomcode, body);
