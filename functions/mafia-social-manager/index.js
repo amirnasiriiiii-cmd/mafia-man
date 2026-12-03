@@ -484,6 +484,76 @@ function isRoomModerator(room, player) {
 }
 
 // ------------------------------------------
+// چت امن اتاق: فقط از مسیر سرور
+// ------------------------------------------
+
+async function sendChat(userId, roomcode, rawContent) {
+  const content = clean(rawContent, 1000);
+  if (!content) throw new Error('متن پیام خالی است.');
+  if (content.length > 1000) throw new Error('حداکثر طول پیام ۱۰۰۰ نویسه است.');
+
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  const status = String(room.status || '').toLowerCase();
+  const phase = String(room.currentphase || '').toLowerCase();
+
+  if (['closed', 'finished'].includes(status) || ['closed', 'finished'].includes(phase)) {
+    throw new Error('این اتاق بسته شده است.');
+  }
+  if (room.isPaused === true) throw new Error('بازی متوقف است.');
+  if (!['lobby', 'discussion'].includes(phase)) {
+    throw new Error('ارسال پیام عمومی فقط در لابی و مرحله بحث مجاز است.');
+  }
+
+  const { me } = await checkMembership(roomcode, userId);
+  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده اجازه ارسال پیام ندارد.');
+  if (me.isSilenced === true) throw new Error('بازیکن ساکت‌شده اجازه ارسال پیام ندارد.');
+
+  const created = await createRow(CONFIG.messagesTable, {
+    roomcode,
+    userId,
+    PlayerName: clean(me.PlayerName || 'بازیکن', 60),
+    content,
+    phase,
+    messageType: 'chat',
+    targetUserId: '',
+    isRead: false
+  });
+
+  return {
+    success: true,
+    message: 'پیام ارسال شد.',
+    messageId: created.$id
+  };
+}
+
+async function listChat(userId, roomcode) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+  await checkMembership(roomcode, userId);
+
+  const rows = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('messageType', 'chat')
+  ]);
+
+  return {
+    success: true,
+    messages: rows
+      .sort((a, b) => String(a.$createdAt || '').localeCompare(String(b.$createdAt || '')))
+      .slice(-100)
+      .map(row => ({
+        id: row.$id,
+        userId: row.userId,
+        PlayerName: clean(row.PlayerName || 'بازیکن', 60),
+        content: clean(row.content, 1000),
+        phase: row.phase || '',
+        createdAt: row.$createdAt || ''
+      }))
+  };
+}
+
+// ------------------------------------------
 // درخواست صحبت
 // ------------------------------------------
 
@@ -2598,6 +2668,14 @@ module.exports = async (context) => {
         let result;
 
         switch (action) {
+
+          case 'sendChat':
+            result = await sendChat(userId, roomcode, body.content);
+            break;
+
+          case 'listChat':
+            result = await listChat(userId, roomcode);
+            break;
 
           // --------------------------
           // SPEAK REQUESTS
