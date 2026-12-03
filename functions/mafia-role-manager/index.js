@@ -262,6 +262,24 @@ export default async ({ req, res, log, error }) => {
       ]);
     }
 
+    // هر شب شناسه مستقل دارد تا عملیات دیررس شب قبل وارد محاسبات شب بعد نشود.
+    // شناسه در همان فیلد phase ذخیره می‌شود و به ستون جدید دیتابیس نیاز ندارد.
+    function currentNightPhaseTag() {
+      if (!room?.phaseStartedAt) {
+        throw new Error('زمان شروع مرحله شب ثبت نشده است.');
+      }
+      return 'night_' + stableActionId(
+        `${roomcode}:night-round:${room.phaseStartedAt}`
+      ).slice(0, 16);
+    }
+
+    async function getNightVotes() {
+      return list(C.votes, [
+        equal('roomcode', roomcode),
+        equal('phase', currentNightPhaseTag())
+      ]);
+    }
+
     async function getRoomSettings() {
       try {
         const rows = await list(C.messages, [
@@ -280,6 +298,16 @@ export default async ({ req, res, log, error }) => {
     }
 
     async function clearVotes(phaseName) {
+      if (phaseName === 'night') {
+        // پاک‌سازی هم عملیات شب فعلی و هم رکوردهای قدیمی سازگار با نسخه قبل.
+        const rows = await list(C.votes, [equal('roomcode', roomcode)]);
+        for (const row of rows.filter(v =>
+          v.phase === 'night' || String(v.phase || '').startsWith('night_')
+        )) {
+          await remove(C.votes, row.$id);
+        }
+        return;
+      }
       const rows = await getVotes(phaseName);
       for (const row of rows) {
         await remove(C.votes, row.$id);
@@ -311,15 +339,11 @@ export default async ({ req, res, log, error }) => {
         data.voterId &&
         data.voteType
       ) {
-        // هر شب با phaseStartedAt شناسه جداگانه دارد؛
-        // تکرار همان درخواست در همان شب مسدود می‌شود،
-        // اما همان بازیکن می‌تواند شب‌های بعد دوباره اقدام کند.
-        const nightKey = room.phaseStartedAt;
-        if (!nightKey) {
-          throw new Error('زمان شروع مرحله شب ثبت نشده است.');
-        }
+        // phase اختصاصی هر شب مانع ورود عملیات دیررس به شب بعد می‌شود.
+        const nightTag = currentNightPhaseTag();
+        rowData.phase = nightTag;
         rowId = stableActionId(
-          `${roomcode}:night:${nightKey}:${data.voterId}:${data.voteType}`
+          `${roomcode}:${nightTag}:${data.voterId}:${data.voteType}`
         );
       } else if (
         data.phase === 'abilityHistory' &&
@@ -539,7 +563,7 @@ async function checkWinner() {
     // ------------------------------------------
 
     if (action === 'getState') {
-      const nightRows = room.currentphase === 'night' ? await getVotes('night') : [];
+      const nightRows = room.currentphase === 'night' ? await getNightVotes() : [];
 
       const submittedBlocks = nightRows.filter(
         v => v.voteType === 'hostage_taker_block'
@@ -970,10 +994,29 @@ async function checkWinner() {
       }
 
       if (room.isPaused === true) {
+        const previousNightTag = room.currentphase === 'night'
+          ? currentNightPhaseTag()
+          : '';
+        const resumedAt = new Date().toISOString();
         await update(C.rooms, room.$id, {
           isPaused: false,
-          phaseStartedAt: new Date().toISOString()
+          phaseStartedAt: resumedAt
         });
+
+        // با تغییر timestamp هنگام ادامه بازی، عملیات ثبت‌شده همین شب
+        // به شناسه جدید منتقل می‌شوند تا سهمیه بازیکنان از بین نرود.
+        if (previousNightTag) {
+          const nightRows = await list(C.votes, [
+            equal('roomcode', roomcode),
+            equal('phase', previousNightTag)
+          ]);
+          const nextNightTag = 'night_' + stableActionId(
+            `${roomcode}:night-round:${resumedAt}`
+          ).slice(0, 16);
+          for (const row of nightRows) {
+            await update(C.votes, row.$id, { phase: nextNightTag });
+          }
+        }
 
         return res.json({
           success: true,
@@ -1083,7 +1126,7 @@ async function checkWinner() {
         }, 400);
       }
 
-      const nightVotes = await getVotes('night');
+      const nightVotes = await getNightVotes();
 
       // هر بازیکن در هر شب فقط یک عملیات از هر نوع ثبت می‌کند.
       const alreadyActed = type =>
@@ -1535,7 +1578,7 @@ async function checkWinner() {
       // ----------------------------------------
 
       if (room.currentphase === 'night') {
-        const night = await getVotes('night');
+        const night = await getNightVotes();
 
         const submittedBlocks = night.filter(
           v => v.voteType === 'hostage_taker_block'
