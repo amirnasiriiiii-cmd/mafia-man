@@ -5001,7 +5001,21 @@ async function activateEmailSession(email, password) {
       return activeUser;
     }
 
-    await account.deleteSession('current');
+    await account.deleteSession({ sessionId: 'current' });
+
+    try {
+      const remainingUser = await account.get();
+
+      if (remainingUser && remainingUser.$id) {
+        throw new Error(
+          'نشست حساب قبلی هنوز فعال است. از حساب فعلی خارج شو و دوباره تلاش کن.'
+        );
+      }
+    } catch (error) {
+      if (error?.message?.includes('نشست حساب قبلی هنوز فعال است')) {
+        throw error;
+      }
+    }
   }
 
   await account.createEmailPasswordSession({
