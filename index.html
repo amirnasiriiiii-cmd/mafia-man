@@ -3240,11 +3240,12 @@ body.menu-subpage-open{overflow:hidden!important}
       </div>
 
       <div class="club-control-panel">
-        <div class="club-auto-ready">
+        <div class="club-auto-ready" id="readyPanel">
           <span class="club-ready-icon">✦</span>
-          <div><strong>ورود شما ثبت شد</strong><small>تمام اعضای حاضر به‌صورت خودکار آماده‌اند</small></div>
-          <span class="club-ready-status">● آماده</span>
+          <div><strong id="readyPanelTitle">وضعیت آمادگی شما</strong><small id="readyPanelDescription">برای شروع، آمادگی خود را ثبت کنید.</small></div>
+          <span class="club-ready-status" id="readyPanelStatus">● آماده نیستید</span>
         </div>
+        <button id="readyButton" class="royal-ready-button" onclick="toggleMyReady()">اعلام آمادگی</button>
         <button id="startButton" class="royal-start-button hidden" onclick="startGame()">♛ &nbsp; آغاز بازی</button>
         <button class="royal-leave-button" onclick="leaveRoom()">خروج از اتاق</button>
       </div>
@@ -5495,6 +5496,7 @@ async function refreshPlayers(){
   const roomCapacity=Math.max(4,Math.min(12,Number(snapshot.room?.maxplayers)||10));
 
   const me=roomPlayers.find(p=>p.UserId===userId);
+  renderReadyPanel();
   // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
   myPlayerRow=me?.$id||null;
   ready=!!me?.isReady;
@@ -5614,6 +5616,36 @@ async function refreshPlayers(){
   say('خطا در دریافت بازیکنان: '+e.message);
  }
 }
+async function toggleMyReady(){
+ if(!currentRoom||currentPhase!=='lobby'){say('در حال حاضر امکان تغییر آمادگی وجود ندارد.');return;}
+ const button=$('readyButton');
+ if(button)button.disabled=true;
+ try{
+  const result=await callSocial('setPlayerReady',{isReady:!ready});
+  if(!result?.success)throw new Error(result?.message||'ثبت وضعیت آمادگی ناموفق بود.');
+  ready=!!result.isReady;
+  await refreshPlayers();
+  say(ready?'آمادگی شما ثبت شد.':'آمادگی شما لغو شد.');
+ }catch(e){say('تغییر آمادگی ناموفق بود: '+e.message);}
+ finally{if(button)button.disabled=false;}
+}
+
+function renderReadyPanel(){
+ const panel=$('readyPanel');
+ if(!panel)return;
+ const count=roomPlayers.length;
+ const readyCount=roomPlayers.filter(p=>p.isReady===true||p.isReady===1||p.isReady==='1'||String(p.isReady).toLowerCase()==='true').length;
+ const allReady=count>=4&&count===readyCount;
+ const title=$('readyPanelTitle'),description=$('readyPanelDescription'),status=$('readyPanelStatus'),button=$('readyButton');
+ if(title)title.textContent=ready?'شما آماده بازی هستید':'هنوز آماده بازی نیستید';
+ if(description)description.textContent='بازیکنان آماده: '+readyCount+' از '+count+' نفر؛ شروع فقط با آمادگی همه اعضا و حداقل ۴ نفر مجاز است.';
+ if(status)status.textContent=ready?'● آماده':'● در انتظار';
+ if(button){button.textContent=ready?'لغو آمادگی':'اعلام آمادگی';button.classList.toggle('hidden',currentPhase!=='lobby');}
+ if(panel)panel.classList.toggle('hidden',currentPhase!=='lobby');
+ const start=$('startButton');
+ if(start)start.disabled=!allReady;
+}
+
 async function startGame(){
  try{
   const r=await callRole('startGame');
@@ -5637,17 +5669,18 @@ function startRoomLoops() {
       await refreshPlayers();
 await refreshGameState();
 
-      // شروع خودکار فقط توسط میزبان و پس از آماده‌شدن حداقل چهار بازیکن انجام می‌شود.
+      // شروع خودکار فقط پس از آماده‌شدن تمام اعضا و وجود حداقل چهار بازیکن مجاز است.
       const roomSettings = window.__mafiaCurrentRoomSettings || {};
       const readyCount = roomPlayers.filter(player =>
         player.isReady === true || player.isReady === 1 ||
         player.isReady === '1' || String(player.isReady).toLowerCase() === 'true'
       ).length;
+      const allPlayersReady = roomPlayers.length >= 4 && readyCount === roomPlayers.length;
       if (
         roomSettings.autoStart === true &&
         currentHost === userId &&
         currentPhase === 'lobby' &&
-        readyCount >= 4 &&
+        allPlayersReady &&
         !window.__mafiaAutoStartAttempted
       ) {
         window.__mafiaAutoStartAttempted = true;
@@ -5841,7 +5874,7 @@ royalRoom.classList.remove(
   isPaused=room.isPaused===true;
 
   const me=roomPlayers.find(p=>p.UserId===userId);
-  isModerator=currentHost===userId||room.assistantModeratorId===userId||me?.isModerator===true;
+  isModerator=currentHost===userId||room.assistantModeratorId===userId;
   await observeNarratorState(room);
 
   $('roomStatus').textContent='وضعیت: '+room.status;
