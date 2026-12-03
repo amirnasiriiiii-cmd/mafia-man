@@ -5056,7 +5056,7 @@ async function createRoom(event) {
   event?.preventDefault?.();
   if (window.__mafiaCreatingRoom) return;
 
-  const button = document.querySelector('button[onclick="createRoom(event)"]');
+  const button = document.getElementById('createRoomSubmit');
   const status = $('roomCreateStatus');
   const oldText = button?.textContent || 'ساخت اتاق';
 
