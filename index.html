@@ -3107,12 +3107,8 @@ body.menu-subpage-open{overflow:hidden!important}
         </div>
 
         <div class="room-setting-block">
-          <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان هر مرحله</b><small>مدت زمان مرحله‌های زمان‌دار بازی</small></div></div>
-          <select id="phaseDuration" class="room-setting-select">
-            <option value="30">۳۰ ثانیه</option><option value="45">۴۵ ثانیه</option>
-            <option value="60" selected>۶۰ ثانیه</option><option value="90">۹۰ ثانیه</option>
-            <option value="120">۱۲۰ ثانیه</option>
-          </select>
+          <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان‌بندی مراحل</b><small>مدیریت زمان به‌صورت خودکار توسط سرور انجام می‌شود</small></div></div>
+          <div class="action-note">زمان استاندارد هر مرحله ۶۰ ثانیه است؛ زمان دفاع نیز دقیقاً یک دقیقه خواهد بود.</div>
         </div>
 
         <div class="room-setting-block">
@@ -3142,12 +3138,8 @@ body.menu-subpage-open{overflow:hidden!important}
             <label class="room-setting-label" for="roomLanguage">زبان لابی</label><select id="roomLanguage" class="room-setting-select"><option value="fa">فارسی</option><option value="en">English</option></select>
           </div>
           <div class="room-setting-block">
-            <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان‌بندی اختصاصی مراحل</b><small>زمان دفاع طبق قانون بازی یک دقیقه است</small></div></div>
-            <div class="room-timing-grid">
-              <label>شب<select id="nightDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
-              <label>گفت‌وگو<select id="dayDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
-              <label>رأی‌گیری<select id="voteDuration" class="room-setting-select"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></label>
-            </div>
+            <div class="room-setting-title"><span class="room-setting-icon">⏱</span><div><b>زمان‌بندی خودکار مراحل</b><small>زمان دفاع طبق قانون بازی یک دقیقه است</small></div></div>
+            <div class="action-note">شب، گفت‌وگو، رأی‌گیری و دفاع طبق زمان‌بندی خودکار بازی مدیریت می‌شوند.</div>
             <div class="room-setting-check"><input id="enableMusic" type="checkbox" checked><label for="enableMusic">موسیقی پس‌زمینه هنگام ورود به بازی روشن باشد</label></div>
           </div>
         </details>
@@ -3243,8 +3235,8 @@ body.menu-subpage-open{overflow:hidden!important}
       <div class="club-control-panel">
         <div class="club-auto-ready">
           <span class="club-ready-icon">✦</span>
-          <div><strong>ورود شما ثبت شد</strong><small>تمام اعضای حاضر به‌صورت خودکار آماده‌اند</small></div>
-          <span class="club-ready-status">● آماده</span>
+          <div><strong>آمادگی بازیکنان</strong><small id="readyNote">برای شروع، همه اعضای اتاق باید آمادگی خود را ثبت کنند.</small></div>
+          <button id="readyButton" class="royal-start-button" type="button" onclick="toggleReadyStatus()">اعلام آمادگی</button>
         </div>
         <button id="startButton" class="royal-start-button hidden" onclick="startGame()">♛ &nbsp; آغاز بازی</button>
         <button class="royal-leave-button" onclick="leaveRoom()">خروج از اتاق</button>
@@ -4079,7 +4071,7 @@ function collectRoomSettings(){
  const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
  if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
  const duration=id=>Number($(id)?.value||60);
- return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,assistantModeratorName:($('assistantModeratorName')?.value||'').trim().slice(0,40),autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:duration('nightDuration'),day:duration('dayDuration'),vote:duration('voteDuration'),defense:60},enableMusic:!!$('enableMusic')?.checked};
+ return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,assistantModeratorName:($('assistantModeratorName')?.value||'').trim().slice(0,40),autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
 }
 
 async function prepareRoomSettingsForStorage(settings){
@@ -5096,11 +5088,9 @@ async function createRoom(event) {
     const scenario = $('scenario').value;
     if (scenario !== 'classic' && maxplayers < 10) throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
 
-    const phaseDuration = Number($('phaseDuration')?.value || 60);
-    if (![30,45,60,90,120].includes(phaseDuration)) throw new Error('مدت مرحله انتخاب‌شده معتبر نیست.');
 
     if (mode === 'professional') {
-      const created = await callSocial('createProfessionalRoom', { roomSettings, maxplayers, scenario, phaseDuration });
+      const created = await callSocial('createProfessionalRoom', { roomSettings, maxplayers, scenario });
       if (!created?.success || !created.roomcode || !created.roomId) throw new Error(created?.message || 'ساخت امن اتاق حرفه‌ای ناموفق بود.');
       roomcode = created.roomcode;
       roomId = created.roomId;
@@ -5108,8 +5098,7 @@ async function createRoom(event) {
       const created = await callSocial('createFriendlyRoom', {
         roomSettings,
         maxplayers,
-        scenario,
-        phaseDuration
+        scenario
       });
       if (!created?.success || !created.roomcode || !created.roomId) {
         throw new Error(created?.message || 'ساخت اتاق دوستانه در سرور ناموفق بود.');
@@ -5505,6 +5494,21 @@ async function refreshPlayers(){
   // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
   myPlayerRow=me?.$id||null;
   ready=!!me?.isReady;
+  const lobbyOpen=String(snapshot.room?.status||'').toLowerCase()==='waiting' &&
+    String(snapshot.room?.currentphase||'').toLowerCase()==='lobby';
+  const readyButton=$('readyButton');
+  const readyNote=$('readyNote');
+  if(readyButton){
+    readyButton.disabled=!lobbyOpen;
+    readyButton.textContent=ready?'✓ آمادگی ثبت شد — لغو آمادگی':'اعلام آمادگی';
+  }
+  if(readyNote){
+    readyNote.textContent=ready?'آمادگی شما ثبت شده است. برای شروع، همه اعضا باید آماده باشند.':'هنوز آماده نیستید؛ برای شروع بازی آمادگی خود را ثبت کنید.';
+  }
+  const readyCount=roomPlayers.filter(p=>p.isReady===true||p.isReady===1||p.isReady==='1'||String(p.isReady).toLowerCase()==='true').length;
+  const allReady=roomPlayers.length>=4&&readyCount===roomPlayers.length;
+  const startButton=$('startButton');
+  if(startButton) startButton.disabled=!allReady;
 
   const list=$('players');
 
@@ -5621,6 +5625,23 @@ async function refreshPlayers(){
   say('خطا در دریافت بازیکنان: '+e.message);
  }
 }
+async function toggleReadyStatus(){
+  if(!currentRoom) return;
+  const button=$('readyButton');
+  if(button) button.disabled=true;
+  try{
+    const result=await callSocial('setReady',{isReady:!ready});
+    if(!result?.success) throw new Error(result?.message||'ثبت آمادگی ناموفق بود.');
+    ready=!!result.isReady;
+    say(result.message||'وضعیت آمادگی به‌روزرسانی شد.');
+    await refreshPlayers();
+  }catch(error){
+    say('ثبت آمادگی ناموفق بود: '+error.message);
+  }finally{
+    if(button) button.disabled=false;
+  }
+}
+
 async function startGame(){
  try{
   const r=await callRole('startGame');
