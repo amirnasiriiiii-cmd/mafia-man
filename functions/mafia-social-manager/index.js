@@ -611,7 +611,7 @@ async function getPublicRooms(mode = 'friendly') {
     method: 'orderDesc',
     attribute: '$createdAt'
   }));
-  roomParams.set('limit', '20');
+  roomParams.set('limit', '100');
 
   const settingsParams = new URLSearchParams();
   settingsParams.append('queries[]', equalQuery('messageType', 'room_settings'));
@@ -659,12 +659,40 @@ async function getPublicRooms(mode = 'friendly') {
           (code.startsWith('P-') ? 'professional' : 'friendly');
         if (roomMode !== wantedMode) return null;
 
+        const roomStatus = String(room.status || '').toLowerCase();
+        const roomPhase = String(room.currentphase || 'lobby').toLowerCase();
+
+        // فقط اتاقی که هم‌زمان در وضعیت انتظار و مرحله لابی است قابل نمایش است.
+        if (roomStatus !== 'waiting' || roomPhase !== 'lobby') return null;
+
         const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
         const expiresAt = Number.isFinite(createdAt)
           ? createdAt + 30 * 60 * 1000
           : 0;
-        if (String(room.currentphase || 'lobby') === 'lobby' &&
-            expiresAt > 0 && Date.now() >= expiresAt) return null;
+
+        // اتاق منقضی فقط از فهرست پنهان نمی‌شود؛ در دیتابیس هم بسته می‌شود.
+        if (expiresAt > 0 && Date.now() >= expiresAt) {
+          const latest = await getRoom(code);
+          if (
+            latest &&
+            String(latest.status || '').toLowerCase() === 'waiting' &&
+            String(latest.currentphase || 'lobby').toLowerCase() === 'lobby'
+          ) {
+            await updateRow(CONFIG.roomsTable, latest.$id, {
+              status: 'closed',
+              currentphase: 'closed',
+              isPaused: true,
+              hostId: '',
+              assistantModeratorId: '',
+              currentSpeakerId: ''
+            });
+            const stalePlayers = await getPlayers(code);
+            await Promise.allSettled(
+              stalePlayers.map(player => deleteRow(CONFIG.playersTable, player.$id))
+            );
+          }
+          return null;
+        }
 
         const players = await getPlayers(code);
         const host = players.find(player => player.UserId === room.hostId);
