@@ -3261,15 +3261,21 @@ body.mafia-entry-open{overflow:hidden!important}
       <p class="small">برای ورود به دنیای MAFIA MAN ابتدا حساب و هویت بازیکن خودت را بساز.</p>
       <label for="welcomeName">نام بازیکن *</label>
       <input id="welcomeName" type="text" maxlength="50" autocomplete="nickname" placeholder="نام نمایشی خود را وارد کن" required>
-      <label for="playerAge">سن *</label>
-      <input id="playerAge" type="number" min="1" max="120" inputmode="numeric" placeholder="سن خود را وارد کن" required>
-      <label for="playerGender">جنسیت *</label>
-      <select id="playerGender" required>
-        <option value="">انتخاب جنسیت</option>
-        <option value="male">مرد</option>
-        <option value="female">زن</option>
-        <option value="other">سایر</option>
-      </select>
+      <div class="auth-demographics-grid">
+        <div class="auth-field">
+          <label for="playerAge">سن *</label>
+          <input id="playerAge" type="number" min="1" max="120" step="1" inputmode="numeric" autocomplete="off" placeholder="سن" required>
+        </div>
+        <div class="auth-field">
+          <label for="playerGender">جنسیت *</label>
+          <select id="playerGender" required>
+            <option value="">انتخاب جنسیت</option>
+            <option value="male">مرد</option>
+            <option value="female">زن</option>
+            <option value="other">سایر</option>
+          </select>
+        </div>
+      </div>
     </div>
 
     <div class="guest-avatar-wrap">
@@ -3282,9 +3288,9 @@ body.mafia-entry-open{overflow:hidden!important}
 
     <div class="auth-register-credentials">
       <label for="email">ایمیل *</label>
-      <input id="email" type="email" autocomplete="email" placeholder="name@example.com" dir="ltr">
+      <input id="email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com" dir="ltr" required>
       <label for="password">رمز عبور *</label>
-      <input id="password" type="password" autocomplete="new-password" placeholder="حداقل ۸ کاراکتر">
+      <input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر" required>
     </div>
     <button id="registerAccountButton" class="wide" type="button" onclick="emailRegister()">ثبت‌نام و ورود به بازی</button>
     <button id="registerGuestButton" class="wide secondary" type="button" onclick="guestLogin()">ورود سریع به‌عنوان مهمان</button>
@@ -4673,6 +4679,7 @@ async function saveRequiredProfile(options = {}) {
     await account.updatePrefs({ prefs: nextPrefs });
   } catch (error) {
     console.warn('Saving profile preferences failed:', error);
+    if(options.requirePrefsSave===true) throw new Error('ذخیره مشخصات حساب در سرور انجام نشد؛ اتصال اینترنت را بررسی کن.');
   }
   return { name, age: validAge ? age : null, gender: validGender ? gender : '', avatarRef: savedAvatarRef };
 }
@@ -5215,35 +5222,29 @@ async function emailRegister() {
   if(button?.disabled)return;
   const oldLabel=button?.textContent||'ساخت حساب جدید';
   let attemptedEmail='';
+  let accountCreated=false;
+  let sessionStarted=false;
   try {
     if(button){button.disabled=true;button.textContent='در حال ساخت حساب...'}
     requireSdk();
-    const email=cleanAuthEmail($('email').value);
+    const email=cleanAuthEmail($('email')?.value);
     attemptedEmail=email;
-    const password=$('password').value;
-    const name=$('welcomeName').value.trim();
-    const ageText=$('playerAge').value.trim();
-    const gender=$('playerGender').value;
+    const password=$('password')?.value||'';
+    const name=$('welcomeName')?.value.trim()||'';
+    const ageText=$('playerAge')?.value.trim()||'';
+    const gender=$('playerGender')?.value||'';
     if(!name||name.length<2)throw new Error('نام بازیکن باید حداقل ۲ حرف باشد.');
+    if(name.length>50)throw new Error('نام بازیکن نمی‌تواند بیشتر از ۵۰ حرف باشد.');
     const age=Number(ageText);
     if(!ageText||!Number.isInteger(age)||age<1||age>120)throw new Error('سن معتبر بین ۱ تا ۱۲۰ سال وارد کن.');
     if(!['male','female','other'].includes(gender))throw new Error('لطفاً جنسیت را انتخاب کن.');
     if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error('یک ایمیل معتبر وارد کن.');
     if(!password||password.length<8)throw new Error('رمز عبور باید حداقل ۸ کاراکتر باشد.');
     authSay('در حال ساخت حساب امن...');
-    // ثبت‌نام مستقیم با REST؛ برای حذف هرگونه ابهام در تبدیل پارامترهای SDK
     const signupResponse=await fetch(CFG.endpoint+'/account',{
       method:'POST',
-      headers:{
-        'Content-Type':'application/json',
-        'X-Appwrite-Project':CFG.project
-      },
-      body:JSON.stringify({
-        userId:Appwrite.ID.unique(),
-        email:email,
-        password:password,
-        name:name
-      })
+      headers:{'Content-Type':'application/json','X-Appwrite-Project':CFG.project},
+      body:JSON.stringify({userId:Appwrite.ID.unique(),email,password,name})
     });
     let signupResult={};
     try{signupResult=await signupResponse.json()}catch(_){}
@@ -5253,20 +5254,31 @@ async function emailRegister() {
       signupError.code=signupResponse.status;
       throw signupError;
     }
+    accountCreated=true;
     authSay('حساب ساخته شد؛ در حال ورود...');
-    await account.createEmailPasswordSession({email:email, password:password});
-    await saveRequiredProfile();
+    await account.createEmailPasswordSession({email,password});
+    sessionStarted=true;
+    try{
+      await saveRequiredProfile({requirePrefsSave:true});
+    }catch(profileError){
+      console.error('Profile preference save failed:',profileError);
+      authSay('حساب ساخته شد و ورود انجام شد؛ ذخیره همگام‌سازی مشخصات کامل نشد. در حال ورود به بازی...');
+    }
     await enterApp();
     authSay('');
   } catch(error) {
-    console.error('Register error details:', {
-      message:error?.message, type:error?.type, code:error?.code,
-      email:attemptedEmail, emailJSON:JSON.stringify(attemptedEmail),
-      emailCodePoints:Array.from(attemptedEmail).map(ch=>ch.codePointAt(0))
-    });
-    const detail=error?.message||'ساخت حساب ناموفق بود. دوباره تلاش کن.';
-    const code=error?.type||error?.code||'بدون کد';
-    authSay(detail+' [کد: '+code+'] ایمیل ارسالی: '+JSON.stringify(attemptedEmail));
+    console.error('Register error:',{message:error?.message,type:error?.type,code:error?.code});
+    if(accountCreated&&!sessionStarted){
+      if($('loginEmail'))$('loginEmail').value=attemptedEmail;
+      showAuth('email');
+      authSay('حساب ساخته شد، اما ورود خودکار انجام نشد. با همان ایمیل و رمز عبور وارد شو.');
+    }else if(accountCreated&&sessionStarted){
+      authSay('حساب ساخته شد و نشست ورود فعال است، اما بارگذاری بازی با خطا روبه‌رو شد. صفحه را یک‌بار تازه‌سازی کن.');
+    }else{
+      const detail=error?.message||'ساخت حساب ناموفق بود. دوباره تلاش کن.';
+      const code=error?.type||error?.code;
+      authSay(detail+(code?' [کد: '+code+']':''));
+    }
   } finally {
     if(button){button.disabled=false;button.textContent=oldLabel}
   }
