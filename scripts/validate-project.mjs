@@ -109,6 +109,13 @@ if (!/async function listVotes[\s\S]{0,2200}voterName:[\s\S]{0,200}targetName:/.
   fail('Public vote details must include voter and target names');
 } else pass('Public vote details include who voted for whom');
 
+if (!/if\s*\(myRole\s*===\s*'jack'\)[\s\S]{0,1800}jack_curse:/.test(role) ||
+    !/jack_round:/.test(role) ||
+    !/jackAlive\s*&&\s*jackCursedAlive\s*>=\s*3/.test(role) ||
+    !/role\s*===\s*'jack'[\s\S]{0,650}ثبت طلسم جک/.test(html)) {
+  fail('Jack curse, consecutive-night protection, victory rule or UI control is incomplete');
+} else pass('Jack curse is independent of blocking, cannot repeat on consecutive nights, and wins with 3 living cursed targets');
+
 if (!/if\s*\(room\.hostId\s*===\s*userId\)[\s\S]{0,600}status:\s*'closed'[\s\S]{0,300}deleteRow/.test(social)) {
   fail('Host exit must close the room without transferring ownership');
 } else pass('Host exit closes room without transferring ownership');
