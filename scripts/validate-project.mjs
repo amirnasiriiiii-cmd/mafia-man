@@ -175,6 +175,33 @@ if (!sameMafiaRoles ||
   fail('Post-game win statistics must match mafia/independent factions and the Jack victory rule');
 } else pass('Post-game win statistics match engine factions, including NATO, hostage-taker and Jack');
 
+const recordStart = social.indexOf('async function recordHubEvent');
+const recordEnd = social.indexOf('async function getProgressHub', recordStart);
+const recordBlock = recordStart >= 0 && recordEnd > recordStart
+  ? social.slice(recordStart, recordEnd)
+  : '';
+const sendStart = social.indexOf('async function sendChat');
+const sendEnd = social.indexOf('async function listChat', sendStart);
+const sendBlock = sendStart >= 0 && sendEnd > sendStart
+  ? social.slice(sendStart, sendEnd)
+  : '';
+const secureGameResult =
+  recordBlock.includes("clean(b.type, 32) !== 'game_result'") &&
+  recordBlock.includes('CONFIG.rolesTable') &&
+  recordBlock.includes("room.status || '').toLowerCase() !== 'finished'") &&
+  recordBlock.includes('room.winner') &&
+  recordBlock.includes('trustedPayload') &&
+  !recordBlock.includes('b.payload.won');
+if (!secureGameResult) fail('Game-result XP and wins must be derived from the finished room and stored role, not client payload');
+else pass('Game-result rewards are calculated from server room and role records');
+
+if (!sendBlock.includes("phase === 'discussion'") ||
+    !sendBlock.includes('recordSpeechActivity(userId, roomcode)') ||
+    !social.includes('async function recordSpeechActivity')) {
+  fail('Daily speech mission must be backed by an actual discussion message');
+} else pass('Daily speech mission progress is recorded from real discussion chat');
+
+
 if (!/next\s*===\s*'defense'[\s\S]{0,100}\?\s*C\.defense/.test(role) || !/defense:\s*60/.test(role)) {
   fail('Defense phase must remain exactly 60 seconds');
 } else pass('Defense phase is fixed at 60 seconds');
