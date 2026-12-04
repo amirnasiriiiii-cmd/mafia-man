@@ -238,3 +238,53 @@
  window.mafiaShowDedicatedPage=openPage;
  window.mafiaReturnToMainMenu=returnToMenu;
 })();
+ // Small pickers are pages too: never expand them underneath the form.
+ function openPickerPage(id,title){
+  const panel=$(id);if(!panel)return;
+  panel.classList.add('mm-fullscreen-picker');
+  panel.hidden=false;panel.removeAttribute('hidden');
+  panel.querySelector('.mm-picker-page-header')?.remove();
+  const header=document.createElement('div');header.className='mm-picker-page-header';
+  const back=document.createElement('button');back.type='button';back.className='mm-lobby-page-back';back.textContent='← بازگشت';
+  back.addEventListener('click',()=>closePickerPage(id));
+  const heading=document.createElement('h2');heading.textContent=title;
+  header.append(back,heading);panel.prepend(header);
+  document.body.classList.add('mm-picker-page-open');
+  document.body.dataset.mafiaPicker=id;
+  try{panel.scrollTop=0;window.scrollTo({top:0,behavior:'auto'})}catch(_){}
+ }
+ function closePickerPage(id){
+  const panel=$(id);if(!panel)return;
+  panel.classList.remove('mm-fullscreen-picker');
+  panel.hidden=true;panel.setAttribute('hidden','');
+  panel.querySelector('.mm-picker-page-header')?.remove();
+  document.body.classList.remove('mm-picker-page-open');
+  delete document.body.dataset.mafiaPicker;
+ }
+ function wrapPickerToggle(name,id,title){
+  const original=window[name];
+  if(typeof original!=='function'||original.__mafiaPickerWrapped)return;
+  const wrapped=function(){
+   const panel=$(id),wasOpen=!!panel&&!panel.hidden;
+   const result=original.apply(this,arguments);
+   if(panel){
+    if(wasOpen)closePickerPage(id);
+    else if(!panel.hidden)openPickerPage(id,title);
+   }
+   return result;
+  };
+  Object.defineProperty(wrapped,'__mafiaPickerWrapped',{value:true});
+  window[name]=wrapped;
+ }
+ wrapPickerToggle('toggleGuestAvatarPicker','guestPresetAvatarPanel','انتخاب آواتار مهمان');
+ wrapPickerToggle('togglePresetAvatarPicker','presetAvatarPanel','انتخاب آواتار پروفایل');
+ const originalGuestSelect=window.selectGuestAvatar;
+ if(typeof originalGuestSelect==='function'&&!originalGuestSelect.__mafiaPickerWrapped){
+  const wrapped=function(){const result=originalGuestSelect.apply(this,arguments);closePickerPage('guestPresetAvatarPanel');return result};
+  Object.defineProperty(wrapped,'__mafiaPickerWrapped',{value:true});window.selectGuestAvatar=wrapped;
+ }
+ const originalPresetSave=window.savePresetAvatar;
+ if(typeof originalPresetSave==='function'&&!originalPresetSave.__mafiaPickerWrapped){
+  const wrapped=function(){const result=originalPresetSave.apply(this,arguments);if(result&&typeof result.then==='function')result.then(()=>closePickerPage('presetAvatarPanel'));else closePickerPage('presetAvatarPanel');return result};
+  Object.defineProperty(wrapped,'__mafiaPickerWrapped',{value:true});window.savePresetAvatar=wrapped;
+ }
