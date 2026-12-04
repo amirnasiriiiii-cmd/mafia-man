@@ -60,13 +60,13 @@ if (!serviceWorker.includes("request.mode === 'navigate'") || !serviceWorker.inc
 const navAssetChecks = [
   {
     asset: 'mafia-navigation-pages.css',
-    html: /mafia-navigation-pages\.css\\?v=([^"']+)/,
-    worker: /mafia-navigation-pages\.css\\?v=([^"' ]+)/
+    html: /mafia-navigation-pages\.css\?v=([^"']+)/,
+    worker: /mafia-navigation-pages\.css\?v=([^"' ]+)/
   },
   {
     asset: 'mafia-navigation-pages.js',
-    html: /mafia-navigation-pages\.js\\?v=([^"']+)/,
-    worker: /mafia-navigation-pages\.js\\?v=([^"' ]+)/
+    html: /mafia-navigation-pages\.js\?v=([^"']+)/,
+    worker: /mafia-navigation-pages\.js\?v=([^"' ]+)/
   }
 ];
 for (const item of navAssetChecks) {
