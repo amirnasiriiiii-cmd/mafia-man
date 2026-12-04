@@ -201,6 +201,27 @@ if (!sendBlock.includes("phase === 'discussion'") ||
   fail('Daily speech mission must be backed by an actual discussion message');
 } else pass('Daily speech mission progress is recorded from real discussion chat');
 
+const missionStart = social.indexOf('async function claimHubMission');
+const missionEnd = social.indexOf('async function startHubTournament', missionStart);
+const missionBlock = missionStart >= 0 && missionEnd > missionStart
+  ? social.slice(missionStart, missionEnd)
+  : '';
+if (!missionBlock.includes("claimRowId=createHash('sha256')") ||
+    !missionBlock.includes('rowId:claimRowId')) {
+  fail('Daily mission claims must use a deterministic unique row ID to prevent concurrent duplicate rewards');
+} else pass('Daily mission reward claims have a deterministic one-per-day row ID');
+
+const victoryHookStart = html.indexOf('const old=window.renderVictoryPanel');
+const victoryHookEnd = html.indexOf('})();', victoryHookStart);
+const victoryHook = victoryHookStart >= 0 && victoryHookEnd > victoryHookStart
+  ? html.slice(victoryHookStart, victoryHookEnd)
+  : '';
+if (!victoryHook.includes('pending=new Set()') ||
+    !victoryHook.includes('.then(()=>recorded.add(ref))') ||
+    victoryHook.includes('payload:{roomcode:currentRoom,winner:room.winner')) {
+  fail('Client result recording must retry failures and must not send trusted win facts');
+} else pass('Client result recording retries safely and sends no client-calculated winner');
+
 
 if (!/next\s*===\s*'defense'[\s\S]{0,100}\?\s*C\.defense/.test(role) || !/defense:\s*60/.test(role)) {
   fail('Defense phase must remain exactly 60 seconds');
