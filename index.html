@@ -5980,8 +5980,15 @@ async function enterRoom(code) {
       throw new Error('کد اتاق معتبر نیست.');
     }
 
+    // اگر وضعیت محلی هنوز اتاق قبلی را نگه داشته باشد، پیش از ورود
+    // خروج سروری را اجرا کن؛ در غیر این صورت ساخت اتاق جدید بی‌دلیل مسدود می‌شود.
     if (currentRoom && currentRoom !== code) {
-      throw new Error('ابتدا از اتاق فعلی خارج شو.');
+      const previousRoomCode = currentRoom;
+      const leftPreviousRoom = await leaveRoom(false);
+      if (!leftPreviousRoom || currentRoom) {
+        throw new Error('خروج از اتاق قبلی کامل نشد. دوباره تلاش کن.');
+      }
+      console.info('Previous room cleared before joining:', previousRoomCode);
     }
 
     const playerName = (userName || getName() || 'بازیکن').trim();
