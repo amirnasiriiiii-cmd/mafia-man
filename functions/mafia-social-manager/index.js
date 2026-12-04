@@ -364,6 +364,9 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   const room = await getRoom(code);
   if (!room) throw new Error('اتاق پیدا نشد.');
+  // این مقدار باید پیش از بررسی سطح/پروفایل میزبان تعیین شود؛
+  // تعریف دیرهنگام const باعث خطای Temporal Dead Zone می‌شد.
+  const isHost = room.hostId === userId;
 
   const phase = String(room.currentphase || 'lobby').toLowerCase();
   const status = String(room.status || 'waiting').toLowerCase();
@@ -422,7 +425,6 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const avatarFileId = clean(body.avatarFileId, 120);
   const players = await getPlayers(code);
   const existing = players.find(player => player.UserId === userId);
-  const isHost = room.hostId === userId;
   const isAssistant = room.assistantModeratorId === userId;
 
   if (existing) {
