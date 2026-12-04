@@ -162,14 +162,14 @@ const winnerRule = /if\s*\(mafiaAlive\s*===\s*0\)[\s\S]{0,300}independentAlive\s
 if (!winnerRule) fail('Mafia and independent victory conditions are not present as agreed');
 else pass('Mafia parity and independent victory conditions are present');
 
-const engineMafiaRoles = role.match(/const MAFIA_ROLES = new Set\(\[([\s\S]*?)\]\)/);
+const engineMafiaRoles = role.match(/const MAFIA_ROLES = \[([\s\S]*?)\]/);
 const recordedMafiaRoles = html.match(/const mafia=\[([^\]]+)\]\.includes\(myRole\)/);
 const engineMafiaSet = engineMafiaRoles ? [...engineMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
 const recordedMafiaSet = recordedMafiaRoles ? [...recordedMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
 const sameMafiaRoles = engineMafiaSet.length === recordedMafiaSet.length &&
   engineMafiaSet.every((value, index) => value === recordedMafiaSet[index]);
 if (!sameMafiaRoles ||
-    !/const ind=\['independent','jack'\]\.includes\(myRole\)/.test(html) ||
+    !/ind=\['independent','jack'\]\.includes\(myRole\)/.test(html) ||
     !/room\.winner==='jack'&&myRole==='jack'/.test(html) ||
     !/room\.winner==='jack'\?'پیروزی جک'/.test(html)) {
   fail('Post-game win statistics must match mafia/independent factions and the Jack victory rule');
@@ -212,12 +212,12 @@ if (!missionBlock.includes("claimRowId=createHash('sha256')") ||
 } else pass('Daily mission reward claims have a deterministic one-per-day row ID');
 
 const victoryHookStart = html.indexOf('const old=window.renderVictoryPanel');
-const victoryHookEnd = html.indexOf('})();', victoryHookStart);
-const victoryHook = victoryHookStart >= 0 && victoryHookEnd > victoryHookStart
-  ? html.slice(victoryHookStart, victoryHookEnd)
+const victoryHook = victoryHookStart >= 0
+  ? html.slice(victoryHookStart, victoryHookStart + 900)
   : '';
 if (!victoryHook.includes('pending=new Set()') ||
     !victoryHook.includes('.then(()=>recorded.add(ref))') ||
+    !victoryHook.includes("req('recordHubEvent',{type:'game_result',referenceId:ref})") ||
     victoryHook.includes('payload:{roomcode:currentRoom,winner:room.winner')) {
   fail('Client result recording must retry failures and must not send trusted win facts');
 } else pass('Client result recording retries safely and sends no client-calculated winner');
