@@ -401,7 +401,7 @@ export default async ({ req, res, log, error }) => {
 
     // رکورد گرداننده برای احراز هویت و نمایش نام نگه داشته می‌شود،
     // اما او عضو تیم بازیکنان نیست و هرگز نقش یا رأی دریافت نمی‌کند.
-    const roomMembers = players;
+    let roomMembers = players;
     const isHost = room.hostId === userId;
     const me = roomMembers.find(p => p.UserId === userId) || null;
 
@@ -412,7 +412,7 @@ export default async ({ req, res, log, error }) => {
       }, 403);
     }
 
-    const isModerator =
+    let isModerator =
       isHost ||
       room.assistantModeratorId === userId;
 
@@ -448,7 +448,11 @@ export default async ({ req, res, log, error }) => {
 
     async function reload() {
       room = await getRoom();
-      players = await getPlayers();
+      roomMembers = await getPlayers();
+      // میزبان در جدول برای احراز هویت باقی می‌ماند، اما هر بار پس از
+      // بارگذاری مجدد نیز از فهرست بازیکنان و تخصیص نقش کنار گذاشته می‌شود.
+      players = roomMembers.filter(player => player.UserId !== room.hostId);
+      isModerator = isHost || room.assistantModeratorId === userId;
       roles = await getRoles();
     }
 
