@@ -302,8 +302,10 @@ if (!/(?:if\s*\(room\.hostId\s*===\s*userId\)|if\s*\(isHost\))[\s\S]{0,700}statu
 } else pass('Host exit closes room without transferring ownership');
 
 const hostSeparation =
-  /(?:const|let) roomMembers = players;/.test(role) &&
+  /let roomMembers = players;/.test(role) &&
+  role.includes('roomMembers = await getPlayers();') &&
   role.includes('players = roomMembers.filter(player => player.UserId !== room.hostId);') &&
+  role.includes('isModerator = isHost || room.assistantModeratorId === userId;') &&
   social.includes('const seatedPlayers = players.filter(player => player.UserId !== room.hostId);') &&
   social.includes('playerCount: gamePlayers.length') &&
   html.includes('const gamePlayers=roomPlayers.filter(p=>String(p.UserId)!==String(currentHost))') &&
