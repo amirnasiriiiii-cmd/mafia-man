@@ -1,0 +1,195 @@
+/* MAFIA MAN — CINEMATIC BLACK & GOLD DESIGN SYSTEM
+   Presentation-only layer. Existing markup, handlers, game rules and Appwrite calls stay intact. */
+:root{
+ --mm-bg:#070807;--mm-panel:#11120f;--mm-panel2:#19170f;--mm-gold:#d7b36a;
+ --mm-gold2:#f6e2b2;--mm-muted:#aa9874;--mm-line:#70572f;--mm-text:#f4ead7;
+ --mm-red:#8e3430;--mm-radius:20px;--mm-shadow:0 18px 55px #000b, inset 0 1px #fff1;
+ color-scheme:dark;
+}
+html{background:var(--mm-bg);scroll-behavior:smooth}
+body{
+ background:
+  radial-gradient(ellipse at 50% -12%,#9a702c25,transparent 42%),
+  radial-gradient(ellipse at 0% 55%,#5e42151c,transparent 34%),
+  radial-gradient(ellipse at 100% 80%,#76531a18,transparent 35%),
+  linear-gradient(155deg,#10110f 0%,#070807 55%,#100d08 100%)!important;
+ color:var(--mm-text)!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.24;
+ background-image:linear-gradient(115deg,transparent 48%,#d8b46a08 49%,transparent 50%),
+ radial-gradient(1px 1px at 12% 18%,#f4d99a88 99%,transparent),
+ radial-gradient(1px 1px at 82% 32%,#f4d99a77 99%,transparent),
+ radial-gradient(1px 1px at 62% 76%,#f4d99a66 99%,transparent);
+ background-size:100% 100%,170px 190px,230px 250px,280px 230px;
+ animation:mm-atmosphere 22s linear infinite;
+}
+@keyframes mm-atmosphere{0%{transform:translateY(0)}50%{transform:translateY(-9px)}100%{transform:translateY(0)}}
+body>main,body>section,body>div{position:relative;z-index:1}
+button,input,select,textarea{font:inherit}
+button{
+ transition:transform .18s ease,filter .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+button:not(:disabled):hover{filter:brightness(1.12);border-color:#f0d18b!important}
+button:not(:disabled):active{transform:translateY(1px) scale(.985)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+ outline:2px solid #f3d28b!important;outline-offset:3px!important;
+}
+button:disabled{filter:saturate(.45);opacity:.58}
+input,select,textarea{
+ color:#f6ead1!important;background:linear-gradient(145deg,#17150f,#090a09)!important;
+ border:1px solid #65502d!important;border-radius:12px!important;
+ box-shadow:inset 0 2px 9px #0008!important;
+}
+input::placeholder,textarea::placeholder{color:#8f8065!important}
+label,.section-eyebrow{color:#d7b875!important}
+hr{border-color:#6e552f!important}
+.panel,.card,.auth-profile-fields,.guest-avatar-wrap,.auth-register-credentials,
+#menuInfo,.admin-section,.admin-card,.game-settings-card,.profile-stat,
+#lobbyWorkspace .luxury-panel{
+ border-color:#806338!important;
+ background:
+  radial-gradient(ellipse at 100% 0%,#a77b2a16,transparent 48%),
+  linear-gradient(145deg,#1b1912f5,#090a09f7 76%)!important;
+ box-shadow:var(--mm-shadow)!important;
+}
+#welcome{
+ position:relative;isolation:isolate;overflow:hidden;
+ width:min(100% - 24px,520px)!important;margin:clamp(16px,5vh,54px) auto!important;
+ padding:clamp(18px,4vw,30px)!important;border:1px solid #9a783f!important;
+ border-radius:26px!important;
+ background:
+  radial-gradient(ellipse at 50% 0%,#b4873b2b,transparent 46%),
+  linear-gradient(155deg,#1b1913,#090a09 62%,#151007)!important;
+ box-shadow:0 25px 80px #000c,0 0 0 5px #d4ae5b0b,inset 0 1px #fff2!important;
+}
+#welcome:before{
+ content:"";position:absolute;inset:9px;border:1px solid #c6a15b30;border-radius:19px;
+ pointer-events:none;z-index:-1;
+}
+#welcome .logo{color:#f4d58d!important;text-shadow:0 0 24px #d5a74e99,0 0 55px #b17c2c66!important}
+#welcome .brand,.menu-title,.lobby-brand,.admin-title{
+ color:#f5e4bd!important;text-shadow:0 3px 22px #d0a04b66!important;letter-spacing:.13em;
+}
+#welcome .brand span{color:#d8b36b!important}
+#welcome h2,#welcome h3{color:#f2d89f!important}
+#mainMenu{
+ width:min(100% - 20px,1120px)!important;margin:12px auto 28px!important;
+ padding:clamp(10px,2vw,22px)!important;border:1px solid #806338!important;
+ border-radius:26px!important;overflow:hidden;
+ background:
+  radial-gradient(ellipse at 50% 0%,#a8792b24,transparent 40%),
+  linear-gradient(150deg,#171711f5,#080908 60%,#151007f5)!important;
+ box-shadow:0 22px 70px #000b,inset 0 1px #fff1!important;
+}
+#mainMenu .menu-top{border-color:#8a6a39!important;background:#0b0c0a!important;box-shadow:0 8px 26px #0009,inset 0 1px #fff1!important}
+#mainMenu .menu-hero{
+ position:relative;isolation:isolate;overflow:hidden;min-height:300px!important;
+ display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+ margin:18px 0!important;padding:34px 16px!important;border:1px solid #a17b3d!important;
+ border-radius:24px!important;
+ background:
+  radial-gradient(ellipse at 50% 0%,#e0b45a30,transparent 50%),
+  radial-gradient(ellipse at 50% 100%,#7a4c182b,transparent 60%),
+  linear-gradient(180deg,#1c1a13,#080908 70%)!important;
+ box-shadow:inset 0 0 55px #d5a34b12,0 16px 42px #000b!important;
+}
+#mainMenu .menu-hero:before,#mainMenu .menu-hero:after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;border:1px solid #c39b5433;
+ width:240px;height:240px;border-radius:50%;box-shadow:0 0 0 16px #c39b5408,0 0 0 34px #c39b5406;
+}
+#mainMenu .menu-hero:after{width:330px;height:330px;opacity:.45}
+#mainMenu .menu-crown{color:#f5d68e!important;font-size:58px!important;text-shadow:0 0 26px #e2b75b99!important}
+#mainMenu .menu-title{font-size:clamp(30px,7vw,54px)!important;font-weight:950!important}
+#mainMenu .menu-subtitle{color:#c3a36a!important;letter-spacing:.24em!important}
+#mainMenu .menu-start,.wide:not(.secondary),.gold-action{
+ border:1px solid #f3d99e!important;border-radius:14px!important;
+ background:linear-gradient(115deg,#f6e6bf 0%,#d8b36a 48%,#a97931 100%)!important;
+ color:#211708!important;font-weight:950!important;
+ box-shadow:0 9px 24px #c18b3533,inset 0 1px #fff9!important;
+}
+#mainMenu .menu-start{min-width:min(270px,90%);min-height:52px!important;margin-top:22px!important;font-size:16px!important}
+.secondary,.menu-subpage-back,.workspace-top button{
+ border:1px solid #80643b!important;border-radius:12px!important;
+ background:linear-gradient(145deg,#242015,#0b0c0b)!important;color:#ead5a9!important;
+}
+#mainMenu .menu-side{gap:14px!important}
+#mainMenu .menu-seal,#mainMenu .menu-promo{
+ border:1px solid #82653a!important;border-radius:17px!important;
+ background:linear-gradient(145deg,#201a10,#090a09)!important;box-shadow:0 10px 28px #0008!important;
+}
+#mainMenu .menu-columns{gap:12px!important;margin-top:18px!important}
+#mainMenu .menu-tile{
+ min-height:82px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+ border:1px solid #80643b!important;border-radius:16px!important;
+ background:linear-gradient(145deg,#211b10,#0b0c0b 72%)!important;
+ color:#f1dfb8!important;font-weight:800!important;
+ box-shadow:0 8px 22px #0008,inset 0 1px #fff1!important;
+}
+#mainMenu .menu-tile>span{font-size:25px!important;color:#e4c27c!important;filter:drop-shadow(0 0 8px #d3a34b55)}
+#mainMenu .menu-tile:hover{transform:translateY(-3px);box-shadow:0 14px 28px #000a,0 0 18px #d0a34b1c!important}
+#menuInfo,.menu-modal{border-radius:22px!important}
+#entry.mafia-lobby{
+ background:
+  radial-gradient(ellipse at 50% 0%,#a8792b28,transparent 43%),
+  linear-gradient(155deg,#11110e,#070807 60%,#151006)!important;
+}
+#entry .lobby-heading{padding:18px 10px 25px!important}
+#entry .lobby-crown{color:#f0d18a!important;text-shadow:0 0 25px #d5a34b88!important}
+#entry .lobby-grid{gap:16px!important}
+#entry .lobby-choice{
+ border:1px solid #9b783e!important;border-radius:20px!important;
+ box-shadow:0 16px 36px #000b,inset 0 1px #fff2!important;
+}
+#entry .lobby-choice strong{color:#ffe7b5!important}
+#entry .workspace-top{border:1px solid #9c7941!important;border-radius:17px!important}
+#entry .room-setting-block,#entry .academy-lesson,#entry .training-lesson-content{
+ border:1px solid #70562f!important;border-radius:14px!important;
+ background:linear-gradient(145deg,#1d1a12,#0b0c0a)!important;
+}
+#game{
+ width:min(100% - 12px,760px)!important;margin:12px auto 28px!important;
+ color:var(--mm-text)!important;
+}
+#game .royal-room,#game .club-entrance{
+ border:1px solid #a27e43!important;border-radius:23px!important;
+ box-shadow:0 20px 55px #000c,inset 0 0 38px #d5a34b0c!important;
+}
+#game button:not(.royal-ptt-button){border-radius:11px}
+#game input,#game select,#game textarea{min-height:40px}
+#game .royal-panel-heading,#game h2,#game h3{color:#f0d59a!important}
+#game .royal-chat-messages,#game .royal-players-frame{border-color:#735a34!important}
+#adminPanel,#narratorPanel,#storePanel,#familiesPanel,#mafiaProgressHub,#mafiaLuckyWheel{
+ border-color:#987541!important;
+ background:
+  radial-gradient(ellipse at 50% 0%,#a8792b20,transparent 42%),
+  linear-gradient(155deg,#17160f,#080908 68%,#130f08)!important;
+ color:var(--mm-text)!important;
+}
+#adminPanel .admin-hero{border-color:#9c7941!important}
+#adminPanel .admin-card{border-radius:16px!important}
+#storePanel .player-card,#familiesPanel .family-card{border-radius:15px!important}
+#mafiaProgressHub .hub-action,#storePanel button,#familiesPanel button{
+ border-radius:12px!important;
+}
+#mainMenu button,#entry button,#welcome button,#adminPanel button,#storePanel button,#familiesPanel button{
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.small,.settings-note,.profile-avatar-hint{color:#b6a17b!important}
+@media(min-width:760px){
+ #mainMenu .menu-columns{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #entry .lobby-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #welcome{margin-top:5vh!important}
+}
+@media(max-width:600px){
+ #mainMenu{width:calc(100% - 12px)!important;padding:9px!important;border-radius:19px!important}
+ #mainMenu .menu-hero{min-height:255px!important;padding:26px 12px!important}
+ #mainMenu .menu-crown{font-size:48px!important}
+ #mainMenu .menu-tile{min-height:75px!important;font-size:12px!important}
+ #mainMenu .menu-tile>span{font-size:22px!important}
+ #welcome{width:calc(100% - 18px)!important;margin:12px auto!important;padding:17px!important;border-radius:20px!important}
+ #entry.mafia-lobby{padding-left:9px!important;padding-right:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
