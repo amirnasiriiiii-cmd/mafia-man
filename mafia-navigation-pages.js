@@ -61,6 +61,31 @@
   Object.defineProperty(wrapped,'__mafiaNavCloseWrapped',{value:true});
   window[name]=wrapped;
  }
+ // The game-entry chooser is also its own screen, separate from the homepage
+ // and from every feature page.
+ const originalOpenEntry=window.openGameEntry;
+ if(typeof originalOpenEntry==='function'&&!originalOpenEntry.__mafiaNavWrapped){
+  const openEntry=function(){
+   pageIds.forEach(id=>hide($(id)));
+   const result=originalOpenEntry.apply(this,arguments);
+   const entry=$('entry');
+   if(entry){entry.hidden=false;entry.removeAttribute('hidden');entry.classList.remove('hidden');}
+   $('mainMenu')?.classList.add('hidden');
+   $('game')?.classList.add('hidden');
+   document.body.classList.remove('menu-subpage-open');
+   document.body.dataset.mafiaPage='entry';
+   try{window.scrollTo({top:0,behavior:'auto'})}catch(_){}
+   return result;
+  };
+  Object.defineProperty(openEntry,'__mafiaNavWrapped',{value:true});
+  window.openGameEntry=openEntry;
+ }
+ const originalBack=window.backToMainMenu;
+ if(typeof originalBack==='function'&&!originalBack.__mafiaNavCloseWrapped){
+  const back=function(){const result=originalBack.apply(this,arguments);returnToMenu();return result};
+  Object.defineProperty(back,'__mafiaNavCloseWrapped',{value:true});
+  window.backToMainMenu=back;
+ }
  wrapOpen('openGameSettings','menuInfo');
  wrapOpen('openPlayerProfile','menuInfo');
  wrapOpen('openAdminPanel','adminPanel');
