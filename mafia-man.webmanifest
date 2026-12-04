@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "MAFIA MAN — The Secret Family",
+  "short_name": "MAFIA MAN",
+  "description": "بازی آنلاین مافیا؛ قلمرو شب، قلمرو توست.",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080909",
+  "theme_color": "#0b0908",
+  "icons": [
+    {
+      "src": "./icons/mafia-man.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
