@@ -407,7 +407,7 @@ if (!ensureJoin ||
 } else pass('Player joins serialize per-user membership and per-room capacity');
 
 if (!social.includes("const seatedPlayers = players.filter(player => player.UserId !== room.hostId)") ||
-    !social.includes("if (seatedPlayers.length >= maxPlayers)")) {
+    !social.includes("if (!isHost && seatedPlayers.length >= maxPlayers)")) {
   fail('Room capacity must count seated players and exclude the separate host');
 } else pass('Room capacity excludes the separate host');
 
