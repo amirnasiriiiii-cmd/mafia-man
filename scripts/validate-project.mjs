@@ -162,7 +162,7 @@ const winnerRule = /if\s*\(mafiaAlive\s*===\s*0\)[\s\S]{0,300}independentAlive\s
 if (!winnerRule) fail('Mafia and independent victory conditions are not present as agreed');
 else pass('Mafia parity and independent victory conditions are present');
 
-const engineMafiaRoles = role.match(/const MAFIA_ROLES = \[([\s\S]*?)\]/);
+const engineMafiaRoles = role.match(/const MAFIA_ROLES = new Set\(\[([\s\S]*?)\]\)/);
 const recordedMafiaRoles = html.match(/const mafia=\[([^\]]+)\]\.includes\(myRole\)/);
 const engineMafiaSet = engineMafiaRoles ? [...engineMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
 const recordedMafiaSet = recordedMafiaRoles ? [...recordedMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
