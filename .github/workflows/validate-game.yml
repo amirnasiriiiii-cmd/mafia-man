@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Run MAFIA MAN structural checks
+        run: node scripts/validate-project.mjs
+
       - name: Check backend JavaScript syntax
         run: |
           node --check functions/mafia-role-manager/index.js
