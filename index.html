@@ -6647,10 +6647,8 @@ async function refreshPlayers(){
   const assistantId=String(snapshot.room?.assistantModeratorId||'');
   const assistantPlayer=roomPlayers.find(p=>String(p.UserId)===assistantId);
 
-  if(host && moderatorName){
-   moderatorName.textContent=host.PlayerName||'گرداننده';
-  }else if(moderatorName){
-   moderatorName.textContent='در انتظار گرداننده';
+  if(moderatorName){
+   moderatorName.textContent=host?.PlayerName||snapshot.room?.hostName||'گرداننده';
   }
   if(assistantBadge){
    assistantBadge.hidden=!assistantPlayer;

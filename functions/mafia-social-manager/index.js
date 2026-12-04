@@ -382,7 +382,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   const { settings } = await getRoomSettingsRecord(code);
   const privacy = settings.privacy || (code.startsWith('R-') ? 'private' : code.startsWith('I-') ? 'invite' : 'public');
-  if (privacy === 'private') {
+  if (privacy === 'private' && room.hostId !== userId) {
     const supplied = String(body.password || '');
     if (!supplied) throw new Error('رمز اتاق خصوصی را وارد کن.');
     let valid = false;
@@ -410,7 +410,8 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     settings.lobbyMode === 'professional' ? 3 : 1,
     Number(settings.minimumPlayerLevel) || 1
   );
-  if (playerLevel < minimumLevel) {
+  // سطح حداقلی برای صندلی بازیکنان است؛ میزبان مالک اتاق است و صندلی نمی‌گیرد.
+  if (room.hostId !== userId && playerLevel < minimumLevel) {
     throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
   }
 
@@ -418,12 +419,19 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const avatarFileId = clean(body.avatarFileId, 120);
   const players = await getPlayers(code);
   const existing = players.find(player => player.UserId === userId);
+  const isHost = room.hostId === userId;
   const isAssistant = room.assistantModeratorId === userId;
 
   if (existing) {
     const updates = {};
     if (existing.PlayerName !== playerName) updates.PlayerName = playerName;
-    if ((room.hostId === userId || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
+    if ((isHost || isAssistant) && existing.isModerator !== true) updates.isModerator = true;
+    // میزبان رکورد فنی دارد، اما هرگز بازیکن، آماده، زنده یا صاحب حق رأی نیست.
+    if (isHost) {
+      if (existing.isReady !== false) updates.isReady = false;
+      if (existing.isAlive !== false) updates.isAlive = false;
+      if (existing.canVote !== false) updates.canVote = false;
+    }
     if (avatarFileId && existing.avatarFileId !== avatarFileId) updates.avatarFileId = avatarFileId;
     if (Object.keys(updates).length) {
       try { await updateRow(CONFIG.playersTable, existing.$id, updates); }
@@ -436,16 +444,17 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     return { success: true, playerRow: { ...existing, ...updates }, room, settings };
   }
 
-  if (status !== 'waiting') throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
+  // میزبان می‌تواند همیشه رکورد مدیریتی خود را بسازد؛ این رکورد صندلی محسوب نمی‌شود.
+  if (status !== 'waiting' && !isHost) throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
   const maxPlayers = Math.max(4, Math.min(12, Number(room.maxplayers) || 10));
   const seatedPlayers = players.filter(player => player.UserId !== room.hostId);
-  if (seatedPlayers.length >= maxPlayers) throw new Error('ظرفیت اتاق تکمیل است.');
+  if (!isHost && seatedPlayers.length >= maxPlayers) throw new Error('ظرفیت اتاق تکمیل است.');
 
   const playerData = {
     roomcode: code, PlayerName: playerName, UserId: userId,
-    isReady: false, isAlive: true, isSilenced: false,
-    canVote: true, hasSpoken: false,
-    isModerator: room.hostId === userId || isAssistant
+    isReady: false, isAlive: !isHost, isSilenced: false,
+    canVote: !isHost, hasSpoken: false,
+    isModerator: isHost || isAssistant
   };
   if (avatarFileId) playerData.avatarFileId = avatarFileId;
   let created;
@@ -559,40 +568,54 @@ async function listNarration(userId, roomcode) {
 }
 
 async function setAssistantModerator(userId, roomcode, targetUserId) {
-  const room = await getRoom(roomcode);
-  if (!room) throw new Error('اتاق پیدا نشد.');
-  if (room.hostId !== userId) throw new Error('فقط میزبان اصلی می‌تواند دستیار گرداننده را تعیین کند.');
-  if (String(room.status || '').toLowerCase() !== 'waiting' ||
-      String(room.currentphase || '').toLowerCase() !== 'lobby') {
-    throw new Error('تعیین دستیار فقط در لابی امکان‌پذیر است.');
-  }
-  const target = clean(targetUserId, 100);
-  if (target && target === room.hostId) {
-    throw new Error('گرداننده اصلی نمی‌تواند کمک‌گرداننده خودش باشد.');
-  }
-  const players = await getPlayers(roomcode);
-  if (target && !players.some(player =>
-    player.UserId === target && player.UserId !== room.hostId
-  )) {
-    throw new Error('بازیکن انتخاب‌شده عضو این اتاق نیست.');
-  }
-  const previousAssistant = players.find(player =>
-    player.UserId === room.assistantModeratorId
-  );
-  const nextAssistant = players.find(player => player.UserId === target);
-  if (previousAssistant && previousAssistant.UserId !== target &&
-      previousAssistant.isModerator === true) {
-    await updateRow(CONFIG.playersTable, previousAssistant.$id, { isModerator: false });
-  }
-  if (nextAssistant && nextAssistant.isModerator !== true) {
-    await updateRow(CONFIG.playersTable, nextAssistant.$id, { isModerator: true });
-  }
-  await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: target });
-  return {
-    success: true,
-    assistantModeratorId: target,
-    message: target ? 'دستیار گرداننده با موفقیت تعیین شد.' : 'دستیار گرداننده حذف شد.'
-  };
+  const code = clean(roomcode, 20).toUpperCase();
+  if (!code) throw new Error('کد اتاق ارسال نشده است.');
+  // تغییر دستیار با ورود بازیکنان سریالی می‌شود تا بازیکن خارج‌شده یا دو انتخاب هم‌زمان ثبت نشود.
+  return withRoomJoinLock(code, async () => {
+    const room = await getRoom(code);
+    if (!room) throw new Error('اتاق پیدا نشد.');
+    if (room.hostId !== userId) throw new Error('فقط میزبان اصلی می‌تواند دستیار گرداننده را تعیین کند.');
+    if (String(room.status || '').toLowerCase() !== 'waiting' ||
+        String(room.currentphase || '').toLowerCase() !== 'lobby') {
+      throw new Error('تعیین دستیار فقط در لابی امکان‌پذیر است.');
+    }
+    const target = clean(targetUserId, 100);
+    if (target && target === room.hostId) {
+      throw new Error('گرداننده اصلی نمی‌تواند کمک‌گرداننده خودش باشد.');
+    }
+    const players = await getPlayers(code);
+    if (target && !players.some(player =>
+      player.UserId === target && player.UserId !== room.hostId
+    )) {
+      throw new Error('بازیکن انتخاب‌شده عضو این اتاق نیست.');
+    }
+    const previousAssistant = players.find(player =>
+      player.UserId === room.assistantModeratorId
+    );
+    const nextAssistant = players.find(player => player.UserId === target);
+
+    // شناسه روی سند اتاق منبع اصلی مجوز است؛ ابتدا آن را تغییر می‌دهیم.
+    await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: target });
+    const updates = [];
+    if (previousAssistant && previousAssistant.UserId !== target &&
+        previousAssistant.isModerator === true) {
+      updates.push(updateRow(CONFIG.playersTable, previousAssistant.$id, { isModerator: false }));
+    }
+    if (nextAssistant && nextAssistant.isModerator !== true) {
+      updates.push(updateRow(CONFIG.playersTable, nextAssistant.$id, { isModerator: true }));
+    }
+    const results = await Promise.allSettled(updates);
+    const failed = results.find(result => result.status === 'rejected');
+    if (failed) {
+      console.error('Assistant moderator display flags need reconciliation:', failed.reason);
+      throw new Error('دستیار ثبت شد، اما به‌روزرسانی نشانگر مدیریتی بازیکن کامل نشد. اتاق را تازه‌سازی کنید.');
+    }
+    return {
+      success: true,
+      assistantModeratorId: target,
+      message: target ? 'دستیار گرداننده با موفقیت تعیین شد.' : 'دستیار گرداننده حذف شد.'
+    };
+  });
 }
 
 async function getRoomSnapshot(userId, roomcode) {
