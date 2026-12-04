@@ -3183,16 +3183,32 @@ module.exports = async (context) => {
       try {
         let body = req.bodyJson;
 
-        if (!body || typeof body !== 'object') {
+        if (!body || typeof body !== 'object' || Array.isArray(body)) {
           if (typeof req.body === 'string') {
-            body = req.body ? JSON.parse(req.body) : {};
+            const rawBody = req.body.trim();
+            body = rawBody ? JSON.parse(rawBody) : {};
           } else {
-            body = req.body || {};
+            body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+              ? req.body
+              : {};
           }
         }
 
+        if (!body || typeof body !== 'object' || Array.isArray(body)) body = {};
+
         const action = clean(body.action, 100);
         const roomcode = clean(body.roomcode, 100);
+
+        // Appwrite scheduled executions may arrive with an empty body.
+        // Treat that as a harmless no-op instead of throwing JSON parse errors.
+        if (!action && Object.keys(body).length === 0) {
+          return res.json({
+            success: true,
+            skipped: true,
+            message: 'درخواست زمان‌بندی‌شده‌ای برای اجرا تعریف نشده است.'
+          });
+        }
+
         const userId = getUserId(req);
 
         if (!userId) {
