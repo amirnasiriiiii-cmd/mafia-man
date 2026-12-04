@@ -399,19 +399,24 @@ export default async ({ req, res, log, error }) => {
     let players = await getPlayers();
     let roles = await getRoles();
 
-    const me = players.find(p => p.UserId === userId);
+    // رکورد گرداننده برای احراز هویت و نمایش نام نگه داشته می‌شود،
+    // اما او عضو تیم بازیکنان نیست و هرگز نقش یا رأی دریافت نمی‌کند.
+    const roomMembers = players;
+    const isHost = room.hostId === userId;
+    const me = roomMembers.find(p => p.UserId === userId) || null;
 
-    if (!me) {
+    if (!me && !isHost) {
       return res.json({
         success: false,
         message: 'شما عضو این اتاق نیستید.'
       }, 403);
     }
 
-    const isHost = room.hostId === userId;
     const isModerator =
       isHost ||
       room.assistantModeratorId === userId;
+
+    players = roomMembers.filter(player => player.UserId !== room.hostId);
 
     const getRole = uid =>
       roles.find(r => r.userId === uid)?.role || '';
@@ -1703,7 +1708,9 @@ async function checkWinner() {
       // هر عضو حاضر می‌تواند پس از پایان زمان، انتقال مرحله را درخواست کند.
       // زمان‌سنج و قفل اتمیک پایین‌تر در سرور اعتبارسنجی می‌شوند؛
       // بنابراین این مجوز باعث جلو انداختن مرحله یا اجرای دوباره آن نمی‌شود.
-      const isRoomMember = players.some(player => player.UserId === userId);
+      const isRoomMember =
+        roomMembers.some(player => player.UserId === userId) ||
+        isModerator;
       if (!isRoomMember) {
         return res.json({
           success: false,
