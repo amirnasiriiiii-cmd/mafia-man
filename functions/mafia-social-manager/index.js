@@ -614,7 +614,7 @@ async function getRoomSnapshot(userId, roomcode) {
   }
 
   const players = await getPlayers(code);
-  if (!players.some(player => player.UserId === userId)) {
+  if (room.hostId !== userId && !players.some(player => player.UserId === userId)) {
     throw new Error('برای مشاهده اطلاعات این اتاق باید عضو آن باشی.');
   }
   return { success: true, room, players };
@@ -1508,13 +1508,15 @@ async function leaveRoom(userId, roomcode) {
 
   const players = await getPlayers(roomcode);
   const me = players.find(player => player.UserId === userId);
+  const isHost = room.hostId === userId;
 
-  if (!me) {
+  if (!me && !isHost) {
     throw new Error('شما عضو این اتاق نیستید.');
   }
 
-  // میزبان خارج می‌شود: اتاق بسته می‌شود و مالکیت به فرد دیگری منتقل نمی‌شود.
-  if (room.hostId === userId) {
+  // میزبان حتی اگر رکورد بازیکنش ناقص/حذف شده باشد می‌تواند اتاق را ببندد؛
+  // مالکیت هرگز به بازیکن دیگری منتقل نمی‌شود.
+  if (isHost) {
     await updateRoomForLeave(room.$id, {
       hostId: '',
       assistantModeratorId: '',
