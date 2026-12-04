@@ -3293,24 +3293,6 @@ body.mafia-entry-open{overflow:hidden!important}
       <input id="password" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ کاراکتر" required>
     </div>
     <button id="registerAccountButton" class="wide" type="button" onclick="emailRegister()">ثبت‌نام و ورود به بازی</button>
-    <button id="registerGuestButton" class="wide secondary" type="button" onclick="guestLogin()">ورود سریع به‌عنوان مهمان</button>
-    <p class="small" style="text-align:center;margin:6px 0 12px">بدون ایمیل و رمز عبور؛ با نام و مشخصات بازیکن وارد شو.</p>
-    <div class="auth-switch-row">
-      <span class="small">قبلاً حساب ساخته‌ای؟</span>
-      <button class="auth-text-button" type="button" onclick="showAuth('email')">ورود به حساب</button>
-    </div>
-  </div>
-
-  <div id="emailMode" class="hidden">
-    <h3>ورود به حساب کاربری</h3>
-    <p class="small">با ایمیلی که هنگام ثبت‌نام ساختی وارد شو.</p>
-    <label for="loginEmail">ایمیل</label>
-    <input id="loginEmail" type="email" autocomplete="username" placeholder="name@example.com" dir="ltr">
-    <label for="loginPassword">رمز عبور</label>
-    <input id="loginPassword" type="password" autocomplete="current-password" placeholder="رمز عبور">
-    <button id="loginAccountButton" class="wide" type="button" onclick="emailLogin()">ورود به بازی</button>
-    <button class="wide secondary" type="button" onclick="guestLogin()">ورود به‌عنوان مهمان</button>
-    <button class="wide secondary" type="button" onclick="showAuth('register')">بازگشت به ثبت‌نام</button>
   </div>
 
   <p id="authMessage" class="small" role="alert" aria-live="polite"></p>
@@ -4687,12 +4669,7 @@ async function saveRequiredProfile(options = {}) {
 
  
 function getName(){return $('welcomeName').value.trim()||userName||'بازیکن'}
-function showAuth(mode){
- const login=mode==='email';
- $('emailMode').classList.toggle('hidden',!login);
- $('registerMode').classList.toggle('hidden',login);
- authSay('');
-}
+
 
 function phaseLabel(p){
  return({lobby:'لابی',night:'شب',discussion:'گفتگو',voting:'رأی‌گیری اولیه',
@@ -5269,9 +5246,7 @@ async function emailRegister() {
   } catch(error) {
     console.error('Register error:',{message:error?.message,type:error?.type,code:error?.code});
     if(accountCreated&&!sessionStarted){
-      if($('loginEmail'))$('loginEmail').value=attemptedEmail;
-      showAuth('email');
-      authSay('حساب ساخته شد، اما ورود خودکار انجام نشد. با همان ایمیل و رمز عبور وارد شو.');
+      authSay('حساب ساخته شد، اما ورود خودکار کامل نشد. صفحه را تازه‌سازی کن؛ از ثبت‌نام دوباره با همین ایمیل خودداری کن و در صورت تکرار خطا، پشتیبانی را مطلع کن.');
     }else if(accountCreated&&sessionStarted){
       authSay('حساب ساخته شد و نشست ورود فعال است، اما بارگذاری بازی با خطا روبه‌رو شد. صفحه را یک‌بار تازه‌سازی کن.');
     }else{
