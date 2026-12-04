@@ -4937,7 +4937,8 @@ function openGameEntry(){
   if(!area){
     area=document.createElement('section');
     area.id='inlineLobbyArea';
-    area.className='inline-lobby-area';
+    area.className='inline-lobby-area hidden';
+    area.hidden=true;
     area.innerHTML='<div class="inline-lobby-toolbar"><strong>انتخاب فضای بازی</strong><button type="button" class="secondary" onclick="closeInlineLobbyArea()">بستن ×</button></div>';
     const hero=menu.querySelector('.menu-hero');
     if(!hero)throw new Error('بخش شروع بازی پیدا نشد.');
