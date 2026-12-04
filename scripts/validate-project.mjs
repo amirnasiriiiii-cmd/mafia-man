@@ -122,6 +122,14 @@ if (mafiaExpected.every(([n,v]) => mafiaCount(n) === v) && independentExpected.e
 }
 
 // Game invariants agreed for MAFIA MAN.
+const startButton = html.match(/<button[^>]*class="menu-start"[^>]*onclick="openGameEntry\\(\\)"[^>]*>([\\s\\S]*?)<\\/button>/);
+if (!startButton || !/ورود به بازی|شروع بازی/.test(startButton[1])) {
+  fail('Main menu must provide a dedicated start button that opens lobby selection');
+} else pass('Main-menu start button is connected to lobby selection');
+if (!/function openGameEntry\\(\\)[\\s\\S]{0,1800}chooser\\.classList\\.remove\\('hidden'\\)[\\s\\S]{0,800}workspace\\.classList\\.add\\('hidden'\\)/.test(html)) {
+  fail('Starting the game must show lobby choices and hide the lobby workspace until a lobby is selected');
+} else pass('Start button opens the dedicated lobby chooser before showing any lobby workspace');
+
 const readyRule = /readyPlayers\.length\s*!==\s*players\.length/.test(role);
 if (!readyRule) fail('Game start must require every room member to be ready');
 else pass('Start gate requires every member to be ready');
