@@ -26,6 +26,7 @@ jobs:
         run: |
           node --check functions/mafia-role-manager/index.js
           node --check functions/mafia-social-manager/index.js
+          node --check service-worker.js
 
       - name: Check inline JavaScript in index.html
         run: |
