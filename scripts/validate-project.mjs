@@ -163,17 +163,36 @@ if (!winnerRule) fail('Mafia and independent victory conditions are not present 
 else pass('Mafia parity and independent victory conditions are present');
 
 const engineMafiaRoles = role.match(/const MAFIA_ROLES = \[([\s\S]*?)\]/);
-const recordedMafiaRoles = html.match(/const mafia=\[([^\]]+)\]\.includes\(myRole\)/);
+const recordedMafiaRoles = social.match(/const mafiaRoles = new Set\(\[([\s\S]*?)\]\)/);
 const engineMafiaSet = engineMafiaRoles ? [...engineMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
 const recordedMafiaSet = recordedMafiaRoles ? [...recordedMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
 const sameMafiaRoles = engineMafiaSet.length === recordedMafiaSet.length &&
   engineMafiaSet.every((value, index) => value === recordedMafiaSet[index]);
-if (!sameMafiaRoles ||
-    !/ind=\['independent','jack'\]\.includes\(myRole\)/.test(html) ||
-    !/room\.winner==='jack'&&myRole==='jack'/.test(html) ||
-    !/room\.winner==='jack'\?'پیروزی جک'/.test(html)) {
-  fail('Post-game win statistics must match mafia/independent factions and the Jack victory rule');
-} else pass('Post-game win statistics match engine factions, including NATO, hostage-taker and Jack');
+const nostradamusFactionStats =
+  role.includes("nostradamusAlignment === 'mafia'") &&
+  social.includes("nostradamusAlignment === 'mafia'") &&
+  social.includes("nostradamusAlignment === 'citizens'") &&
+  social.includes("room.winner === 'jack' && playerRole === 'jack'");
+if (!sameMafiaRoles || !nostradamusFactionStats) {
+  fail('Server result statistics must match engine factions, include Nostradamus chosen alignment, and preserve Jack victory');
+} else pass('Server result statistics match engine factions, Nostradamus chosen alignment and Jack victory');
+
+const nostradamusAbility =
+  role.includes('nostradamus_first_night_started') &&
+  role.includes('nostradamus_first_night_closed') &&
+  role.includes('nostradamus_check_') &&
+  role.includes('nostradamus_alignment') &&
+  role.includes("targetRole !== 'godfather'") &&
+  role.includes("completedChecks.length !== 3") &&
+  role.includes("nostradamusAlignment === 'mafia'");
+const nostradamusPrivateUI =
+  html.includes("window.__nostradamusState=state?.nostradamus") &&
+  html.includes("data.ability='nostradamus_check'") &&
+  html.includes('chooseNostradamusTeam') &&
+  html.includes('نوستراداموس؛ فقط در شب اول');
+if (!nostradamusAbility || !nostradamusPrivateUI) {
+  fail('Nostradamus first-night private investigations and immutable faction choice are incomplete');
+} else pass('Nostradamus three private checks, Godfather-as-citizen result and locked faction choice are wired');
 
 const recordStart = social.indexOf('async function recordHubEvent');
 const recordEnd = social.indexOf('async function getProgressHub', recordStart);
