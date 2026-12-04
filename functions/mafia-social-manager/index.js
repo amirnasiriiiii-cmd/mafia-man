@@ -1698,7 +1698,7 @@ async function createProfessionalRoom(userId, body) {
     assistantModeratorName: clean(input.assistantModeratorName, 40),
     autoStart: input.autoStart === true,
     minimumPlayerLevel: Math.max(3, Math.min(100, Number(input.minimumPlayerLevel) || 3)),
-    language: input.language === 'en' ? 'en' : 'fa',
+    language: 'fa', // رابط کاربری فعلاً فارسی است؛ زبان انگلیسی تا تکمیل ترجمه غیرفعال می‌ماند.
     timings: fixedTimings,
     enableMusic: input.enableMusic === true,
     lobbyMode: 'professional'
@@ -1768,7 +1768,7 @@ async function createFriendlyRoom(userId, body) {
     assistantModeratorName: clean(input.assistantModeratorName, 40),
     autoStart: input.autoStart === true,
     minimumPlayerLevel: Math.max(1, Math.min(100, Number(input.minimumPlayerLevel) || 1)),
-    language: input.language === 'en' ? 'en' : 'fa',
+    language: 'fa', // رابط کاربری فعلاً فارسی است؛ زبان انگلیسی تا تکمیل ترجمه غیرفعال می‌ماند.
     timings: fixedTimings,
     enableMusic: input.enableMusic === true,
     lobbyMode: 'friendly'
