@@ -23,7 +23,7 @@ databaseId: '6b07af6f000798319ab0',
 profilesTable: '6b0e6b1d00253a4220ff',
   
 walletsTable: '6b0e2b87002437eabae3',
-itemsTable: '6b0e2db9003b3fce38ef',
+itemsTable: '6b0e2da300118259682c',
 inventoryTable: '6b0e2fa40002bba256b2',
 transactionsTable: '6b0e49ac002c1ed95253'
 };
