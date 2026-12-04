@@ -1519,13 +1519,9 @@ async function checkWinner() {
           voteType: 'jack_curse:' + nightTag
         });
 
-        const winner = await checkWinner();
         return res.json({
           success: true,
-          winner: winner || null,
-          message: winner === 'jack'
-            ? 'سه بازیکن زنده را طلسم کردی؛ جک برنده بازی شد.'
-            : 'طلسم جک ثبت شد؛ این طلسم توانایی‌های هدف را مسدود نمی‌کند.'
+          message: 'طلسم جک ثبت شد؛ نتیجه و شرط پیروزی پس از پایان عملیات شب بررسی می‌شود. طلسم توانایی‌های هدف را مسدود نمی‌کند.'
         });
       }
 
@@ -1729,6 +1725,20 @@ async function checkWinner() {
         const blockedIds = new Set(
           effectiveBlocks.map(v => v.targetId)
         );
+
+        // طلسم جک توانایی هدف را مسدود نمی‌کند؛ اما خود جک اگر گروگان گرفته شود
+        // توانایی شبانه‌اش اجرا نمی‌شود و طلسم همین شب از سابقه مؤثر حذف می‌شود.
+        const jackRole = roles.find(row => row.role === 'jack');
+        if (jackRole && blockedIds.has(jackRole.userId)) {
+          const history = await getVotes('abilityHistory');
+          const currentJackCurse = history.find(row =>
+            row.voterId === jackRole.userId &&
+            row.voteType === 'jack_curse:' + currentNightPhaseTag()
+          );
+          if (currentJackCurse) {
+            await remove(C.votes, currentJackCurse.$id);
+          }
+        }
 
         // محافظت نگهبان فقط در صورتی معتبر است که خود نگهبان مسدود نشده باشد.
         guardProtected = new Set(
