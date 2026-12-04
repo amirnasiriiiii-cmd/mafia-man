@@ -96,7 +96,7 @@ const winnerRule = /if\s*\(mafiaAlive\s*===\s*0\)[\s\S]{0,300}independentAlive\s
 if (!winnerRule) fail('Mafia and independent victory conditions are not present as agreed');
 else pass('Mafia parity and independent victory conditions are present');
 
-if (!/next\s*===\s*'defense'[\s\S]{0,100}\?\s*60/.test(role)) {
+if (!/next\s*===\s*'defense'[\s\S]{0,100}\?\s*C\.defense/.test(role) || !/defense:\s*60/.test(role)) {
   fail('Defense phase must remain exactly 60 seconds');
 } else pass('Defense phase is fixed at 60 seconds');
 
