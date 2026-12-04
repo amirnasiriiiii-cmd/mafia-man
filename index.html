@@ -6958,7 +6958,12 @@ $('gamePanel').classList.toggle(
     lastPhase=currentPhase;
     myRole='';
     $('myRole').classList.add('hidden');
-    await loadMyRole();
+
+    // گرداننده اصلی صندلی بازیکن و نقش محرمانه ندارد؛
+    // درخواست myRole برای او پاسخ 404 بی‌مورد تولید می‌کرد.
+    if(String(currentHost)!==String(userId)){
+      await loadMyRole();
+    }
    }
 
    const state=await callRole('getState');
