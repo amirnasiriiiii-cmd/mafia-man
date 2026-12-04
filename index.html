@@ -5861,19 +5861,29 @@ async function createRoom(event) {
       roomcode = created.roomcode;
       roomId = created.roomId;
     }
+    window.__mafiaJoinRollbackResult = '';
     const joined = await enterRoom(roomcode);
 
     if (!joined) {
       // اگر میزبان وارد نشد، بک‌اند فقط در صورت خالی‌بودن اتاق و مالکیت میزبان آن را پاک می‌کند.
       let cleanupMessage = '';
-      try {
-        const cleanup = await callSocial('discardUnjoinedRoom', { roomcode });
-        cleanupMessage = cleanup?.deleted
-          ? ' اتاق خالیِ ساخته‌شده نیز پاک شد.'
-          : ' اتاق برای جلوگیری از حذف اطلاعات، باقی ماند.';
-      } catch (cleanupError) {
-        console.warn('Unjoined room cleanup failed:', cleanupError);
-        cleanupMessage = ' پاک‌سازی خودکار اتاق انجام نشد.';
+      const rollbackResult = window.__mafiaJoinRollbackResult;
+      if (rollbackResult === 'deleted') {
+        cleanupMessage = ' اتاق خالیِ ساخته‌شده نیز پاک شد.';
+      } else if (rollbackResult === 'closed') {
+        cleanupMessage = ' اتاق به‌دلیل ورود ناموفق میزبان بسته شد و عضویت‌ها پاک‌سازی شدند.';
+      } else if (rollbackResult === 'left') {
+        cleanupMessage = ' عضویت ناقص از سرور حذف شد.';
+      } else {
+        try {
+          const cleanup = await callSocial('discardUnjoinedRoom', { roomcode });
+          cleanupMessage = cleanup?.deleted || cleanup?.alreadyMissing
+            ? ' اتاق خالیِ ساخته‌شده نیز پاک شد.'
+            : ' اتاق برای جلوگیری از حذف اطلاعات، باقی ماند.';
+        } catch (cleanupError) {
+          console.warn('Unjoined room cleanup failed:', cleanupError);
+          cleanupMessage = ' پاک‌سازی خودکار اتاق انجام نشد.';
+        }
       }
       const enterError = String(window.__mafiaLastEnterRoomError || '').trim();
       throw new Error(
@@ -5979,6 +5989,7 @@ async function joinRoom() {
 /* ورود به اتاق */
 async function enterRoom(code) {
   window.__mafiaLastEnterRoomError = '';
+  window.__mafiaJoinRollbackResult = '';
   let registeredRoomCode = '';
   let registeredPlayerRowId = '';
   let registeredRoomHostId = '';
@@ -6069,10 +6080,30 @@ async function enterRoom(code) {
 
     // اگر عضویت سروری ثبت شده اما بارگذاری صفحه شکست خورده، عضویت را جبرانی حذف کن.
     if (registeredRoomCode && registeredPlayerRowId) {
-      try {
-        await callSocial('leaveRoom', { roomcode: registeredRoomCode });
-      } catch (rollbackError) {
-        console.error('Server-side room join rollback failed:', rollbackError);
+      if (registeredRoomHostId && registeredRoomHostId === userId) {
+        try {
+          const cleanup = await callSocial('discardUnjoinedRoom', { roomcode: registeredRoomCode });
+          if (cleanup?.deleted || cleanup?.alreadyMissing) {
+            window.__mafiaJoinRollbackResult = 'deleted';
+          } else {
+            throw new Error(cleanup?.message || 'اتاق میزبان پاک‌سازی نشد.');
+          }
+        } catch (cleanupError) {
+          console.warn('Host room cleanup failed; closing room instead:', cleanupError);
+          try {
+            await callSocial('leaveRoom', { roomcode: registeredRoomCode });
+            window.__mafiaJoinRollbackResult = 'closed';
+          } catch (rollbackError) {
+            console.error('Server-side host room rollback failed:', rollbackError);
+          }
+        }
+      } else {
+        try {
+          await callSocial('leaveRoom', { roomcode: registeredRoomCode });
+          window.__mafiaJoinRollbackResult = 'left';
+        } catch (rollbackError) {
+          console.error('Server-side room join rollback failed:', rollbackError);
+        }
       }
     }
 
