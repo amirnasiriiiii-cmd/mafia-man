@@ -2874,12 +2874,26 @@ async function recordHubEvent(userId, b) {
     'hostage_taker', 'recruited_mafia'
   ]);
   const independentRoles = new Set(['independent', 'jack']);
+  let nostradamusAlignment = '';
+  if (playerRole === 'nostradamus') {
+    const alignmentRows = await listRows(CONFIG.votesTable, [
+      equalQuery('roomcode', roomcode),
+      equalQuery('phase', 'abilityHistory'),
+      equalQuery('voterId', userId),
+      equalQuery('voteType', 'nostradamus_alignment')
+    ]);
+    nostradamusAlignment = alignmentRows[0]?.targetId || '';
+  }
+  const isMafiaSide = mafiaRoles.has(playerRole) ||
+    (playerRole === 'nostradamus' && nostradamusAlignment === 'mafia');
+  const isIndependentSide = independentRoles.has(playerRole);
+  const isCitizenSide = playerRole === 'nostradamus'
+    ? nostradamusAlignment === 'citizens'
+    : !isMafiaSide && !isIndependentSide;
   const won =
-    (room.winner === 'mafia' && mafiaRoles.has(playerRole)) ||
-    (room.winner === 'citizens' &&
-      !mafiaRoles.has(playerRole) &&
-      !independentRoles.has(playerRole)) ||
-    (room.winner === 'independent' && independentRoles.has(playerRole)) ||
+    (room.winner === 'mafia' && isMafiaSide) ||
+    (room.winner === 'citizens' && isCitizenSide) ||
+    (room.winner === 'independent' && isIndependentSide) ||
     (room.winner === 'jack' && playerRole === 'jack');
 
   const winnerLabels = {
