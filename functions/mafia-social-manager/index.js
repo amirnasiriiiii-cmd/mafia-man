@@ -3031,11 +3031,12 @@ async function claimHubMission(userId,b){
   if(progress<mission.target) throw Error('هنوز شرایط دریافت این پاداش کامل نشده است.');
   const wallet=await getWallet(userId);
   const before=Number(wallet.balance||0);
+  const claimRowId=createHash('sha256').update('mission-claim:'+userId+':'+missionId+':'+today).digest('hex').slice(0,32);
   const tx=(await createStoreTransaction()).$id;
   try{
     await stageStoreOperations(tx,[
       {action:'increment',databaseId:CONFIG.databaseId,tableId:CONFIG.walletsTable,rowId:wallet.$id,data:{column:'balance',value:mission.reward,min:0}},
-      {action:'create',databaseId:CONFIG.databaseId,tableId:HUB_TABLES.missionClaims,rowId:randomUUID(),data:{userId,missionId,dateKey:today,reward:mission.reward,claimedAt:new Date().toISOString()}},
+      {action:'create',databaseId:CONFIG.databaseId,tableId:HUB_TABLES.missionClaims,rowId:claimRowId,data:{userId,missionId,dateKey:today,reward:mission.reward,claimedAt:new Date().toISOString()}},
       {action:'create',databaseId:CONFIG.databaseId,tableId:CONFIG.transactionsTable,rowId:randomUUID(),data:{userId,transactionType:'mission_reward',amount:mission.reward,balanceBefore:before,balanceAfter:before+mission.reward,itemId:'',itemName:'',quantity:1,targetUserId:'',targetUserName:'',description:'پاداش مأموریت روزانه '+missionId,referenceId:tx}}
     ]);
     await finishStoreTransaction(tx,true);
