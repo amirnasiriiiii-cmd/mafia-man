@@ -6996,9 +6996,14 @@ $('gamePanel').classList.toggle(
 
   renderActions();
 
-  if((currentPhase==='lobby'||currentPhase==='discussion')&&!isPaused)
-   await ensureVoiceConnection();
-  else if(voiceRoomClient||pttHeld||voiceConnecting){
+  if((currentPhase==='lobby'||currentPhase==='discussion')&&!isPaused){
+   // ورود به لابی نباید منتظر اتصال LiveKit بماند؛ اتصال صوتی در پس‌زمینه انجام می‌شود.
+   // در شبکه موبایل، room.connect ممکن است دیر پاسخ دهد اما نباید ورود به بازی را قفل کند.
+   Promise.resolve().then(()=>ensureVoiceConnection()).catch(error=>{
+    console.warn('Background voice connection failed:',error);
+    voiceStatus('اتصال صوتی فعلاً برقرار نشد؛ ورود به اتاق فعال است.');
+   });
+  }else if(voiceRoomClient||pttHeld||voiceConnecting){
    await disconnectVoice();
    voiceStatus('ارتباط صوتی در این مرحله غیرفعال است.');
   }
