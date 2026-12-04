@@ -1734,6 +1734,82 @@ async function discardUnjoinedRoom(userId, roomcode) {
   return { success: true, deleted: true, roomcode: code };
 }
 
+// انجمن عمومی بازی؛ از جدول پیام‌های موجود استفاده می‌کند و به جدول تازه نیاز ندارد.
+const PUBLIC_FORUM_ROOM = 'PUBLIC_FORUM';
+
+async function listForumPosts(userId) {
+  if (!userId) throw new Error('ابتدا وارد حساب کاربری شو.');
+  const rows = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', PUBLIC_FORUM_ROOM),
+    equalQuery('messageType', 'forum_post')
+  ]);
+  return {
+    success: true,
+    posts: rows
+      .sort((a, b) => (Date.parse(b.$createdAt || '') || 0) - (Date.parse(a.$createdAt || '') || 0))
+      .slice(0, 100)
+      .map(row => ({
+        id: row.$id,
+        userId: row.userId,
+        playerName: row.PlayerName || 'بازیکن',
+        content: row.content || '',
+        createdAt: row.$createdAt || ''
+      }))
+  };
+}
+
+async function createForumPost(userId, content) {
+  if (!userId) throw new Error('ابتدا وارد حساب کاربری شو.');
+  const cleanContent = clean(content, 800);
+  if (cleanContent.length < 2) throw new Error('متن پیام باید حداقل دو نویسه داشته باشد.');
+
+  const recent = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', PUBLIC_FORUM_ROOM),
+    equalQuery('messageType', 'forum_post'),
+    equalQuery('userId', userId)
+  ]);
+  const now = Date.now();
+  const recentPosts = recent.filter(row => {
+    const created = Date.parse(row.$createdAt || '');
+    return Number.isFinite(created) && now - created < 10 * 60 * 1000;
+  });
+  if (recentPosts.length >= 5) {
+    throw new Error('برای جلوگیری از ارسال پشت‌سرهم، کمی بعد دوباره پیام بفرست.');
+  }
+
+  const profileResult = await getMyProfile(userId);
+  const profile = profileResult.profile || {};
+  const playerName = clean(
+    profile.username ||
+    [profile.firstName, profile.lastName].filter(Boolean).join(' ') ||
+    'بازیکن',
+    80
+  );
+
+  const created = await createRow(CONFIG.messagesTable, {
+    roomcode: PUBLIC_FORUM_ROOM,
+    userId,
+    PlayerName: playerName,
+    content: cleanContent,
+    phase: 'community',
+    messageType: 'forum_post',
+    targetUserId: '',
+    isRead: false
+  });
+
+  return {
+    success: true,
+    message: 'پیام در انجمن منتشر شد.',
+    post: {
+      id: created.$id,
+      userId,
+      playerName,
+      content: cleanContent,
+      createdAt: created.$createdAt || new Date().toISOString()
+    }
+  };
+}
+
 async function adminDashboard(userId) {
   const ownerId = getOwnerId();
 
@@ -2836,7 +2912,8 @@ module.exports = async (context) => {
 'createFamily',
 'joinFamily',
 'getFamilyDetails',
-'requestFamilyAlliance','respondFamilyAlliance','listLiveGames','getSpectatorSnapshot'
+'requestFamilyAlliance','respondFamilyAlliance','listLiveGames','getSpectatorSnapshot',
+'listForumPosts','createForumPost'
         ];
 
         if (!noRoomActions.includes(action) && !roomcode) {
@@ -3002,6 +3079,14 @@ module.exports = async (context) => {
           // --------------------------
           // ADMIN PANEL
           // --------------------------
+
+          case 'listForumPosts':
+            result = await listForumPosts(userId);
+            break;
+
+          case 'createForumPost':
+            result = await createForumPost(userId, body.content);
+            break;
 
           case 'adminDashboard':
             result = await adminDashboard(userId);
