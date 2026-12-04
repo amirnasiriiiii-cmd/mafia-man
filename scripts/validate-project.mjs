@@ -402,13 +402,15 @@ if (!social.includes("const seatedPlayers = players.filter(player => player.User
   fail('Room capacity must count seated players and exclude the separate host');
 } else pass('Room capacity excludes the separate host');
 
-const membershipBlock = social.match(/async function checkMembership[\\s\\S]*?\\n}\\n/);
+const membershipBlock = social.slice(
+  social.indexOf('async function checkMembership'),
+  social.indexOf('function isAlive', social.indexOf('async function checkMembership'))
+);
 if (!membershipBlock ||
-    !membershipBlock[0].includes('room.hostId === userId') ||
-    !membershipBlock[0].includes('isAlive: false')) {
+    !membershipBlock.includes('room.hostId === userId') ||
+    !membershipBlock.includes('isAlive: false')) {
   fail('Host membership must not depend on a hidden player row or grant player abilities');
 } else pass('Host membership is independent and host is not treated as a player');
-
 if (!social.includes("if (!isHost && !isAlive(me)) throw new Error('بازیکن حذف‌شده اجازه ارسال پیام ندارد.')") ||
     !social.includes("if (!isHost && !isAlive(me)) {")) {
   fail('Host chat and voice access must be independent from player alive status');
