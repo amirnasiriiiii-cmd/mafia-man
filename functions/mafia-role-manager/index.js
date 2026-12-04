@@ -376,6 +376,16 @@ export default async ({ req, res, log, error }) => {
         );
       }
 
+      } else if (
+        data.phase === 'abilityHistory' &&
+        data.voterId &&
+        String(data.voteType || '').startsWith('nostradamus_')
+      ) {
+        rowId = stableActionId(
+          `${roomcode}:nostradamus:${data.voterId}:${data.voteType}`
+        );
+      }
+
       return create(C.votes, rowData, rowId || makeId());
     }
 
@@ -459,6 +469,16 @@ async function phase(next) {
   };
 
   if (next === 'discussion') {
+    const history = await getVotes('abilityHistory');
+    const firstNight = history.find(row => row.voteType === 'nostradamus_first_night_started');
+    if (firstNight && !history.some(row => row.voteType === 'nostradamus_first_night_closed')) {
+      await addVote({
+        voterId: 'SYSTEM',
+        targetId: firstNight.targetId,
+        phase: 'abilityHistory',
+        voteType: 'nostradamus_first_night_closed'
+      });
+    }
     const livingPlayers = players.filter(p => p.isAlive !== false);
     const previousIndex = livingPlayers.findIndex(p => p.UserId === room.currentSpeakerId);
     const nextSpeaker = livingPlayers.length
@@ -477,6 +497,16 @@ async function phase(next) {
 
   // ثبت نشانگر هر شب برای تشخیص دقیق «دو شب متوالی» در توانایی جک.
   if (next === 'night') {
+    const history = await getVotes('abilityHistory');
+    const firstNightStarted = history.some(row => row.voteType === 'nostradamus_first_night_started');
+    if (!firstNightStarted) {
+      await addVote({
+        voterId: 'SYSTEM',
+        targetId: currentNightPhaseTag(),
+        phase: 'abilityHistory',
+        voteType: 'nostradamus_first_night_started'
+      });
+    }
     const jack = roles.find(row => row.role === 'jack');
     if (jack && isAlive(jack.userId)) {
       const nightTag = currentNightPhaseTag();
@@ -545,6 +575,11 @@ async function checkWinner() {
     return 'draw';
   }
 
+  const history = await getVotes('abilityHistory');
+  const nostradamus = roles.find(row => row.role === 'nostradamus');
+  const nostradamusAlignment = nostradamus
+    ? history.find(row => row.voterId === nostradamus.userId && row.voteType === 'nostradamus_alignment')?.targetId || ''
+    : '';
   const mafiaIds = new Set(
     roles
       .filter(r => MAFIA_ROLES.includes(r.role))
@@ -553,6 +588,7 @@ async function checkWinner() {
   const independentIds = new Set(
     roles.filter(r => ['independent', 'jack'].includes(r.role)).map(r => r.userId)
   );
+  if (nostradamus && nostradamusAlignment === 'mafia') mafiaIds.add(nostradamus.userId);
 
   const mafiaAlive = living.filter(p => mafiaIds.has(p.UserId)).length;
   const independentAlive = living.filter(p => independentIds.has(p.UserId)).length;
@@ -663,8 +699,20 @@ async function checkWinner() {
         v.voteType === 'defense_target'
       );
 
+      const privateHistory = await getVotes('abilityHistory');
+      const myNostradamusChecks = getRole(userId) === 'nostradamus'
+        ? privateHistory.filter(row => row.voterId === userId && String(row.voteType || '').startsWith('nostradamus_check_'))
+            .map(row => ({ targetId: row.targetId, result: String(row.voteType).endsWith('_mafia') ? 'mafia' : 'citizens' }))
+        : [];
+      const myNostradamusAlignment = getRole(userId) === 'nostradamus'
+        ? privateHistory.find(row => row.voterId === userId && row.voteType === 'nostradamus_alignment')?.targetId || ''
+        : '';
+
       return res.json({
         success: true,
+        nostradamus: getRole(userId) === 'nostradamus'
+          ? { checks: myNostradamusChecks, alignment: myNostradamusAlignment }
+          : null,
         room: {
           roomcode: room.roomcode,
           status: room.status,
@@ -1167,6 +1215,34 @@ async function checkWinner() {
       const myRole = getRole(userId);
       const targetId = String(body.targetUserId || '').trim();
       const ability = String(body.ability || '').trim();
+
+      if (myRole === 'nostradamus' && (ability === 'nostradamus_check' || ability === 'nostradamus_choose')) {
+        const history = await getVotes('abilityHistory');
+        const firstNight = history.find(row => row.voteType === 'nostradamus_first_night_started');
+        const firstNightClosed = history.some(row => row.voteType === 'nostradamus_first_night_closed');
+        if (!firstNight || firstNightClosed) {
+          return res.json({ success: false, message: 'توانایی نوستراداموس فقط در شب اول قابل استفاده است.' }, 400);
+        }
+        if (ability === 'nostradamus_check') {
+          const checks = history.filter(row => row.voterId === userId && String(row.voteType || '').startsWith('nostradamus_check_'));
+          if (checks.length >= 3) return res.json({ success: false, message: 'هر سه استعلام نوستراداموس ثبت شده است.' }, 400);
+          const target = players.find(player => player.UserId === targetId && player.isAlive !== false);
+          const targetRole = getRole(targetId);
+          if (!target || !targetRole || targetId === userId) return res.json({ success: false, message: 'سه بازیکن زنده و متفاوت از خودت را انتخاب کن.' }, 400);
+          if (checks.some(row => row.targetId === targetId)) return res.json({ success: false, message: 'هر بازیکن فقط یک بار قابل استعلام است.' }, 400);
+          const result = targetRole !== 'godfather' && MAFIA_ROLES.includes(targetRole) ? 'mafia' : 'citizens';
+          await addVote({ voterId: userId, targetId, phase: 'abilityHistory', voteType: `nostradamus_check_${checks.length + 1}_${result}` });
+          return res.json({ success: true, targetUserId: targetId, result, checksCompleted: checks.length + 1, message: `استعلام ${checks.length + 1} از ۳ ثبت شد.` });
+        }
+        const team = String(body.team || '').trim();
+        const checks = history.filter(row => row.voterId === userId && String(row.voteType || '').startsWith('nostradamus_check_'));
+        if (checks.length !== 3) return res.json({ success: false, message: 'ابتدا باید هر سه استعلام را کامل کنی.' }, 400);
+        if (!['mafia', 'citizens'].includes(team)) return res.json({ success: false, message: 'تیم شهروندان یا مافیا را انتخاب کن.' }, 400);
+        if (history.some(row => row.voterId === userId && row.voteType === 'nostradamus_alignment')) return res.json({ success: false, message: 'انتخاب تیم ثبت شده و قابل تغییر نیست.' }, 400);
+        await addVote({ voterId: userId, targetId: team, phase: 'abilityHistory', voteType: 'nostradamus_alignment' });
+        return res.json({ success: true, alignment: team, message: team === 'mafia' ? 'هم‌پیمانی با مافیا ثبت شد و قابل تغییر نیست.' : 'هم‌پیمانی با شهروندان ثبت شد و قابل تغییر نیست.' });
+      }
+
       const target = players.find(p => p.UserId === targetId);
       const targetRole = getRole(targetId);
 
