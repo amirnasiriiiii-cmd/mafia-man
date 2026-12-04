@@ -109,6 +109,14 @@ if (!/async function listVotes[\s\S]{0,2200}voterName:[\s\S]{0,200}targetName:/.
   fail('Public vote details must include voter and target names');
 } else pass('Public vote details include who voted for whom');
 
+if (!/function openAdminPanel[\s\S]{0,800}adminRefresh\(\)/.test(html) ||
+    !/async function adminRefresh[\s\S]{0,1800}adminDashboard/.test(html) ||
+    !/async function adminGrantModerator[\s\S]{0,900}adminGrantModerator/.test(html) ||
+    !/function closeAdminPanel/.test(html) ||
+    !/onclick="openAdminPanel\(\)"/.test(html)) {
+  fail('Owner admin panel actions are not fully connected');
+} else pass('Owner admin panel reads secure dashboard data and supports granting/revoking moderators');
+
 if (!/if\s*\(myRole\s*===\s*'jack'\)[\s\S]{0,1800}jack_curse:/.test(role) ||
     !/jack_round:/.test(role) ||
     !/jackAlive\s*&&\s*jackCursedAlive\s*>=\s*3/.test(role) ||
