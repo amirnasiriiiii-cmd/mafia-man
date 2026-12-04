@@ -441,23 +441,15 @@ export default async ({ req, res, log, error }) => {
 
     
 async function phase(next) {
-  const settings = await getRoomSettings();
-  const timings = settings.timings && typeof settings.timings === 'object'
-    ? settings.timings
-    : {};
-  const fallback = Number(room.phaseDuration || C.night);
-  const safeDuration = value => {
-    const n = Number(value);
-    return Number.isFinite(n) && n >= 15 && n <= 600 ? n : fallback;
-  };
+  // زمان مراحل فقط توسط موتور بازی تعیین می‌شود؛ تنظیمات قدیمی اتاق نادیده گرفته می‌شوند.
   const duration =
     next === 'night'
-      ? safeDuration(timings.night ?? room.nightDuration ?? fallback)
+      ? C.night
       : next === 'discussion'
-        ? safeDuration(timings.day ?? room.discussionDuration ?? fallback)
+        ? C.discussion
         : next === 'defense'
-          ? 60
-          : safeDuration(timings.vote ?? room.votingDuration ?? fallback);
+          ? C.defense
+          : C.voting;
 
   const changes = {
     currentphase: next,
