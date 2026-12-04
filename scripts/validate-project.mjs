@@ -109,7 +109,7 @@ if (!/async function listVotes[\s\S]{0,2200}voterName:[\s\S]{0,200}targetName:/.
   fail('Public vote details must include voter and target names');
 } else pass('Public vote details include who voted for whom');
 
-if (!/async function listForumPosts[\s\S]{0,1600}messageType: 'forum_post'/.test(social) ||
+if (!/async function listForumPosts[\s\S]{0,1000}equalQuery\('messageType', 'forum_post'\)/.test(social) ||
     !/async function createForumPost[\s\S]{0,2200}messageType: 'forum_post'/.test(social) ||
     !/function ensureForumPanel[\s\S]{0,1200}forumFeed/.test(html) ||
     !/onclick="openForum\(\)"/.test(html)) {
