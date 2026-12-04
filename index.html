@@ -3246,6 +3246,113 @@ body.mafia-entry-open{overflow:hidden!important}
   <link rel="apple-touch-icon" href="./icons/mafia-man.svg">
   <link rel="stylesheet" href="./mafia-man-royal.css?v=4">
   <link rel="stylesheet" href="./mafia-man-final-fixes.css?v=20261204-2">
+
+<style id="mafia-man-registration-polish-20261204">
+/* MAFIA MAN — polished registration screen */
+body:has(#welcome:not(.hidden)){
+  padding:clamp(12px,3vh,30px) 14px 28px!important;
+  background-color:#070707!important;
+}
+body:has(#welcome:not(.hidden))>main{
+  width:100%;max-width:100%;margin:0 auto;padding:0!important;
+}
+#welcome.welcome{
+  width:min(100%,470px)!important;max-width:470px!important;
+  margin:0 auto 22px!important;padding:24px clamp(17px,4vw,30px) 25px!important;
+  border:1px solid rgba(218,181,108,.66)!important;border-radius:26px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(190,145,67,.19),transparent 42%),
+    linear-gradient(155deg,rgba(20,18,15,.97),rgba(6,7,9,.97))!important;
+  box-shadow:0 24px 75px #000d,0 0 0 5px #d2a64a0b,inset 0 1px #fff2!important;
+  overflow:hidden!important;
+}
+#welcome .logo{
+  width:58px!important;height:58px!important;display:grid!important;place-items:center!important;
+  margin:0 auto 9px!important;border-radius:18px!important;
+  border:1px solid #d9b66f!important;background:linear-gradient(145deg,#49341b,#100d08)!important;
+  color:#ffe5a8!important;font-size:34px!important;
+  box-shadow:0 0 28px #d5a64a35!important;
+}
+#welcome .brand{font-size:clamp(25px,7vw,32px)!important;letter-spacing:3px!important;margin:4px 0!important}
+#welcome>p.small{margin:5px 0 18px!important;color:#bca77e!important;font-size:9px!important;letter-spacing:1.7px!important}
+#welcome #registerMode{display:flex!important;flex-direction:column!important;gap:13px!important;text-align:right!important}
+#welcome .auth-profile-fields,
+#welcome .guest-avatar-wrap,
+#welcome .auth-register-credentials{
+  box-sizing:border-box!important;width:100%!important;margin:0!important;padding:15px!important;
+  border:1px solid #80643a!important;border-radius:17px!important;
+  background:linear-gradient(145deg,rgba(35,29,20,.88),rgba(10,10,10,.94))!important;
+  box-shadow:inset 0 1px #fff1,0 8px 24px #0005!important;
+}
+#welcome .auth-profile-fields h3{font-size:16px!important;color:#f4d99f!important;margin:0 0 6px!important;text-align:right!important}
+#welcome .auth-profile-fields>p.small{font-size:11px!important;line-height:1.9!important;margin:0 0 12px!important;color:#b9aa8d!important;text-align:right!important}
+#welcome label{display:block!important;margin:10px 0 6px!important;color:#e9d3a4!important;font-size:12px!important;font-weight:700!important;text-align:right!important}
+#welcome input,#welcome select{
+  display:block!important;box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  min-height:46px!important;height:46px!important;padding:10px 12px!important;
+  border:1px solid #715a35!important;border-radius:11px!important;
+  background:#090a0b!important;color:#fff!important;font:inherit!important;font-size:13px!important;
+  outline:none!important;transition:border-color .18s,box-shadow .18s!important;
+}
+#welcome input:focus,#welcome select:focus{
+  border-color:#e2bd72!important;box-shadow:0 0 0 3px #d4a64a20!important;
+}
+#welcome input::placeholder{color:#817968!important}
+#welcome .auth-demographics-grid{
+  display:grid!important;grid-template-columns:1fr 1fr!important;gap:11px!important;margin-top:2px!important;
+}
+#welcome .auth-demographics-grid .auth-field{min-width:0!important}
+#welcome .auth-demographics-grid label{margin-top:10px!important}
+#welcome .guest-avatar-wrap{
+  display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important;
+  gap:8px 12px!important;
+}
+#welcome .guest-avatar-heading{grid-column:1/-1!important;text-align:right!important;color:#f0d69d!important;font-size:13px!important;font-weight:800!important}
+#welcome .guest-avatar-preview{
+  grid-column:2!important;grid-row:2!important;width:66px!important;height:66px!important;
+  display:grid!important;place-items:center!important;margin:0!important;overflow:hidden!important;
+  border:2px solid #d1aa61!important;border-radius:50%!important;
+  background:radial-gradient(circle,#49351d,#090807)!important;color:#f4d79b!important;
+  box-shadow:0 0 0 5px #d4a64a12,0 0 22px #d4a64a25!important;
+}
+#welcome .guest-avatar-wrap>button{
+  grid-column:1!important;grid-row:2!important;min-height:42px!important;padding:9px 12px!important;
+  border:1px solid #a98549!important;border-radius:10px!important;
+  background:linear-gradient(120deg,#2a2114,#12100c)!important;color:#f2d89e!important;
+  font-size:12px!important;font-weight:700!important;
+}
+#welcome .guest-avatar-wrap>p.small{grid-column:1/-1!important;text-align:right!important;color:#a99a7d!important;font-size:10px!important;margin:0!important}
+#welcome #guestPresetAvatarPanel:not([hidden]){
+  grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;
+}
+#welcome .auth-register-credentials{display:grid!important;grid-template-columns:1fr!important;gap:0!important}
+#welcome .auth-register-credentials label:first-child{margin-top:0!important}
+#welcome #registerAccountButton{
+  width:100%!important;min-height:51px!important;margin:1px 0 0!important;
+  border:1px solid #f2d99e!important;border-radius:13px!important;
+  background:linear-gradient(110deg,#a87932,#f0d28f 48%,#b8873e)!important;
+  color:#171006!important;font-size:14px!important;font-weight:900!important;
+  box-shadow:0 9px 25px #c18e3b30,inset 0 1px #fff8!important;
+}
+#welcome #registerAccountButton:active{transform:translateY(1px)}
+#welcome #authMessage{min-height:18px;margin:8px 0 0!important;color:#f1d49a!important;font-size:11px!important;line-height:1.8!important}
+#welcome button:disabled{opacity:.65!important;filter:saturate(.65)!important}
+@media(max-width:390px){
+  body:has(#welcome:not(.hidden)){padding:8px 9px 18px!important}
+  #welcome.welcome{padding:18px 13px 19px!important;border-radius:21px!important}
+  #welcome .auth-profile-fields,#welcome .guest-avatar-wrap,#welcome .auth-register-credentials{padding:12px!important}
+  #welcome .guest-avatar-preview{width:58px!important;height:58px!important}
+}
+@media(min-width:700px){
+  body:has(#welcome:not(.hidden)){display:flex!important;align-items:center!important;justify-content:center!important}
+  body:has(#welcome:not(.hidden))>main{display:flex;align-items:center;justify-content:center}
+  #welcome.welcome{margin:12px auto!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #welcome *{transition:none!important;animation:none!important}
+}
+</style>
+
 </head>
 <body>
 <main>
