@@ -98,11 +98,20 @@ export default async ({ req, res, log, error }) => {
       }, 500);
     }
 
-    const body = req.bodyJson || (
-      typeof req.body === 'string'
-        ? JSON.parse(req.body || '{}')
-        : req.body || {}
-    );
+    let body = req.bodyJson;
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      if (typeof req.body === 'string') {
+        const rawBody = req.body.trim();
+        body = rawBody ? JSON.parse(rawBody) : {};
+      } else {
+        body = req.body && typeof req.body === 'object' && !Array.isArray(req.body)
+          ? req.body
+          : {};
+      }
+    }
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) body = {};
 
     const action = String(body.action || '').trim();
     const roomcode = String(body.roomcode || '').trim();
