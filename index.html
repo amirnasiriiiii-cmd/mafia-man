@@ -5633,6 +5633,19 @@ async function createRoom(event) {
       throw new Error('ابتدا وارد حساب شو.');
     }
 
+    // پیش از ساخت اتاق تازه، عضویت قبلی همین کاربر را واقعاً در سرور خاتمه بده.
+    // این کار مانع ساخته‌شدن اتاق بدون ورود میزبان می‌شود.
+    if (currentRoom) {
+      const previousRoom = currentRoom;
+      const leftPreviousRoom = await leaveRoom(false);
+      if (!leftPreviousRoom || currentRoom) {
+        throw new Error(
+          'ابتدا باید با موفقیت از اتاق قبلی خارج شوی. اتاق جدید ساخته نشد.'
+        );
+      }
+      console.info('Previous room closed/left before creating a new room:', previousRoom);
+    }
+
     const mode = window.mafiaLobbyMode || 'friendly';
     const roomSettings = collectRoomSettings();
     if(mode==='professional'){
@@ -5672,12 +5685,22 @@ async function createRoom(event) {
     const joined = await enterRoom(roomcode);
 
     if (!joined) {
-      // خطای واقعی ورود را حفظ می‌کنیم تا پیام عمومی ساخت اتاق علت را پنهان نکند.
+      // اگر میزبان وارد نشد، بک‌اند فقط در صورت خالی‌بودن اتاق و مالکیت میزبان آن را پاک می‌کند.
+      let cleanupMessage = '';
+      try {
+        const cleanup = await callSocial('discardUnjoinedRoom', { roomcode });
+        cleanupMessage = cleanup?.deleted
+          ? ' اتاق خالیِ ساخته‌شده نیز پاک شد.'
+          : ' اتاق برای جلوگیری از حذف اطلاعات، باقی ماند.';
+      } catch (cleanupError) {
+        console.warn('Unjoined room cleanup failed:', cleanupError);
+        cleanupMessage = ' پاک‌سازی خودکار اتاق انجام نشد.';
+      }
       const enterError = String(window.__mafiaLastEnterRoomError || '').trim();
       throw new Error(
-        'اتاق ساخته شد اما ورود میزبان انجام نشد. کد اتاق: ' + roomcode +
+        'ورود میزبان به اتاق انجام نشد. کد اتاق: ' + roomcode +
         (enterError ? ' | علت: ' + enterError : ' | علت دقیق ورود ثبت نشد.') +
-        ' — اتاق حذف نشده است.'
+        cleanupMessage
       );
     }
 
