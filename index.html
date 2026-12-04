@@ -3373,7 +3373,7 @@ body.mafia-entry-open{overflow:hidden!important}
     <span>🛒</span> فروشگاه مافیا
   </button>
 
-  <button id="adminMenuButton" class="menu-tile hidden" onclick="showMenuSection('پنل مدیریت','صفحه پنل مدیریت باز شد؛ ابزارهای مدیریتی هنوز به این نسخه متصل نشده‌اند.')" hidden>
+  <button id="adminMenuButton" class="menu-tile hidden" onclick="openAdminPanel()" hidden>
     <span>♛</span> پنل مدیریت
   </button>
 </div>
@@ -4298,6 +4298,93 @@ function authSay(m){
  el.style.color=m?'#f0c878':'';
 }
   
+
+async function openAdminPanel(){
+ if(!userId){say('ابتدا وارد حساب مدیر اصلی شو.');return;}
+ try{
+  const access=await callSocial('checkOfficialModerator');
+  if(access?.isOwner!==true)throw new Error('فقط مدیر اصلی اجازه ورود به این پنل را دارد.');
+  $('mainMenu')?.classList.add('hidden');
+  $('entry')?.classList.add('hidden');
+  $('game')?.classList.add('hidden');
+  $('menuInfo')?.classList.add('hidden');
+  $('storePanel')?.classList.add('hidden');
+  $('familiesPanel')?.classList.add('hidden');
+  $('adminPanel')?.classList.remove('hidden');
+  document.body.classList.add('menu-subpage-open');
+  await adminRefresh();
+ }catch(e){say('دسترسی پنل مدیریت: '+e.message);}
+}
+
+function closeAdminPanel(){
+ $('adminPanel')?.classList.add('hidden');
+ $('mainMenu')?.classList.remove('hidden');
+ document.body.classList.remove('menu-subpage-open');
+}
+
+async function adminRefresh(){
+ const status=$('adminStatus');
+ const list=$('adminModeratorList');
+ if(status)status.textContent='در حال دریافت آمار امن از سرور...';
+ try{
+  const result=await callSocial('adminDashboard');
+  if(!result?.success||result.authorized!==true)throw new Error(result?.message||'دسترسی مدیر تأیید نشد.');
+  const stats=result.stats||{};
+  $('adminModeratorCount').textContent=Number(stats.moderatorCount||0).toLocaleString('fa-IR');
+  $('adminRoomCount').textContent=Number(stats.professionalRooms||0).toLocaleString('fa-IR');
+  $('adminPlayerCount').textContent=Number(stats.playerCount||0).toLocaleString('fa-IR');
+  if(list){
+   list.replaceChildren();
+   const moderators=Array.isArray(result.moderators)?result.moderators:[];
+   if(!moderators.length){
+    const empty=document.createElement('p');empty.className='small';empty.textContent='هنوز گرداننده رسمی ثبت نشده است.';list.append(empty);
+   }
+   moderators.forEach(item=>{
+    const row=document.createElement('div');row.className='admin-moderator-row';
+    const identity=document.createElement('span');
+    identity.textContent=(item.name||'گرداننده')+' · '+(item.userId||'');
+    const removeButton=document.createElement('button');removeButton.type='button';removeButton.className='secondary';
+    removeButton.textContent='لغو دسترسی';
+    removeButton.addEventListener('click',()=>adminRevokeModerator(item.userId));
+    row.append(identity,removeButton);list.append(row);
+   });
+  }
+  if(status)status.textContent='اتصال امن برقرار است؛ اطلاعات پنل به‌روز شد.';
+ }catch(e){
+  if(status)status.textContent='خطا در دریافت پنل: '+e.message;
+ }
+}
+
+async function adminGrantModerator(){
+ const input=$('adminNewModeratorId');
+ const targetUserId=String(input?.value||'').trim();
+ if(!targetUserId){say('شناسه کاربری گرداننده را وارد کن.');return;}
+ const button=document.querySelector('#adminPanel button[onclick="adminGrantModerator()"]');
+ if(button){button.disabled=true;button.textContent='در حال ثبت...';}
+ try{
+  const result=await callSocial('adminGrantModerator',{targetUserId});
+  if(!result?.success)throw new Error(result?.message||'ثبت دسترسی ناموفق بود.');
+  if(input)input.value='';
+  if($('adminStatus'))$('adminStatus').textContent=result.message||'دسترسی ثبت شد.';
+  await adminRefresh();
+ }catch(e){
+  if($('adminStatus'))$('adminStatus').textContent='خطا: '+e.message;
+ }finally{
+  if(button){button.disabled=false;button.textContent='+ افزودن گرداننده رسمی';}
+ }
+}
+
+async function adminRevokeModerator(targetUserId){
+ if(!targetUserId)return;
+ try{
+  const result=await callSocial('adminRevokeModerator',{targetUserId});
+  if(!result?.success)throw new Error(result?.message||'لغو دسترسی ناموفق بود.');
+  if($('adminStatus'))$('adminStatus').textContent=result.message||'دسترسی لغو شد.';
+  await adminRefresh();
+ }catch(e){
+  if($('adminStatus'))$('adminStatus').textContent='خطا: '+e.message;
+ }
+}
 
 async function syncAdminMenuVisibility(){
   const button = document.getElementById('adminMenuButton');
