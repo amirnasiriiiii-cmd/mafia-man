@@ -144,7 +144,7 @@ else pass('Start gate requires every member to be ready');
 // Phase transitions may be requested by any current room member only after
 // the server-side timer expires; the database phase lock prevents duplicates.
 const advanceBlock = role.match(/if \(action === 'advancePhase'\) \{([\s\S]{0,900})/);
-if (!advanceBlock || !/players\.some\(player => player\.UserId === userId\)/.test(advanceBlock[1]) ||
+if (!advanceBlock || !/roomMembers\.some\(player => player\.UserId === userId\)/.test(advanceBlock[1]) ||
     /if \(!isModerator\)/.test(advanceBlock[1])) {
   fail('Expired phase transition must be available to room members, not only the moderator');
 } else pass('Expired phase transition is member-triggerable and server-authorized');
@@ -300,6 +300,21 @@ if (!/async function leaveRoom\(showMessage=true\)[\s\S]{0,900}clearRoomState\(\
 if (!/if\s*\(room\.hostId\s*===\s*userId\)[\s\S]{0,600}status:\s*'closed'[\s\S]{0,300}deleteRow/.test(social)) {
   fail('Host exit must close the room without transferring ownership');
 } else pass('Host exit closes room without transferring ownership');
+
+const hostSeparation =
+  role.includes('const roomMembers = players;') &&
+  role.includes('players = roomMembers.filter(player => player.UserId !== room.hostId);') &&
+  social.includes('const seatedPlayers = players.filter(player => player.UserId !== room.hostId);') &&
+  social.includes('playerCount: gamePlayers.length') &&
+  html.includes('const gamePlayers=roomPlayers.filter(p=>String(p.UserId)!==String(currentHost))') &&
+  html.includes('const allReady=gamePlayers.length>=4&&readyCount===gamePlayers.length') &&
+  html.includes('const seatedPlayers=gamePlayers;');
+if (!hostSeparation) fail('Room host must be separate from game player capacity, role assignment, seats and readiness');
+else pass('Host is separate from player seats, capacity, role assignment and readiness');
+
+if (!/async function setAssistantModerator[\s\S]{0,1200}target === room\.hostId[\s\S]{0,400}بازیکن انتخاب‌شده عضو این اتاق نیست/.test(social)) {
+  fail('Assistant moderator selection must reject the host and accept only another room player');
+} else pass('Assistant moderator must be a different player from the host');
 
 for (const [token, label] of [
   ['mafiaCount', 'automatic mafia role count'],
