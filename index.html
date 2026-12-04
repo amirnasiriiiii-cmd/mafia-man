@@ -4824,6 +4824,16 @@ function phaseLabel(p){
  defense:'دفاعیه یک‌دقیقه‌ای',finalVoting:'رأی خروج نهایی',
  finished:'پایان بازی',closed:'اتاق بسته شده'})[p]||p;
 }
+function roomStatusLabel(room){
+ const status=String(room?.status||'').toLowerCase();
+ if(status==='active'&&room?.isPaused===true)return 'بازی متوقف شده';
+ return({
+  waiting:'در انتظار بازیکن',
+  active:'بازی در حال اجرا',
+  finished:'بازی به پایان رسیده',
+  closed:'اتاق بسته شده'
+ })[status]||'وضعیت نامشخص';
+}
 function roleLabel(r){return ROLE_NAMES[r]||r||'نامشخص'}
 
 const SCENARIO_INFO = {
@@ -6261,7 +6271,7 @@ async function enterRoom(code) {
     applyScenarioRoomBackground(room.scenario);
 
     $('currentRoomLabel').textContent = code;
-    $('roomStatus').textContent = 'وضعیت: ' + room.status;
+    $('roomStatus').textContent = 'وضعیت: ' + roomStatusLabel(room);
 
     await refreshPlayers();
     await refreshGameState();
@@ -6923,7 +6933,7 @@ royalRoom.classList.remove(
   isModerator=currentHost===userId||room.assistantModeratorId===userId;
   await observeNarratorState(room);
 
-  $('roomStatus').textContent='وضعیت: '+room.status;
+  $('roomStatus').textContent='وضعیت: '+roomStatusLabel(room);
 $('phaseName').textContent=phaseLabel(currentPhase);
 
 if (room.status === 'finished') {
