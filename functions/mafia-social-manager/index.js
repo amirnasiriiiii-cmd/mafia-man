@@ -1772,8 +1772,14 @@ async function discardUnjoinedRoom(userId, roomcode) {
   }
 
   const players = await getPlayers(code);
-  if (players.length > 0) {
-    throw new Error('اتاق بازیکن دارد و برای جلوگیری از حذف اطلاعات پاک نمی‌شود.');
+  if (players.length > 1 ||
+      (players.length === 1 && players[0].UserId !== userId)) {
+    throw new Error('بازیکن دیگری وارد اتاق شده است؛ برای جلوگیری از حذف اطلاعات، اتاق پاک نمی‌شود.');
+  }
+  // اگر تنها رکورد باقی‌مانده متعلق به میزبان سازنده باشد، ورود ناموفق
+  // قابل جبران است و می‌توان اتاق خالی را بدون باقی‌گذاشتن عضویت حذف کرد.
+  if (players.length === 1) {
+    await deleteRow(CONFIG.playersTable, players[0].$id);
   }
 
   const settingsRows = await listRows(CONFIG.messagesTable, [
