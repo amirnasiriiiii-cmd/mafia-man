@@ -352,7 +352,12 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
       await deleteRow(CONFIG.playersTable, membership.$id);
       continue;
     }
-    throw new Error('ابتدا از اتاق قبلی خارج شو؛ هر بازیکن فقط می‌تواند هم‌زمان در یک اتاق باشد.');
+
+    // وضعیت محلی مرورگر ممکن است پس از بستن/بازکردن برنامه خالی شده باشد،
+    // اما عضویت قبلی در سرور باقی مانده باشد. پیش از ورود جدید، خروج واقعی
+    // را روی همان عضویت اجرا می‌کنیم: اگر کاربر میزبان باشد اتاق قبلی بسته
+    // می‌شود؛ اگر بازیکن عادی باشد فقط همان بازیکن خارج می‌شود.
+    await leaveRoom(userId, membershipCode);
   }
 
   const room = await getRoom(code);
