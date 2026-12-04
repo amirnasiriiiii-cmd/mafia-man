@@ -1682,17 +1682,14 @@ async function createProfessionalRoom(userId, body) {
     throw new Error('برای ساخت اتاق حرفه‌ای باید حداقل به سطح ۳ رسیده باشی.');
   }
 
-  const maxplayers = Number(body.maxplayers);
-  if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
-    throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
-  }
   const scenario = clean(body.scenario || 'classic', 30).toLowerCase();
+  const maxplayers = 12;
   const supportedScenarios = [
     'classic', 'commando', 'negotiation', 'shadow_family',
     'blood_contract', 'blackout', 'double_agent', 'jack', 'nostradamus'
   ];
   if (!supportedScenarios.includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
-  if (scenario !== 'classic' && maxplayers < 10) throw new Error('این سناریو حداقل به ۱۰ بازیکن نیاز دارد.');
+  if (Number(body.maxplayers) !== 12) throw new Error('ظرفیت اتاق به‌صورت خودکار بر اساس سناریو تعیین می‌شود.');
   const phaseDuration = 60;
 
   const input = body.roomSettings && typeof body.roomSettings === 'object' ? body.roomSettings : {};
@@ -1701,12 +1698,9 @@ async function createProfessionalRoom(userId, body) {
   const fixedTimings = { night: 60, day: 60, vote: 60, defense: 60 };
   const settings = {
     title: clean(input.title, 40),
-    description: clean(input.description, 180),
     privacy,
     password: privacy === 'private' ? clean(input.password, 80) : '',
-    allowSpectators: input.allowSpectators === true,
-    assistantModeratorName: clean(input.assistantModeratorName, 40),
-    autoStart: input.autoStart === true,
+    allowSpectators: true,
     minimumPlayerLevel: Math.max(3, Math.min(100, Number(input.minimumPlayerLevel) || 3)),
     language: 'fa', // رابط کاربری فعلاً فارسی است؛ زبان انگلیسی تا تکمیل ترجمه غیرفعال می‌ماند.
     timings: fixedTimings,
@@ -1748,20 +1742,14 @@ async function createProfessionalRoom(userId, body) {
 async function createFriendlyRoom(userId, body) {
   if (!userId) throw new Error('ابتدا وارد حساب کاربری شو.');
 
-  const maxplayers = Number(body.maxplayers);
-  if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) {
-    throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
-  }
-
   const scenario = clean(body.scenario || 'classic', 30).toLowerCase();
+  const maxplayers = 12;
   const supportedScenarios = [
     'classic', 'commando', 'negotiation', 'shadow_family',
     'blood_contract', 'blackout', 'double_agent', 'jack', 'nostradamus'
   ];
   if (!supportedScenarios.includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
-  if (scenario !== 'classic' && maxplayers < 10) {
-    throw new Error('این سناریو حداقل به ۱۰ بازیکن نیاز دارد.');
-  }
+  if (Number(body.maxplayers) !== 12) throw new Error('ظرفیت اتاق به‌صورت خودکار بر اساس سناریو تعیین می‌شود.');
 
   const phaseDuration = 60;
 
@@ -1771,12 +1759,9 @@ async function createFriendlyRoom(userId, body) {
   const fixedTimings = { night: 60, day: 60, vote: 60, defense: 60 };
   const settings = {
     title: clean(input.title, 40),
-    description: clean(input.description, 180),
     privacy,
     password: privacy === 'private' ? clean(input.password, 80) : '',
-    allowSpectators: input.allowSpectators === true,
-    assistantModeratorName: clean(input.assistantModeratorName, 40),
-    autoStart: input.autoStart === true,
+    allowSpectators: true,
     minimumPlayerLevel: Math.max(1, Math.min(100, Number(input.minimumPlayerLevel) || 1)),
     language: 'fa', // رابط کاربری فعلاً فارسی است؛ زبان انگلیسی تا تکمیل ترجمه غیرفعال می‌ماند.
     timings: fixedTimings,
@@ -2659,7 +2644,6 @@ async function getSpectatorRoomSettings(room) {
       room?.isPublic !== false &&
       String(room?.visibility || '').toLowerCase() !== 'private',
     allowed: privacy === 'public' &&
-      settings.allowSpectators === true &&
       room?.isPrivate !== true &&
       room?.isPublic !== false &&
       String(room?.visibility || '').toLowerCase() !== 'private'
