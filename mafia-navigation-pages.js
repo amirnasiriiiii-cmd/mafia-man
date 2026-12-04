@@ -191,7 +191,6 @@
    const result=originalToggleBuilder.apply(this,arguments);
    restoreLobbyWorkspace();
    return result;
-   return result;
   };
   Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
   window.toggleRoomCreationSettings=wrapped;
@@ -285,6 +284,6 @@
  }
  const originalPresetSave=window.savePresetAvatar;
  if(typeof originalPresetSave==='function'&&!originalPresetSave.__mafiaPickerWrapped){
-  const wrapped=function(){const result=originalPresetSave.apply(this,arguments);if(result&&typeof result.then==='function')result.then(()=>closePickerPage('presetAvatarPanel'));else closePickerPage('presetAvatarPanel');return result};
+  const wrapped=function(){const result=originalPresetSave.apply(this,arguments);const closeIfSaved=()=>{if($('presetAvatarPanel')?.hidden)closePickerPage('presetAvatarPanel')};if(result&&typeof result.then==='function')result.then(closeIfSaved);else closeIfSaved();return result};
   Object.defineProperty(wrapped,'__mafiaPickerWrapped',{value:true});window.savePresetAvatar=wrapped;
  }
