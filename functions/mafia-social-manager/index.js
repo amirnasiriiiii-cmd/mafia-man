@@ -596,57 +596,71 @@ async function getRoomSnapshot(userId, roomcode) {
 
 async function getPublicRooms(mode = 'friendly') {
   const wantedMode = mode === 'professional' ? 'professional' : 'friendly';
-  const rows = [];
-  const pageSize = 100;
-  // لابی عمومی به حداکثر ۱۰۰ اتاق تازه محدود می‌شود تا درخواست طولانی نشود.
-  for (let offset = 0; offset < 100; offset += pageSize) {
-    const params = new URLSearchParams();
-    params.append('queries[]', equalQuery('status', 'waiting'));
-    params.set('limit', String(pageSize));
-    params.set('offset', String(offset));
-    const page = await api('/tablesdb/' + CONFIG.databaseId + '/tables/' +
-      CONFIG.roomsTable + '/rows?' + params.toString());
-    const batch = page.rows || [];
-    rows.push(...batch);
-    if (batch.length < pageSize || rows.length >= 100) break;
-  }
+  const params = new URLSearchParams();
+  params.append('queries[]', equalQuery('status', 'waiting'));
+  params.append('queries[]', JSON.stringify({
+    method: 'orderDesc',
+    attribute: '$createdAt'
+  }));
+  // Return only the newest 30 rooms. The lobby is a discovery list, not an
+  // exhaustive database export; a hard cap prevents a burst of N+1 queries.
+  params.set('limit', '30');
+
+  const page = await api(
+    '/tablesdb/' + CONFIG.databaseId + '/tables/' +
+    CONFIG.roomsTable + '/rows?' + params.toString()
+  );
+  const rows = (page.rows || []).filter(room => {
+    const code = String(room.roomcode || '').toUpperCase();
+    return code && !code.startsWith('R-') && !code.startsWith('I-');
+  });
 
   const visible = [];
-  // پردازش دسته‌ای برای جلوگیری از هزاران درخواست ترتیبی و timeout تابع.
-  for (let offset = 0; offset < rows.length; offset += 10) {
-    const batch = rows.slice(offset, offset + 10);
+  // Bound concurrency to avoid flooding TablesDB when several rooms exist.
+  const concurrency = 10;
+  for (let offset = 0; offset < rows.length; offset += concurrency) {
+    const batch = rows.slice(offset, offset + concurrency);
     const results = await Promise.all(batch.map(async room => {
-      const code = String(room.roomcode || '').toUpperCase();
-      if (!code || code.startsWith('R-') || code.startsWith('I-')) return null;
+      try {
+        const code = String(room.roomcode || '').toUpperCase();
+        const { settings } = await getRoomSettingsRecord(code);
+        const privacy = settings.privacy || 'public';
+        if (privacy !== 'public') return null;
 
-      const { settings } = await getRoomSettingsRecord(code);
-      const privacy = settings.privacy || 'public';
-      if (privacy !== 'public') return null;
-      const roomMode = settings.lobbyMode || (code.startsWith('P-') ? 'professional' : 'friendly');
-      if (roomMode !== wantedMode) return null;
+        const roomMode = settings.lobbyMode ||
+          (code.startsWith('P-') ? 'professional' : 'friendly');
+        if (roomMode !== wantedMode) return null;
 
-      const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
-      if (String(room.currentphase || 'lobby') === 'lobby' &&
-          Number.isFinite(createdAt) && Date.now() - createdAt >= 30 * 60 * 1000) {
-        const stalePlayers = await getPlayers(code);
-        await Promise.allSettled(stalePlayers.map(p => deleteRow(CONFIG.playersTable, p.$id)));
-        await updateRow(CONFIG.roomsTable, room.$id, {
-          status: 'closed', currentphase: 'closed', isPaused: true
-        });
+        const createdAt = Date.parse(room.$createdAt || room.phaseStartedAt || '');
+        const expiresAt = Number.isFinite(createdAt)
+          ? createdAt + 30 * 60 * 1000
+          : 0;
+
+        // Expired empty lobbies are hidden here. Cleanup is intentionally
+        // handled separately so opening a lobby never performs bulk writes.
+        if (String(room.currentphase || 'lobby') === 'lobby' &&
+            expiresAt > 0 && Date.now() >= expiresAt) {
+          return null;
+        }
+
+        const players = await getPlayers(code);
+        const host = players.find(player => player.UserId === room.hostId);
+        return {
+          room,
+          hostName: host?.PlayerName || room.hostName ||
+            settings.title || 'گرداننده اتاق',
+          playerCount: players.length,
+          expiresAt
+        };
+      } catch {
+        // A single stale or temporarily unavailable room must not fail the
+        // entire public lobby response.
         return null;
       }
-
-      const players = await getPlayers(code);
-      const host = players.find(p => p.UserId === room.hostId);
-      return {
-        room,
-        hostName: host?.PlayerName || room.hostName || settings.title || 'گرداننده اتاق',
-        playerCount: players.length,
-        expiresAt: Number.isFinite(createdAt) ? createdAt + 30 * 60 * 1000 : 0
-      };
     }));
     visible.push(...results.filter(Boolean));
   }
+
   return { success: true, rooms: visible };
 }
 
