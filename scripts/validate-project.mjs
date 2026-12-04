@@ -66,7 +66,7 @@ const requiredOfflineAssets = [
 for (const asset of requiredOfflineAssets) {
   if (!serviceWorker.includes(asset)) fail('Service worker does not precache required app asset: ' + asset);
 }
-if (!/mafia-man-shell-v\\d+/.test(serviceWorker)) {
+if (!/mafia-man-shell-v\d+/.test(serviceWorker)) {
   fail('Service worker cache version must be bumped when the app shell changes');
 }
 if (errors.length === 0) pass('PWA manifest, icon, responsive styles, navigation scripts and offline shell are connected');
