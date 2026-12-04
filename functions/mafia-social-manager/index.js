@@ -596,36 +596,59 @@ async function getRoomSnapshot(userId, roomcode) {
 
 async function getPublicRooms(mode = 'friendly') {
   const wantedMode = mode === 'professional' ? 'professional' : 'friendly';
-  const params = new URLSearchParams();
-  params.append('queries[]', equalQuery('status', 'waiting'));
-  params.append('queries[]', JSON.stringify({
+
+  // Fetch the newest waiting rooms and their settings in two bulk reads.
+  // This avoids the previous N+1 pattern (settings + players per room),
+  // which could exceed the function's 15-second execution limit.
+  const roomParams = new URLSearchParams();
+  roomParams.append('queries[]', equalQuery('status', 'waiting'));
+  roomParams.append('queries[]', JSON.stringify({
     method: 'orderDesc',
     attribute: '$createdAt'
   }));
-  // Return only the newest 30 rooms. The lobby is a discovery list, not an
-  // exhaustive database export; a hard cap prevents a burst of N+1 queries.
-  params.set('limit', '30');
+  roomParams.set('limit', '20');
 
-  const page = await api(
-    '/tablesdb/' + CONFIG.databaseId + '/tables/' +
-    CONFIG.roomsTable + '/rows?' + params.toString()
-  );
-  const rows = (page.rows || []).filter(room => {
+  const settingsParams = new URLSearchParams();
+  settingsParams.append('queries[]', equalQuery('messageType', 'room_settings'));
+  settingsParams.append('queries[]', JSON.stringify({
+    method: 'orderDesc',
+    attribute: '$createdAt'
+  }));
+  settingsParams.set('limit', '100');
+
+  const [roomPage, settingsPage] = await Promise.all([
+    api('/tablesdb/' + CONFIG.databaseId + '/tables/' +
+      CONFIG.roomsTable + '/rows?' + roomParams.toString()),
+    api('/tablesdb/' + CONFIG.databaseId + '/tables/' +
+      CONFIG.messagesTable + '/rows?' + settingsParams.toString())
+  ]);
+
+  const settingsByRoom = new Map();
+  for (const row of settingsPage.rows || []) {
+    const code = String(row.roomcode || '').toUpperCase();
+    if (!code || settingsByRoom.has(code)) continue;
+    try {
+      const parsed = JSON.parse(row.content || '{}');
+      settingsByRoom.set(code, parsed && typeof parsed === 'object' ? parsed : {});
+    } catch {
+      settingsByRoom.set(code, {});
+    }
+  }
+
+  const rows = (roomPage.rows || []).filter(room => {
     const code = String(room.roomcode || '').toUpperCase();
     return code && !code.startsWith('R-') && !code.startsWith('I-');
   });
 
   const visible = [];
-  // Bound concurrency to avoid flooding TablesDB when several rooms exist.
   const concurrency = 10;
   for (let offset = 0; offset < rows.length; offset += concurrency) {
     const batch = rows.slice(offset, offset + concurrency);
     const results = await Promise.all(batch.map(async room => {
       try {
         const code = String(room.roomcode || '').toUpperCase();
-        const { settings } = await getRoomSettingsRecord(code);
-        const privacy = settings.privacy || 'public';
-        if (privacy !== 'public') return null;
+        const settings = settingsByRoom.get(code) || {};
+        if ((settings.privacy || 'public') !== 'public') return null;
 
         const roomMode = settings.lobbyMode ||
           (code.startsWith('P-') ? 'professional' : 'friendly');
@@ -635,13 +658,8 @@ async function getPublicRooms(mode = 'friendly') {
         const expiresAt = Number.isFinite(createdAt)
           ? createdAt + 30 * 60 * 1000
           : 0;
-
-        // Expired empty lobbies are hidden here. Cleanup is intentionally
-        // handled separately so opening a lobby never performs bulk writes.
         if (String(room.currentphase || 'lobby') === 'lobby' &&
-            expiresAt > 0 && Date.now() >= expiresAt) {
-          return null;
-        }
+            expiresAt > 0 && Date.now() >= expiresAt) return null;
 
         const players = await getPlayers(code);
         const host = players.find(player => player.UserId === room.hostId);
@@ -653,8 +671,7 @@ async function getPublicRooms(mode = 'friendly') {
           expiresAt
         };
       } catch {
-        // A single stale or temporarily unavailable room must not fail the
-        // entire public lobby response.
+        // One unavailable room must not make the entire lobby fail.
         return null;
       }
     }));
