@@ -390,6 +390,18 @@ if (!startAuthorization ||
   fail('Only the original room host may see and execute the start-game action');
 } else pass('Only the original room host can start the game; assistant moderator cannot');
 
+const ensureJoin = social.match(/async function ensureRoomPlayer[\\s\\S]*?\\n}\\n\\nasync function setPlayerReady/);
+if (!ensureJoin ||
+    !ensureJoin[0].includes('withUserJoinLock(userId') ||
+    !ensureJoin[0].includes('withRoomJoinLock(code')) {
+  fail('Player joining must serialize both per-user membership and per-room capacity checks');
+} else pass('Player joins serialize per-user membership and per-room capacity');
+
+if (!social.includes("const seatedPlayers = players.filter(player => player.UserId !== room.hostId)") ||
+    !social.includes("if (seatedPlayers.length >= maxPlayers)")) {
+  fail('Room capacity must count seated players and exclude the separate host');
+} else pass('Room capacity excludes the separate host');
+
 if (errors.length) {
   console.error('\nMAFIA MAN validation failed:');
   for (const error of errors) console.error(' - ' + error);
