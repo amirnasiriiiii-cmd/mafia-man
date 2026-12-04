@@ -134,6 +134,17 @@ const readyRule = /readyPlayers\.length\s*!==\s*players\.length/.test(role);
 if (!readyRule) fail('Game start must require every room member to be ready');
 else pass('Start gate requires every member to be ready');
 
+// Phase transitions may be requested by any current room member only after
+// the server-side timer expires; the database phase lock prevents duplicates.
+const advanceBlock = role.match(/if \(action === 'advancePhase'\) \{([\\s\\S]{0,900})/);
+if (!advanceBlock || !/players\.some\(player => player\.UserId === userId\)/.test(advanceBlock[1]) ||
+    /if \(!isModerator\)/.test(advanceBlock[1])) {
+  fail('Expired phase transition must be available to room members, not only the moderator');
+} else pass('Expired phase transition is member-triggerable and server-authorized');
+if (!/if\(secondsLeft<=0&&!advancingPhase\)advancePhase\(\)/.test(html)) {
+  fail('Every connected player must trigger the server phase transition when the timer expires');
+} else pass('Client timer requests phase advancement without depending on the host connection');
+
 const finalVoteRule = /Math\.ceil\(living\.length\s*\/\s*2\)/.test(role) &&
   /uniqueVoters\.size\s*>=\s*required/.test(role);
 if (!finalVoteRule) fail('Final elimination must require half of living players');
