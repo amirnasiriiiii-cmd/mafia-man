@@ -121,6 +121,13 @@ if (mafiaExpected.every(([n,v]) => mafiaCount(n) === v) && independentExpected.e
   pass('Actual backend role-count functions pass all boundary cases');
 }
 
+const scenarioMafiaTrim = /for\s*\(\s*let i = selected\.length - 1;[\s\S]{0,250}assignedMafiaCount > targetMafiaCount[\s\S]{0,180}selected\[i\] === 'mafia'[\s\S]{0,160}selected\.splice\(i, 1\)/.test(role);
+if (!scenarioMafiaTrim) fail('Special scenario pools must trim only surplus generic mafia roles before rejecting the composition');
+else pass('Special scenarios preserve named mafia roles while trimming surplus generic mafia');
+
+if (/^\s*w\s*$/m.test(html)) fail('A stray standalone w token can break room cleanup or rollback paths');
+else pass('Room cleanup and rollback scripts contain no stray standalone w token');
+
 // Game invariants agreed for MAFIA MAN.
 const startButton = html.match(/<button[^>]*class="menu-start"[^>]*onclick="openGameEntry\(\)"[^>]*>([\s\S]*?)<\/button>/);
 if (!startButton || !/ورود به بازی|شروع بازی/.test(startButton[1])) {
