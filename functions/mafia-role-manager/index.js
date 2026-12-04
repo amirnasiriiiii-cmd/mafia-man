@@ -374,8 +374,6 @@ export default async ({ req, res, log, error }) => {
         rowId = stableActionId(
           `${roomcode}:jack:${data.voterId}:${data.voteType}`
         );
-      }
-
       } else if (
         data.phase === 'abilityHistory' &&
         data.voterId &&
