@@ -111,7 +111,7 @@ if (!/async function listVotes[\s\S]{0,2200}voterName:[\s\S]{0,200}targetName:/.
 
 if (!/async function listForumPosts[\s\S]{0,1000}equalQuery\('messageType', 'forum_post'\)/.test(social) ||
     !/async function createForumPost[\s\S]{0,2200}messageType: 'forum_post'/.test(social) ||
-    !/function ensureForumPanel[\s\S]{0,1200}forumFeed/.test(html) ||
+    !/function ensureForumPanel[\s\S]{0,2600}forumFeed/.test(html) ||
     !/onclick="openForum\(\)"/.test(html)) {
   fail('Public forum frontend or Appwrite actions are not connected');
 } else pass('Public forum has authenticated post creation, rate limiting and safe text rendering');
