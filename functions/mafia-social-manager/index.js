@@ -414,7 +414,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
   }
 
-  const playerName = clean(body.PlayerName || 'بازیکن', 60) || 'بازیکن';
+  const playerName = clean(body.PlayerName || 'بازیکن', 50) || 'بازیکن';
   const avatarFileId = clean(body.avatarFileId, 120);
   const players = await getPlayers(code);
   const existing = players.find(player => player.UserId === userId);
@@ -484,7 +484,7 @@ async function updatePlayerDetails(userId, roomcode, body = {}) {
   if (isHost) throw new Error('گرداننده صندلی بازیکن ندارد و اطلاعات بازیکن برای او قابل ویرایش نیست.');
   const updates = {};
   if (typeof body.PlayerName === 'string') {
-    const name = clean(body.PlayerName, 60);
+    const name = clean(body.PlayerName, 50);
     if (!name) throw new Error('نام بازیکن معتبر نیست.');
     updates.PlayerName = name;
   }

@@ -345,6 +345,15 @@ if (!/async function setAssistantModerator[\s\S]{0,1200}target === room\.hostId[
   fail('Assistant moderator selection must reject the host and accept only another room player');
 } else pass('Assistant moderator must be a different player from the host');
 
+const playerNameLimits = [
+  /clean\(body\.PlayerName \|\| 'بازیکن', 50\)/.test(social),
+  /clean\(body\.PlayerName, 50\)/.test(social),
+  /maxlength="50"/i.test(html)
+];
+if (!playerNameLimits.every(Boolean)) {
+  fail('Player display names must respect the 50-character Appwrite PlayerName column limit');
+} else pass('Player display names are capped at the 50-character database limit');
+
 for (const [token, label] of [
   ['mafiaCount', 'automatic mafia role count'],
   ['independentCount', 'automatic independent role count'],
