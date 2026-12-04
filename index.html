@@ -5939,9 +5939,21 @@ function startLobbyExpiryWatch() {
       });
     }catch(error){console.warn('Automatic room closure failed:',error);}
     stopRoomLoops();
+    try { await disconnectVoice(); } catch (voiceError) {
+      console.warn('Voice disconnect after lobby expiry failed:', voiceError);
+    }
     currentRoom='';
     currentRoomDocumentId='';
     currentRoomCreatedAt=0;
+    currentHost='';
+    myPlayerRow='';
+    ready=false;
+    isModerator=false;
+    roomPlayers=[];
+    currentPhase='lobby';
+    currentSpeakerId='';
+    window.__mafiaCurrentRoomSettings=null;
+    window.__mafiaAutoStartAttempted=false;
     $('game')?.classList.add('hidden');
     $('entry')?.classList.remove('hidden');
     $('mainMenu')?.classList.remove('hidden');
@@ -5967,6 +5979,9 @@ async function joinRoom() {
 /* ورود به اتاق */
 async function enterRoom(code) {
   window.__mafiaLastEnterRoomError = '';
+  let registeredRoomCode = '';
+  let registeredPlayerRowId = '';
+  let registeredRoomHostId = '';
   try {
     requireSdk();
 
@@ -6008,6 +6023,11 @@ async function enterRoom(code) {
     window.__mafiaCurrentRoomSettings = ensured?.settings || {};
     window.__mafiaAutoStartAttempted = false;
     const playerRow = ensured?.playerRow;
+    if (ensured?.success && playerRow?.$id) {
+      registeredRoomCode = code;
+      registeredPlayerRowId = playerRow.$id;
+      registeredRoomHostId = room.hostId || '';
+    }
     if (!ensured?.success || !playerRow?.$id) {
       throw new Error(ensured?.message || 'ثبت بازیکن در اتاق ناموفق بود.');
     }
@@ -6046,6 +6066,15 @@ async function enterRoom(code) {
     console.error('Enter room error:', error);
     const detail = String(error?.message || error || 'خطای نامشخص');
     window.__mafiaLastEnterRoomError = detail;
+
+    // اگر عضویت سروری ثبت شده اما بارگذاری صفحه شکست خورده، عضویت را جبرانی حذف کن.
+    if (registeredRoomCode && registeredPlayerRowId) {
+      try {
+        await callSocial('leaveRoom', { roomcode: registeredRoomCode });
+      } catch (rollbackError) {
+        console.error('Server-side room join rollback failed:', rollbackError);
+      }
+    }
 
     // اگر خطا پس از ثبت وضعیت محلی رخ داده باشد، برنامه را در حالت نیمه‌واردشده رها نکن.
     if (currentRoom === code) {
