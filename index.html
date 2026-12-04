@@ -3839,6 +3839,7 @@ body.mafia-entry-open{overflow:hidden!important}
           <select id="roomPrivacy" class="room-setting-select" onchange="updateRoomPrivacyFields()">
             <option value="public" selected>عمومی — نمایش در فهرست اتاق‌ها</option><option value="private">خصوصی — ورود با کد و رمز</option><option value="invite">فقط دعوتی — ورود با کد اختصاصی</option>
           </select>
+          <div id="roomInviteNote" class="action-note hidden">این اتاق در فهرست عمومی نمایش داده نمی‌شود؛ کد اختصاصی را فقط برای افراد دعوت‌شده ارسال کن. هرکس کد را داشته باشد می‌تواند درخواست ورود بدهد.</div>
           <div id="roomPasswordWrap" class="room-extra-field hidden"><label class="room-setting-label" for="roomPassword">رمز عبور لابی</label><input id="roomPassword" class="room-setting-select" type="password" minlength="4" maxlength="32" placeholder="حداقل ۴ کاراکتر"></div>
           <div class="room-setting-check"><input id="allowSpectators" type="checkbox"><label for="allowSpectators">اجازه تماشای زنده بدون ورود به بازی</label></div>
         </div>
@@ -3852,7 +3853,7 @@ body.mafia-entry-open{overflow:hidden!important}
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">◈</span><div><b>محدودیت ورود</b><small>برای لابی رقابتی، حداقل سطح بازیکن تعیین کن</small></div></div>
             <select id="minimumPlayerLevel" class="room-setting-select"><option value="1">بدون محدودیت سطح</option><option value="5">حداقل سطح ۵</option><option value="10">حداقل سطح ۱۰</option><option value="20">حداقل سطح ۲۰</option></select>
-            <label class="room-setting-label" for="roomLanguage">زبان لابی</label><select id="roomLanguage" class="room-setting-select"><option value="fa">فارسی</option><option value="en">English</option></select>
+            <label class="room-setting-label" for="roomLanguage">زبان لابی</label><select id="roomLanguage" class="room-setting-select"><option value="fa">فارسی</option><option value="en" disabled>English — به‌زودی</option></select><div class="action-note">فعلاً رابط بازی فارسی است؛ پشتیبانی کامل انگلیسی پس از ترجمه همه صفحات فعال می‌شود.</div>
           </div>
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">♫</span><div><b>موسیقی بازی</b><small>انتخاب پخش موسیقی پس‌زمینه در اتاق</small></div></div>
@@ -5000,12 +5001,18 @@ function closeInlineLobbyArea(){
   $('mainMenu')?.classList.remove('lobby-selection-open');
 }
 
-function updateRoomPrivacyFields(){const p=$('roomPrivacy')?.value||'public';$('roomPasswordWrap')?.classList.toggle('hidden',p!=='private')}
+function updateRoomPrivacyFields(){
+ const p=$('roomPrivacy')?.value||'public';
+ $('roomPasswordWrap')?.classList.toggle('hidden',p!=='private');
+ $('roomInviteNote')?.classList.toggle('hidden',p!=='invite');
+ const spectators=$('allowSpectators');
+ if(spectators){spectators.disabled=p!=='public';if(p!=='public')spectators.checked=false;}
+}
 function collectRoomSettings(){
  const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
  if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
  const duration=id=>Number($(id)?.value||60);
- return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:$('roomLanguage')?.value||'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
+ return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
 }
 
 async function prepareRoomSettingsForStorage(settings){
@@ -6045,7 +6052,7 @@ async function createRoom(event) {
     if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
 
     const scenario = $('scenario').value;
-    if (scenario !== 'classic' && maxplayers < 10) throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
+    if (scenario !== 'classic' && maxplayers < 10) throw new Error('تمام سناریوهای ویژه به حداقل ۱۰ بازیکن نیاز دارند.');
 
 
     if (status) status.textContent = 'در حال ثبت اتاق در سرور...';
@@ -6170,7 +6177,8 @@ function startLobbyExpiryWatch() {
       roomPlayers=[];
       currentPhase='lobby';
       currentSpeakerId='';
-      window.__mafiaCurrentRoomSettings=null;
+      w
+      window.__mafiaSetRoomMusicAllowed?.(false);
       window.__mafiaAutoStartAttempted=false;
       $('game')?.classList.add('hidden');
       $('entry')?.classList.remove('hidden');
@@ -6259,6 +6267,7 @@ async function enterRoom(code) {
     const room = ensured?.room;
     if (!room?.$id) throw new Error('اطلاعات اتاق از سرور دریافت نشد.');
     window.__mafiaCurrentRoomSettings = ensured?.settings || {};
+    window.__mafiaSetRoomMusicAllowed?.(window.__mafiaCurrentRoomSettings.enableMusic === true);
     window.__mafiaAutoStartAttempted = false;
     const playerRow = ensured?.playerRow;
     if (ensured?.success && playerRow?.$id) {
@@ -6347,7 +6356,8 @@ async function enterRoom(code) {
       roomPlayers = [];
       currentPhase = 'lobby';
       currentSpeakerId = '';
-      window.__mafiaCurrentRoomSettings = null;
+      w
+      window.__mafiaSetRoomMusicAllowed?.(false);
       window.__mafiaAutoStartAttempted = false;
       $('game')?.classList.add('hidden');
       $('entry')?.classList.remove('hidden');
@@ -8447,6 +8457,9 @@ setupVoiceControls();
     step++;
   }
   async function startMusic(){
+    if(window.__mafiaCurrentRoomSettings && window.__mafiaCurrentRoomSettings.enableMusic!==true){
+      stopMusic();syncMusicButton('موسیقی این اتاق غیرفعال است');return;
+    }
     setupAudio();
     await ctx.resume();
     playing=true;
@@ -8466,6 +8479,7 @@ setupVoiceControls();
     }
     syncMusicButton();
   }
+  window.__mafiaSetRoomMusicAllowed=function(allowed){if(allowed!==true)stopMusic();};
   function syncMusicButton(error){
     const button=document.getElementById('mafiaMusicToggle');
     if(!button) return;
@@ -8487,14 +8501,16 @@ setupVoiceControls();
     // Start the soundtrack on the first interaction anywhere in the game; the settings switch can stop it.
     document.addEventListener('pointerdown',async(event)=>{
       if(event.target&&event.target.closest&&event.target.closest('#mafiaMusicToggle')) return;
-      if(playing) return;
+      if(playing || window.__mafiaCurrentRoomSettings?.enableMusic!==true) return;
+      if(document.getElementById('game')?.classList.contains('hidden')) return;
       try{await startMusic()}
       catch(error){console.warn('MAFIA MAN soundtrack:',error)}
-    },{once:true,capture:true});
+    },{capture:true});
     document.addEventListener('keydown',async()=>{
-      if(playing) return;
+      if(playing || window.__mafiaCurrentRoomSettings?.enableMusic!==true) return;
+      if(document.getElementById('game')?.classList.contains('hidden')) return;
       try{await startMusic()}catch(error){console.warn('MAFIA MAN soundtrack:',error)}
-    },{once:true,capture:true});
+    },{capture:true});
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',install,{once:true});
   else install();
