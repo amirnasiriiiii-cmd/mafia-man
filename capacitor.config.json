@@ -1,0 +1,13 @@
+{
+  "appId": "com.mafiaman.game",
+  "appName": "MAFIA MAN",
+  "webDir": "www",
+  "server": {
+    "url": "https://amirnasiriiiii-cmd.github.io/mafia-man/",
+    "cleartext": false,
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
