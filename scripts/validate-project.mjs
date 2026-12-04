@@ -127,9 +127,25 @@ if (!/function openAdminPanel[\s\S]{0,800}adminRefresh\(\)/.test(html) ||
 if (!/if\s*\(myRole\s*===\s*'jack'\)[\s\S]{0,1800}jack_curse:/.test(role) ||
     !/jack_round:/.test(role) ||
     !/jackAlive\s*&&\s*jackCursedAlive\s*>=\s*3/.test(role) ||
-    !/role\s*===\s*'jack'[\s\S]{0,650}ثبت طلسم جک/.test(html)) {
-  fail('Jack curse, consecutive-night protection, victory rule or UI control is incomplete');
-} else pass('Jack curse is independent of blocking, cannot repeat on consecutive nights, and wins with 3 living cursed targets');
+    !/blockedIds\.has\(jackRole\.userId\)[\s\S]{0,500}remove\(C\.votes, currentJackCurse\.\$id\)/.test(role) ||
+    !/role\s*===\s*'jack'[\s\S]{0,650}ثبت طلسم جک/.test(html) ||
+    !/jack: 'پیروزی جک'/.test(html)) {
+  fail('Jack curse, hostage interaction, consecutive-night protection, victory rule or UI is incomplete');
+} else pass('Jack ability respects hostage blocking, avoids consecutive repeat targets, and wins with 3 living cursed targets');
+
+const otherRoleChecks = [
+  [/victimRole === 'armored'[\s\S]{0,500}recordOnce\([\s\S]{0,200}'armor_broken'/, 'Armored first-hit protection'],
+  [/victimRole === 'commando'[\s\S]{0,900}godfatherAttacked/, 'Commando retaliation rule'],
+  [/myRole === 'negotiator'[\s\S]{0,1500}deadMafia/, 'Negotiator recruitment after mafia elimination'],
+  [/myRole === 'sniper'[\s\S]{0,600}hasUsed\(userId, 'sniper_shot'\)/, 'Sniper one-shot limit'],
+  [/myRole === 'nato'[\s\S]{0,700}hasUsed\(userId, 'nato_guess'\)/, 'NATO one-time role guess'],
+  [/myRole === 'hostage_taker'[\s\S]{0,1000}hostage_taker_block/, 'Hostage-taker action'],
+  [/const validNightAction = vote =>[\s\S]{0,100}!blockedIds\.has\(vote\.voterId\)/, 'Hostage block applies to every night action']
+];
+for (const [pattern, label] of otherRoleChecks) {
+  if (!pattern.test(role)) fail('Missing or changed role mechanic: ' + label);
+}
+if (otherRoleChecks.every(([pattern]) => pattern.test(role))) pass('Armored, Commando, Negotiator, Sniper, NATO and Hostage-taker rules pass structural checks');
 
 if (!/if\s*\(room\.hostId\s*===\s*userId\)[\s\S]{0,600}status:\s*'closed'[\s\S]{0,300}deleteRow/.test(social)) {
   fail('Host exit must close the room without transferring ownership');
