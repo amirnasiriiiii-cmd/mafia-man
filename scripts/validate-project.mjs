@@ -58,17 +58,28 @@ if (!serviceWorker.includes("request.mode === 'navigate'") || !serviceWorker.inc
 }
 
 const navAssetChecks = [
-  ['mafia-navigation-pages.css', /mafia-navigation-pages\\.css\\?v=([^"']+)/],
-  ['mafia-navigation-pages.js', /mafia-navigation-pages\\.js\\?v=([^"']+)/]
+  {
+    asset: 'mafia-navigation-pages.css',
+    html: /mafia-navigation-pages\\.css\\?v=([^"']+)/,
+    worker: /mafia-navigation-pages\\.css\\?v=([^"' ]+)/
+  },
+  {
+    asset: 'mafia-navigation-pages.js',
+    html: /mafia-navigation-pages\\.js\\?v=([^"']+)/,
+    worker: /mafia-navigation-pages\\.js\\?v=([^"' ]+)/
+  }
 ];
-for (const [asset, pattern] of navAssetChecks) {
-  const htmlVersion = html.match(pattern)?.[1];
-  const swVersion = serviceWorker.match(new RegExp(asset.replace(/[.*+?^${}()|[\\]\\]/g, '\\\\const requiredOfflineAssets') + '\\\\?v=([^\\\\'" ]+)'))?.[1];
-  if (!htmlVersion || !swVersion || htmlVersion !== swVersion) {
-    fail('index.html and service worker use different cache versions for ' + asset);
+for (const item of navAssetChecks) {
+  const htmlVersion = html.match(item.html)?.[1];
+  const workerVersion = serviceWorker.match(item.worker)?.[1];
+  if (!htmlVersion || !workerVersion || htmlVersion !== workerVersion) {
+    fail('index.html and service worker use different cache versions for ' + item.asset);
   }
 }
-if (navAssetChecks.every(([asset, pattern]) => html.match(pattern)?.[1] && serviceWorker.includes(asset))) {
+if (navAssetChecks.every(item =>
+  html.match(item.html)?.[1] &&
+  html.match(item.html)?.[1] === serviceWorker.match(item.worker)?.[1]
+)) {
   pass('Navigation CSS/JS cache versions are connected to the active HTML');
 }
 
