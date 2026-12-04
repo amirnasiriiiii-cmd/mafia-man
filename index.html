@@ -8301,7 +8301,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function ensure(){let r=H('mafiaProgressHub');if(r)return r;r=document.createElement('section');r.id='mafiaProgressHub';r.className='mafia-hub hidden';r.innerHTML='<div class="mafia-hub-shell"><button class="hub-action" onclick="closeMafiaHub()">← بازگشت</button><header class="mafia-hub-head"><div class="hub-crown">♛</div><h2>تالار افتخارات MAFIA MAN</h2><small>THE CITY NEVER SLEEPS</small></header><nav class="mafia-hub-nav" id="mafiaHubNav"></nav><div id="mafiaHubContent" class="hub-section" aria-live="polite">در حال دریافت اطلاعات...</div></div>';document.body.append(r);return r}
 async function req(a,b={}){if(!userId)throw Error('ابتدا وارد حساب کاربری شو.');const r=await callSocial(a,b);if(!r?.success)throw Error(r?.message||'ارتباط با سرور ناموفق بود.');return r}
 window.openMafiaHub=async function(t='leaderboard'){tab=t;['mainMenu','entry','game'].forEach(id=>H(id)?.classList.add('hidden'));document.body.classList.add('menu-subpage-open');ensure().classList.remove('hidden');await load()};
-window.closeMafiaHub=function(){H('mafiaProgressHub')?.classList.add('hidden');H('mainMenu')?.classList.remove('hidden');document.body.classList.remove('menu-subpage-open')};
+window.closeMafiaHub=function(){if(watchTimer){clearInterval(watchTimer);watchTimer=null}H('mafiaProgressHub')?.classList.add('hidden');H('mainMenu')?.classList.remove('hidden');document.body.classList.remove('menu-subpage-open')};
 async function load(){const c=H('mafiaHubContent');c.textContent='در حال دریافت اطلاعات از سرور...';try{data=await req('getProgressHub');render()}catch(e){c.textContent='دریافت اطلاعات ممکن نشد: '+e.message}}
 function render(){if(watchTimer){clearInterval(watchTimer);watchTimer=null}const n=H('mafiaHubNav'),c=H('mafiaHubContent');const pageTitles={profile:'پروفایل بازیکن',leaderboard:'رتبه‌بندی بازیکنان',missions:'مأموریت‌ها و جوایز',tournaments:'مسابقات و تورنمنت‌ها',archive:'تالار افتخارات و آرشیو',watch:'تماشای بازی‌ها',honors:'افتخارات خاندان‌ها'};const pageTitle=H('mafiaProgressHub')?.querySelector('.mafia-hub-head h2');if(pageTitle)pageTitle.textContent=pageTitles[tab]||'تالار افتخارات MAFIA MAN';n.replaceChildren();tabs.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.classList.toggle('active',tab===k);b.onclick=()=>{tab=k;render()};n.append(b)});({profile:profile,leaderboard:rank,missions:missions,tournaments:tournaments,archive:archive,watch:watch,honors:honors}[tab]||rank)(c);if(tab==='watch')watchTimer=setInterval(()=>{if(tab==='watch'){refreshLiveGames();if(liveSpectatorCode)loadSpectator(liveSpectatorCode)}},12000)}
 function profile(c){
@@ -9894,8 +9894,8 @@ button.secondary,.menu-subpage-back,.room-builder-close{border:1px solid var(--m
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="./mafia-navigation-pages.css?v=20261204-3">
-<script src="./mafia-navigation-pages.js?v=20261204-3"></script>
+<link rel="stylesheet" href="./mafia-navigation-pages.css?v=20261204-4">
+<script src="./mafia-navigation-pages.js?v=20261204-4"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
