@@ -95,6 +95,108 @@
  wrapOpen('openMafiaHub','mafiaProgressHub');
  wrapOpen('openLuckyWheel','mafiaLuckyWheel');
  ['closeMenuSection','closeAdminPanel','closeStore','closeFamilies','closeForum','closeMafiaHub','closeLuckyWheel'].forEach(wrapClose);
+
+ // Lobby destinations are separate full-screen pages. Game controls themselves
+ // remain actions (ready, vote, create/join) and are not hijacked by navigation.
+ const workspace=()=> $('lobbyWorkspace');
+ const directChildren=()=>Array.from(workspace()?.children||[]);
+ let lobbyRestore=[];
+ function ensureLobbyActionNav(){
+  const root=workspace(); if(!root)return null;
+  let nav=$('lobbyActionNav');
+  if(!nav){
+   nav=document.createElement('nav');nav.id='lobbyActionNav';nav.className='mm-lobby-action-nav';
+   nav.setAttribute('aria-label','صفحه‌های لابی');
+   const entries=[
+    ['builder','♛','ساخت اتاق بازی','تنظیمات و ساخت اتاق اختصاصی'],
+    ['join','⌑','ورود با کد اتاق','ورود به اتاق خصوصی یا دعوتی'],
+    ['public','♟','اتاق‌های عمومی','مشاهده و انتخاب اتاق‌های قابل ورود']
+   ];
+   entries.forEach(([key,icon,title,desc])=>{
+    const b=document.createElement('button');b.type='button';b.className='mm-lobby-destination';
+    b.innerHTML='<span class="mm-lobby-destination-icon">'+icon+'</span><span><b>'+title+'</b><small>'+desc+'</small></span><i>←</i>';
+    b.addEventListener('click',()=>{
+     if(key==='builder'){window.toggleRoomCreationSettings?.(true);return}
+     openLobbyDestination(key==='join'?'joinRoomPage':'publicRoomsPage',title);
+     if(key==='public')window.loadPublicRooms?.();
+    });
+    nav.append(b);
+   });
+   const top=root.querySelector(':scope > .workspace-top');
+   if(top)top.insertAdjacentElement('afterend',nav);else root.prepend(nav);
+  }
+  return nav;
+ }
+ function restoreLobbyWorkspace(){
+  const root=workspace();if(!root)return;
+  lobbyRestore.forEach(([el,wasHidden])=>{if(!el)return;el.classList.toggle('hidden',wasHidden);el.hidden=wasHidden;});
+  lobbyRestore=[];
+  $('lobbySubpageBack')?.remove();
+  const nav=$('lobbyActionNav');if(nav)nav.classList.remove('hidden');
+  const top=root.querySelector(':scope > .workspace-top');
+  const chooserBack=top?.querySelector('button');
+  if(chooserBack)chooserBack.textContent='← انتخاب لابی دیگر';
+ }
+ function openLobbyDestination(targetId,title){
+  const root=workspace(),target=$(targetId);if(!root||!target)return false;
+  restoreLobbyWorkspace();
+  lobbyRestore=directChildren().map(el=>[el,el.classList.contains('hidden')||el.hidden]);
+  directChildren().forEach(el=>{
+   if(el.classList.contains('workspace-top')||el===target)return;
+   el.classList.add('hidden');el.hidden=true;
+  });
+  target.classList.remove('hidden');target.hidden=false;
+  const nav=$('lobbyActionNav');if(nav)nav.classList.add('hidden');
+  const top=root.querySelector(':scope > .workspace-top');
+  const back=top?.querySelector('button');
+  if(back)back.textContent='← بازگشت به لابی';
+  if(! $('lobbySubpageBack')){
+   const b=document.createElement('button');b.id='lobbySubpageBack';b.type='button';
+   b.className='mm-lobby-page-back';b.textContent='← بازگشت به لابی';
+   b.addEventListener('click',restoreLobbyWorkspace);
+   target.insertAdjacentElement('afterbegin',b);
+  }
+  const heading=target.querySelector('h3');
+  if(heading&&title)heading.setAttribute('aria-label',title);
+  try{target.scrollIntoView({block:'start',behavior:'auto'})}catch(_){}
+  return true;
+ }
+ const originalSelectLobby=window.selectLobbyMode;
+ if(typeof originalSelectLobby==='function'&&!originalSelectLobby.__mafiaDestinationWrapped){
+  const wrapped=async function(mode){
+   restoreLobbyWorkspace();
+   const result=await originalSelectLobby.apply(this,arguments);
+   const root=workspace();
+   if(root){
+    ['joinRoomPage','publicRoomsPage','roomCreationSettings'].forEach(id=>{const el=$(id);if(el){el.classList.add('hidden');el.hidden=true;}});
+    if(mode!=='training')ensureLobbyActionNav()?.classList.remove('hidden');
+    else $('lobbyActionNav')?.classList.add('hidden');
+   }
+   return result;
+  };
+  Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
+  window.selectLobbyMode=wrapped;
+ }
+ const originalToggleBuilder=window.toggleRoomCreationSettings;
+ if(typeof originalToggleBuilder==='function'&&!originalToggleBuilder.__mafiaDestinationWrapped){
+  const wrapped=function(open){
+   const result=originalToggleBuilder.apply(this,arguments);
+   if(open)openLobbyDestination('roomCreationSettings','ساخت اتاق بازی');
+   else restoreLobbyWorkspace();
+   return result;
+  };
+  Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
+  window.toggleRoomCreationSettings=wrapped;
+ }
+ const originalBackLobby=window.backToLobbyChooser;
+ if(typeof originalBackLobby==='function'&&!originalBackLobby.__mafiaDestinationWrapped){
+  const wrapped=function(){restoreLobbyWorkspace();return originalBackLobby.apply(this,arguments)};
+  Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
+  window.backToLobbyChooser=wrapped;
+ }
+ window.mafiaOpenLobbySubpage=openLobbyDestination;
+ window.mafiaBackToLobby=restoreLobbyWorkspace;
+
  window.mafiaShowDedicatedPage=openPage;
  window.mafiaReturnToMainMenu=returnToMenu;
 })();
