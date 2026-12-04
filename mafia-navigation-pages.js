@@ -137,10 +137,10 @@
   const chooserBack=top?.querySelector('button');
   if(chooserBack)chooserBack.textContent='← انتخاب لابی دیگر';
  }
- function openLobbyDestination(targetId,title){
+ function openLobbyDestination(targetId,title,priorSnapshot){
   const root=workspace(),target=$(targetId);if(!root||!target)return false;
   restoreLobbyWorkspace();
-  lobbyRestore=directChildren().map(el=>[el,el.classList.contains('hidden')||el.hidden]);
+  lobbyRestore=priorSnapshot||directChildren().map(el=>[el,el.classList.contains('hidden')||el.hidden]);
   directChildren().forEach(el=>{
    if(el.classList.contains('workspace-top')||el===target)return;
    el.classList.add('hidden');el.hidden=true;
@@ -149,7 +149,7 @@
   const nav=$('lobbyActionNav');if(nav)nav.classList.add('hidden');
   const top=root.querySelector(':scope > .workspace-top');
   const back=top?.querySelector('button');
-  if(back)back.textContent='← بازگشت به لابی';
+  if(back){back.textContent='← بازگشت به لابی';back.onclick=restoreLobbyWorkspace;}
   if(! $('lobbySubpageBack')){
    const b=document.createElement('button');b.id='lobbySubpageBack';b.type='button';
    b.className='mm-lobby-page-back';b.textContent='← بازگشت به لابی';
@@ -180,9 +180,16 @@
  const originalToggleBuilder=window.toggleRoomCreationSettings;
  if(typeof originalToggleBuilder==='function'&&!originalToggleBuilder.__mafiaDestinationWrapped){
   const wrapped=function(open){
+   if(open){
+    restoreLobbyWorkspace();
+    const prior=directChildren().map(el=>[el,el.classList.contains('hidden')||el.hidden]);
+    const result=originalToggleBuilder.apply(this,arguments);
+    openLobbyDestination('roomCreationSettings','ساخت اتاق بازی',prior);
+    return result;
+   }
    const result=originalToggleBuilder.apply(this,arguments);
-   if(open)openLobbyDestination('roomCreationSettings','ساخت اتاق بازی');
-   else restoreLobbyWorkspace();
+   restoreLobbyWorkspace();
+   return result;
    return result;
   };
   Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
