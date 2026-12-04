@@ -747,18 +747,20 @@ async function checkMembership(roomcode, userId) {
   const room = await getRoom(roomcode);
   if (!room) throw new Error('اتاق پیدا نشد.');
 
-  const players = await getPlayers(roomcode);
-  const me = players.find(p => p.UserId === userId);
+  const allRows = await getPlayers(roomcode);
+  // رکورد پنهان قدیمی میزبان هرگز نباید به‌عنوان صندلی بازیکن یا
+  // مجوز رأی/توانایی بازی در اختیار منطق بازی قرار بگیرد.
+  const players = allRows.filter(player => player.UserId !== room.hostId);
 
-  // میزبان یک صندلی مستقل است؛ وجود رکورد پنهان در جدول بازیکنان
-  // نباید شرط دسترسی او به ابزارهای گردانندگی، چت و مشاهده اتاق باشد.
-  if (!me && room.hostId === userId) {
+  if (room.hostId === userId) {
+    const hostRow = allRows.find(player => player.UserId === userId);
     return {
       players,
       isHost: true,
       me: {
         UserId: userId,
-        PlayerName: clean(room.hostName || 'گرداننده', 60),
+        PlayerName: clean(hostRow?.PlayerName || room.hostName || 'گرداننده', 60),
+        avatarFileId: hostRow?.avatarFileId || '',
         isAlive: false,
         isSilenced: false,
         isModerator: true,
@@ -767,8 +769,9 @@ async function checkMembership(roomcode, userId) {
     };
   }
 
+  const me = players.find(player => player.UserId === userId);
   if (!me) throw new Error('شما عضو این اتاق نیستید.');
-  return { players, me, isHost: room.hostId === userId };
+  return { players, me, isHost: false };
 }
 
 function isAlive(player) {
