@@ -306,6 +306,20 @@ if (!/(?:if\s*\(room\.hostId\s*===\s*userId\)|if\s*\(isHost\))[\s\S]{0,900}statu
   fail('Host exit must close the room, preserve its owner record, and never transfer ownership');
 } else pass('Host exit closes room, preserves the owner record and never transfers ownership');
 
+const expiredRoomClose = social.slice(
+  social.indexOf('async function closeExpiredWaitingRoom'),
+  social.indexOf('async function publishNarration')
+);
+const publicRoomExpiry = social.slice(
+  social.indexOf('async function getPublicRooms'),
+  social.indexOf('async function checkMembership')
+);
+if (!/const players = await getPlayers\(roomcode\);[\s\S]{0,350}room\.hostId !== userId[\s\S]{0,180}players\.some\(player => player\.UserId === userId\)/.test(expiredRoomClose) ||
+    /hostId:\s*''/.test(expiredRoomClose) ||
+    /hostId:\s*''/.test(publicRoomExpiry)) {
+  fail('Expired room closure must authorize a host/member and preserve the original hostId');
+} else pass('Expired room closure is restricted to room members and preserves host ownership');
+
 const hostSeparation =
   /let roomMembers = players;/.test(role) &&
   role.includes('roomMembers = await getPlayers();') &&
