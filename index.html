@@ -6520,6 +6520,7 @@ async function refreshPlayers(){
   const snapshot=await callSocial('getRoomSnapshot');
   if(!snapshot?.success)throw new Error(snapshot?.message||'دریافت اطلاعات بازیکنان ناموفق بود.');
   roomPlayers=snapshot.players||[];
+  const gamePlayers=roomPlayers.filter(p=>String(p.UserId)!==String(currentHost));
   const roomCapacity=Math.max(4,Math.min(12,Number(snapshot.room?.maxplayers)||10));
 
   const me=roomPlayers.find(p=>p.UserId===userId);
@@ -6534,7 +6535,7 @@ async function refreshPlayers(){
   if(assistantControls) assistantControls.classList.toggle('hidden',!isRoomHost||!lobbyOpen);
   if(assistantSelect){
     assistantSelect.innerHTML='<option value="">بدون دستیار</option>';
-    roomPlayers.filter(p=>p.UserId!==currentHost).forEach(p=>{
+    gamePlayers.forEach(p=>{
       const option=document.createElement('option');
       option.value=p.UserId;
       option.textContent=p.PlayerName||'بازیکن';
@@ -6545,14 +6546,17 @@ async function refreshPlayers(){
   const readyButton=$('readyButton');
   const readyNote=$('readyNote');
   if(readyButton){
-    readyButton.disabled=!lobbyOpen;
+    readyButton.classList.toggle('hidden',String(userId)===String(currentHost));
+    readyButton.disabled=!lobbyOpen||String(userId)===String(currentHost);
     readyButton.textContent=ready?'✓ آمادگی ثبت شد — لغو آمادگی':'اعلام آمادگی';
   }
   if(readyNote){
-    readyNote.textContent=ready?'آمادگی شما ثبت شده است. برای شروع، همه اعضا باید آماده باشند.':'هنوز آماده نیستید؛ برای شروع بازی آمادگی خود را ثبت کنید.';
+    readyNote.textContent=String(userId)===String(currentHost)
+      ? 'گرداننده جدا از بازیکنان است؛ نیازی به اعلام آمادگی ندارد.'
+      : ready?'آمادگی شما ثبت شده است. برای شروع، همه بازیکنان باید آماده باشند.':'هنوز آماده نیستید؛ برای شروع بازی آمادگی خود را ثبت کنید.';
   }
-  const readyCount=roomPlayers.filter(p=>p.isReady===true||p.isReady===1||p.isReady==='1'||String(p.isReady).toLowerCase()==='true').length;
-  const allReady=roomPlayers.length>=4&&readyCount===roomPlayers.length;
+  const readyCount=gamePlayers.filter(p=>p.isReady===true||p.isReady===1||p.isReady==='1'||String(p.isReady).toLowerCase()==='true').length;
+  const allReady=gamePlayers.length>=4&&readyCount===gamePlayers.length;
   const startButton=$('startButton');
   if(startButton) startButton.disabled=!allReady;
 
@@ -6563,7 +6567,7 @@ async function refreshPlayers(){
 
    // میزبان روی صندلی اختصاصی گرداننده نمایش داده می‌شود؛
   // بنابراین در فهرست صندلی‌های بازیکنان تکرار نمی‌شود.
-  const seatedPlayers=roomPlayers.filter(p=>p.UserId!==currentHost);
+  const seatedPlayers=gamePlayers;
   seatedPlayers.forEach((p,index)=>{
     const name=p.PlayerName||'بازیکن';
     const initial=Array.from(name.trim())[0]||'♟';
@@ -6610,7 +6614,7 @@ async function refreshPlayers(){
     list.append(li);
    });
 
-   const emptySeats=Math.max(0,roomCapacity-1-seatedPlayers.length);
+   const emptySeats=Math.max(0,roomCapacity-seatedPlayers.length);
    for(let seat=0;seat<emptySeats;seat++){
     const li=document.createElement('li');
     li.className='royal-player-card royal-empty-seat';
@@ -6670,7 +6674,7 @@ async function refreshPlayers(){
   const count=document.querySelector('#game .royal-player-count');
 
   if(count){
-   count.textContent=roomPlayers.length+' / '+roomCapacity+' بازیکن';
+   count.textContent=gamePlayers.length+' / '+roomCapacity+' بازیکن';
   }
 
 
@@ -6805,7 +6809,7 @@ const messages = {
   $('victoryMessage').textContent =
     messages[winner] || 'نتیجه بازی ثبت شده است.';
 
-  const all = roomPlayers || [];
+  const all = (roomPlayers || []).filter(p => String(p.UserId)!==String(currentHost));
   const alive = all.filter(p => p.isAlive !== false);
   const eliminated = all.filter(p => p.isAlive === false);
 
