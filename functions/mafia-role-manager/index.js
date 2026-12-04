@@ -364,6 +364,16 @@ export default async ({ req, res, log, error }) => {
         rowId = stableActionId(
           `${roomcode}:ability:${data.voterId}:${data.voteType}`
         );
+      } else if (
+        data.phase === 'abilityHistory' &&
+        data.voterId &&
+        (String(data.voteType || '').startsWith('jack_curse:') ||
+         String(data.voteType || '').startsWith('jack_round:'))
+      ) {
+        // رکوردهای جک برای هر شب شناسه مستقل و idempotent دارند.
+        rowId = stableActionId(
+          `${roomcode}:jack:${data.voterId}:${data.voteType}`
+        );
       }
 
       return create(C.votes, rowData, rowId || makeId());
@@ -473,6 +483,20 @@ async function phase(next) {
   room.phaseStartedAt = changes.phaseStartedAt;
   room.isPaused = false;
 
+  // ثبت نشانگر هر شب برای تشخیص دقیق «دو شب متوالی» در توانایی جک.
+  if (next === 'night') {
+    const jack = roles.find(row => row.role === 'jack');
+    if (jack && isAlive(jack.userId)) {
+      const nightTag = currentNightPhaseTag();
+      await addVote({
+        voterId: jack.userId,
+        targetId: nightTag,
+        phase: 'abilityHistory',
+        voteType: 'jack_round:' + nightTag
+      });
+    }
+  }
+
   return duration;
 }
 
@@ -542,11 +566,32 @@ async function checkWinner() {
   const independentAlive = living.filter(p => independentIds.has(p.UserId)).length;
   const otherAlive = living.length - mafiaAlive;
 
+  const jack = roles.find(row => row.role === 'jack');
+  const jackAlive = !!jack && living.some(p => p.UserId === jack.userId);
+  let jackCursedAlive = 0;
+  if (jackAlive) {
+    const history = await getVotes('abilityHistory');
+    const cursedTargets = new Set(
+      history
+        .filter(row =>
+          row.voterId === jack.userId &&
+          String(row.voteType || '').startsWith('jack_curse:')
+        )
+        .map(row => row.targetId)
+        .filter(targetId => living.some(p => p.UserId === targetId))
+    );
+    jackCursedAlive = cursedTargets.size;
+  }
+
   let winner = '';
 
+  // شرط ویژه جک مقدم بر شرط برد سایر گروه‌ها بررسی می‌شود.
+  if (jackAlive && jackCursedAlive >= 3) {
+    winner = 'jack';
+  }
   // اگر مافیا حذف شود، مستقل‌های زنده طبق شرط برد مستقل پیروز می‌شوند؛
   // در غیر این صورت پیروزی با شهروندان است.
-  if (mafiaAlive === 0) {
+  else if (mafiaAlive === 0) {
     winner = independentAlive > 0 ? 'independent' : 'citizens';
   }
   // تعداد مافیا به تعداد سایر بازیکنان رسیده یا بیشتر شده است.
@@ -1423,6 +1468,64 @@ async function checkWinner() {
           message: correct
             ? 'حدس ناتو درست بود؛ بازیکن حذف شد.'
             : 'حدس ناتو اشتباه بود.'
+        });
+      }
+
+      // جک: طلسم مستقل از مسدودسازی توانایی‌ها ثبت می‌شود.
+      if (myRole === 'jack') {
+        const nightTag = currentNightPhaseTag();
+        const history = await getVotes('abilityHistory');
+        const currentCurse = history.find(row =>
+          row.voterId === userId &&
+          row.voteType === 'jack_curse:' + nightTag
+        );
+        if (currentCurse) {
+          return res.json({
+            success: false,
+            message: 'طلسم این شب را قبلاً ثبت کرده‌ای.'
+          }, 400);
+        }
+
+        const rounds = history
+          .filter(row =>
+            row.voterId === userId &&
+            String(row.voteType || '').startsWith('jack_round:')
+          )
+          .sort((a, b) =>
+            (Date.parse(a.$createdAt || '') || 0) -
+            (Date.parse(b.$createdAt || '') || 0)
+          );
+        const previousRound = rounds
+          .filter(row => row.voteType !== 'jack_round:' + nightTag)
+          .at(-1);
+        if (previousRound) {
+          const previousTag = String(previousRound.voteType).slice('jack_round:'.length);
+          const previousCurse = history.find(row =>
+            row.voterId === userId &&
+            row.voteType === 'jack_curse:' + previousTag
+          );
+          if (previousCurse?.targetId === targetId) {
+            return res.json({
+              success: false,
+              message: 'نمی‌توانی یک بازیکن را در دو شب متوالی طلسم کنی.'
+            }, 400);
+          }
+        }
+
+        await addVote({
+          voterId: userId,
+          targetId,
+          phase: 'abilityHistory',
+          voteType: 'jack_curse:' + nightTag
+        });
+
+        const winner = await checkWinner();
+        return res.json({
+          success: true,
+          winner: winner || null,
+          message: winner === 'jack'
+            ? 'سه بازیکن زنده را طلسم کردی؛ جک برنده بازی شد.'
+            : 'طلسم جک ثبت شد؛ این طلسم توانایی‌های هدف را مسدود نمی‌کند.'
         });
       }
 
