@@ -3238,6 +3238,13 @@ body.mafia-entry-open{overflow:hidden!important}
 }
 </style>
 
+  <meta name="description" content="MAFIA MAN؛ بازی آنلاین مافیا با فضای لوکس و رقابت چندنفره.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./mafia-man.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/mafia-man.svg">
+  <link rel="apple-touch-icon" href="./icons/mafia-man.svg">
+  <link rel="stylesheet" href="./mafia-man-royal.css?v=1">
 </head>
 <body>
 <main>
@@ -9628,5 +9635,12 @@ button.secondary,.menu-subpage-back,.room-builder-close{border:1px solid var(--m
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+</script>
 </body>
 </html>
