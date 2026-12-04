@@ -3376,14 +3376,13 @@ body:has(#welcome:not(.hidden))>main{
 #entry #lobbyWorkspace:not(.hidden)~*{display:none!important}
 </style>
 
-<style id="mafia-strict-home-entry-isolation-20261204-v2">
-/* منوی اصلی و صفحه انتخاب لابی دو صفحه جدا و انحصاری هستند. */
-#app:not(.hidden) #mainMenu:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:100!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important}
-#app:not(.hidden) #mainMenu.hidden{display:none!important}
-#app:not(.hidden) #mainMenu:not(.hidden) ~ #entry{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body:not(.mafia-entry-open) #app #entry{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body.mafia-entry-open #app #mainMenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body.mafia-entry-open #app #entry{display:block!important;visibility:visible!important;pointer-events:auto!important;position:fixed!important;inset:0!important;z-index:100000!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+<style id="mafia-strict-home-entry-isolation-20261204-v3">
+/* #entry بیرون از #app است؛ پس آن را هرگز زیر #app هدف نمی‌گیریم. */
+#entry{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#mainMenu:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:100!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+#mainMenu.hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.mafia-entry-open #mainMenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.mafia-entry-open #entry{display:block!important;visibility:visible!important;pointer-events:auto!important;position:fixed!important;inset:0!important;z-index:100000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
 body.mafia-entry-open #entry #lobbyChooser:not(.hidden){display:grid!important}
 body.mafia-entry-open #entry #lobbyWorkspace.hidden{display:none!important}
 body.mafia-entry-open #entry #lobbyWorkspace:not(.hidden){display:block!important}
