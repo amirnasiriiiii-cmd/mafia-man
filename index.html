@@ -3792,30 +3792,23 @@ body.mafia-entry-open{overflow:hidden!important}
           <button class="secondary room-builder-close" type="button" onclick="toggleRoomCreationSettings(false)" aria-label="بستن تنظیمات">✕</button>
         </div>
 
-        <div class="room-setting-block">
-          <div class="room-setting-title"><span class="room-setting-icon">♟</span><div><b>ظرفیت بازیکنان</b><small>تعداد صندلی‌های اتاق را مشخص کن</small></div></div>
-          <select id="maxPlayers" class="room-setting-select">
-            <option value="4">۴ بازیکن</option><option value="5">۵ بازیکن</option>
-            <option value="6">۶ بازیکن</option><option value="7">۷ بازیکن</option>
-            <option value="8">۸ بازیکن</option><option value="9">۹ بازیکن</option>
-            <option value="10">۱۰ بازیکن</option><option value="11">۱۱ بازیکن</option>
-            <option value="12" selected>۱۲ بازیکن</option>
-          </select>
-        </div>
+        <input type="hidden" id="maxPlayers" value="12">
+
 
         <div class="room-setting-block">
           <div class="room-setting-title"><span class="room-setting-icon">♛</span><div><b>سناریوی بازی</b><small>فضای رقابت و سبک داستان را انتخاب کن</small></div></div>
           <select id="scenario" class="room-setting-select" onchange="scenarioHint()">
-            <option value="classic">کلاسیک</option>
-            <option value="commando">تکاور</option>
-            <option value="negotiation">مذاکره</option>
-            <option value="shadow_family">خاندان سایه‌ها</option>
-            <option value="blood_contract">پیمان خون</option>
-            <option value="blackout">خاموشی شهر</option>
-            <option value="double_agent">جاسوس دوچهره</option>
-            <option value="jack">جک</option>
-            <option value="nostradamus">نوستراداموس</option>
+            <option value="classic">کلاسیک · ۴ تا ۱۲ بازیکن</option>
+            <option value="commando">تکاور · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="negotiation">مذاکره · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="shadow_family">خاندان سایه‌ها · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="blood_contract">پیمان خون · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="blackout">خاموشی شهر · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="double_agent">جاسوس دوچهره · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="jack">جک · ۱۰ تا ۱۲ بازیکن</option>
+            <option value="nostradamus">نوستراداموس · ۱۰ تا ۱۲ بازیکن</option>
           </select>
+          <div id="scenarioCapacityBadge" class="action-note" aria-live="polite">ظرفیت خودکار سناریو: ۴ تا ۱۲ بازیکن</div>
           <div class="scenario-preview">
             <img id="scenarioPreviewImage" src="https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=900" alt="تصویر سناریوی کلاسیک">
             <div id="scenarioPreviewLabel" class="scenario-preview-label">♛ سناریوی کلاسیک</div>
@@ -3831,8 +3824,6 @@ body.mafia-entry-open{overflow:hidden!important}
         <div class="room-setting-block">
           <div class="room-setting-title"><span class="room-setting-icon">✧</span><div><b>نام و هویت لابی</b><small>نام اختصاصی برای نمایش در فهرست اتاق‌ها</small></div></div>
           <input id="roomTitle" class="room-setting-select" maxlength="40" placeholder="مثلاً خانواده مخفی">
-          <label class="room-setting-label" for="roomDescription">توضیح کوتاه</label>
-          <textarea id="roomDescription" class="room-setting-select" maxlength="180" rows="2" placeholder="قوانین یا حال‌وهوای این لابی..."></textarea>
         </div>
         <div class="room-setting-block">
           <div class="room-setting-title"><span class="room-setting-icon">⌑</span><div><b>حریم خصوصی و دسترسی</b><small>مشخص کن چه کسانی بتوانند وارد اتاق شوند</small></div></div>
@@ -3841,14 +3832,13 @@ body.mafia-entry-open{overflow:hidden!important}
           </select>
           <div id="roomInviteNote" class="action-note hidden">این اتاق در فهرست عمومی نمایش داده نمی‌شود؛ کد اختصاصی را فقط برای افراد دعوت‌شده ارسال کن. هرکس کد را داشته باشد می‌تواند درخواست ورود بدهد.</div>
           <div id="roomPasswordWrap" class="room-extra-field hidden"><label class="room-setting-label" for="roomPassword">رمز عبور لابی</label><input id="roomPassword" class="room-setting-select" type="password" minlength="4" maxlength="32" placeholder="حداقل ۴ کاراکتر"></div>
-          <div class="room-setting-check"><input id="allowSpectators" type="checkbox"><label for="allowSpectators">اجازه تماشای زنده بدون ورود به بازی</label></div>
+          <div class="action-note">تماشاگران همیشه فعال هستند و بدون اشغال صندلی بازیکنان، بازی را به‌صورت زنده تماشا می‌کنند.</div>
         </div>
         <details class="room-advanced-settings">
           <summary>تنظیمات پیشرفته لابی <span>＋</span></summary>
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>مدیریت و گرداننده کمکی</b><small>سازنده همیشه گرداننده اصلی باقی می‌ماند</small></div></div>
             <div class="action-note">میزبان پس از ورود بازیکنان، دستیار را مستقیماً از فهرست اعضای اتاق انتخاب می‌کند.</div>
-            <div class="room-setting-check"><input id="autoStartRoom" type="checkbox"><label for="autoStartRoom">شروع خودکار فقط پس از آماده‌شدن تمام اعضای اتاق</label></div>
           </div>
           <div class="room-setting-block">
             <div class="room-setting-title"><span class="room-setting-icon">◈</span><div><b>محدودیت ورود</b><small>برای لابی رقابتی، حداقل سطح بازیکن تعیین کن</small></div></div>
@@ -4936,14 +4926,14 @@ function scenarioHint(){
     ? 'پدرخوانده، مافیا و نقش‌های مستقل/شهروندی به‌صورت خودکار و متناسب با تعداد بازیکنان'
     : baseRoles.map(role => roleNames[role] || role).join('، ');
   const minimumText = isExtended
-    ? 'حداقل بازیکن برای این سناریو: ۱۰ نفر.'
-    : 'تعداد بازیکنان مجاز: ۴ تا ۱۲ نفر.';
+    ? 'ظرفیت این سناریو: ۱۰ تا ۱۲ بازیکن.'
+    : 'ظرفیت این سناریو: ۴ تا ۱۲ بازیکن.';
+  const capacityBadge = $('scenarioCapacityBadge');
+  if (capacityBadge) capacityBadge.textContent = minimumText.replace('ظرفیت این سناریو: ', 'ظرفیت خودکار سناریو: ');
   const adjustmentText = isExtended
     ? ' این فهرست، قالب نقش‌های قابل استفاده سناریو است و تضمین نمی‌کند همه آن‌ها در هر اتاق حضور داشته باشند؛ ترکیب نهایی دقیقاً به تعداد بازیکنان محدود می‌شود، سهمیه مافیا و مستقل رعایت می‌شود و نقش‌های انعطاف‌پذیر ممکن است حذف یا اضافه شوند. ترکیب واقعی پس از شروع بازی تعیین می‌شود.'
     : ' نقش‌ها بر اساس تعداد بازیکنان و سهمیه‌های مصوب بازی چیده می‌شوند.';
-  const nostradamusWarning = value === 'nostradamus'
-    ? ' هشدار: توانایی اختصاصی نوستراداموس هنوز در موتور بازی فعال نیست.'
-    : '';
+  const nostradamusWarning = '';
   $('scenarioInfo').textContent =
     'سناریوی ' + info.label + '؛ نقش‌های پایه: ' + roleText + '. ' +
     minimumText + adjustmentText + nostradamusWarning;
@@ -5005,14 +4995,12 @@ function updateRoomPrivacyFields(){
  const p=$('roomPrivacy')?.value||'public';
  $('roomPasswordWrap')?.classList.toggle('hidden',p!=='private');
  $('roomInviteNote')?.classList.toggle('hidden',p!=='invite');
- const spectators=$('allowSpectators');
- if(spectators){spectators.disabled=p!=='public';if(p!=='public')spectators.checked=false;}
+ // تماشاگران برای اتاق‌های عمومی همیشه فعال‌اند؛ دسترسی خصوصی همچنان با کد/رمز کنترل می‌شود.
 }
 function collectRoomSettings(){
  const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
  if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
- const duration=id=>Number($(id)?.value||60);
- return {title:($('roomTitle')?.value||'').trim().slice(0,40),description:($('roomDescription')?.value||'').trim().slice(0,180),privacy,password,allowSpectators:!!$('allowSpectators')?.checked,autoStart:!!$('autoStartRoom')?.checked,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
+ return {title:($('roomTitle')?.value||'').trim().slice(0,40),privacy,password,allowSpectators:true,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
 }
 
 async function prepareRoomSettingsForStorage(settings){
@@ -5040,7 +5028,7 @@ function toggleRoomCreationSettings(open){
   button.setAttribute('aria-expanded',String(show));
   if(show){
     panel.scrollIntoView({behavior:'smooth',block:'start'});
-    setTimeout(()=> $('maxPlayers')?.focus({preventScroll:true}),180);
+    setTimeout(()=> $('scenario')?.focus({preventScroll:true}),180);
   }
 }
 
@@ -6048,11 +6036,10 @@ async function createRoom(event) {
     }
     roomSettings.lobbyMode=mode;
     let roomcode = '';
-    const maxplayers = Number($('maxPlayers').value);
-    if (!Number.isInteger(maxplayers) || maxplayers < 4 || maxplayers > 12) throw new Error('ظرفیت اتاق باید بین ۴ تا ۱۲ نفر باشد.');
-
     const scenario = $('scenario').value;
-    if (scenario !== 'classic' && maxplayers < 10) throw new Error('تمام سناریوهای ویژه به حداقل ۱۰ بازیکن نیاز دارند.');
+    const maxplayers = 12;
+    if (!['classic','commando','negotiation','shadow_family','blood_contract','blackout','double_agent','jack','nostradamus'].includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
+
 
 
     if (status) status.textContent = 'در حال ثبت اتاق در سرور...';
@@ -6746,32 +6733,6 @@ function startRoomLoops() {
     try {
       await refreshPlayers();
 await refreshGameState();
-
-      // شروع خودکار فقط وقتی مجاز است که تمام اعضای اتاق آماده باشند.
-      const roomSettings = window.__mafiaCurrentRoomSettings || {};
-      const readyCount = roomPlayers.filter(player =>
-        player.isReady === true || player.isReady === 1 ||
-        player.isReady === '1' || String(player.isReady).toLowerCase() === 'true'
-      ).length;
-      const allPlayersReady = roomPlayers.length >= 4 && readyCount === roomPlayers.length;
-      if (
-        roomSettings.autoStart === true &&
-        currentHost === userId &&
-        currentPhase === 'lobby' &&
-        allPlayersReady &&
-        !window.__mafiaAutoStartAttempted
-      ) {
-        window.__mafiaAutoStartAttempted = true;
-        try {
-          const startResult = await callRole('startGame');
-          if (startResult?.success === false) throw new Error(startResult.message || 'شروع خودکار ناموفق بود.');
-          say(startResult?.message || 'با آماده‌شدن تمام بازیکنان، بازی به‌صورت خودکار شروع شد.');
-          await refreshGameState();
-        } catch (autoStartError) {
-          window.__mafiaAutoStartAttempted = false;
-          console.warn('Automatic room start:', autoStartError);
-        }
-      }
 
 if (['finished', 'closed'].includes(currentPhase)) {
   stopRoomLoops();
