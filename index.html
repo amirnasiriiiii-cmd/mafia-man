@@ -6487,7 +6487,12 @@ async function loadPublicRooms() {
       updateExpiryChip();
       lobbyCountdownIntervals.push(countdown);
 
-      details.append(playerChip, scenarioChip, expiryChip);
+      // شمار بازیکنان کنار نام سناریو نمایش داده می‌شود تا ظرفیت اتاق یک‌جا دیده شود.
+      scenarioChip.textContent =
+        'سناریو: ' + scenario.label + ' · ' +
+        item.playerCount + '/' + maxPlayers + ' بازیکن';
+
+      details.append(scenarioChip, expiryChip);
 
       const code = document.createElement('div');
       code.className = 'room-code';
