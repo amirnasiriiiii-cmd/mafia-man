@@ -309,3 +309,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Owner control center */
+#adminPanel .admin-moderator-row{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ margin:8px 0;padding:10px;border:1px solid var(--mm-line);
+ border-radius:11px;background:#11120f;color:#e8d8b8;
+ overflow-wrap:anywhere;font-size:11px
+}
+#adminPanel .admin-moderator-row button{
+ flex:0 0 auto;min-height:34px;padding:5px 9px;border-color:#80513d;
+ color:#edc4b8;font-size:10px
+}
+#adminPanel button:disabled{opacity:.55;cursor:wait}
