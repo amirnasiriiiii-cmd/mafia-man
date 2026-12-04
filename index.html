@@ -8654,7 +8654,18 @@ async function loadSpectator(roomcode){
  }catch(e){panel.textContent=e.message}
 }
 function honors(c){const rows=data.leaderboard;const best=k=>rows.slice().sort((a,b)=>Number(b[k]||0)-Number(a[k]||0))[0];const w=best('wins'),x=best('xp'),g=best('gamesPlayed');c.innerHTML='<h3>♛ تالار افتخارات</h3><div class="hub-honors"><div class="hub-honor"><b>سلطان پیروزی</b><small>'+esc(w?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>برترین XP</b><small>'+esc(x?.username||'ثبت نشده')+'</small></div><div class="hub-honor"><b>پرتلاش‌ترین</b><small>'+esc(g?.username||'ثبت نشده')+'</small></div></div><h3>♛ خاندان‌های برتر</h3>';if(!data.families?.length){c.insertAdjacentHTML('beforeend','<p class="hub-empty">هنوز امتیاز خانوادگی ثبت نشده است.</p>');return}data.families.forEach(f=>c.insertAdjacentHTML('beforeend','<div class="hub-row"><span class="hub-rank">'+f.rank+'</span><div class="hub-row-main"><strong>'+esc(f.name)+' ['+esc(f.tag)+']</strong><small>'+f.memberCount+' عضو · '+f.score+' امتیاز خاندان</small></div><span class="hub-badge">خاندان</span></div>'))}
-const old=window.renderVictoryPanel,recorded=new Set();
+const old=window.renderVictoryPanel,recorded=new Set(),pending=new Set();
+if(typeof old==='function')window.renderVictoryPanel=function(room){
+ old.apply(this,arguments);
+ if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;
+ const ref=currentRoom+':'+userId;
+ if(recorded.has(ref)||pending.has(ref))return;
+ pending.add(ref);
+ req('recordHubEvent',{type:'game_result',referenceId:ref})
+  .then(()=>recorded.add(ref))
+  .catch(e=>console.warn('Match result:',e))
+  .finally(()=>pending.delete(ref));
+};
 if(typeof old==='function')window.renderVictoryPanel=function(room){old.apply(this,arguments);if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;const ref=currentRoom+':'+userId;if(recorded.has(ref))return;recorded.add(ref);const mafia=['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'].includes(myRole),ind=['independent','jack'].includes(myRole);const won=(room.winner==='mafia'&&mafia)||(room.winner==='citizens'&&!mafia&&!ind)||(room.winner==='independent'&&ind)||(room.winner==='jack'&&myRole==='jack');req('recordHubEvent',{type:'game_result',referenceId:ref,title:'بازی '+currentRoom,payload:{roomcode:currentRoom,winner:room.winner,winnerLabel:room.winner==='mafia'?'پیروزی مافیا':room.winner==='citizens'?'پیروزی شهروندان':room.winner==='independent'?'پیروزی مستقل':room.winner==='jack'?'پیروزی جک':'بدون برنده',won,role:myRole}}).catch(e=>console.warn('Match result:',e))};
 })();
 
