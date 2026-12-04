@@ -4892,24 +4892,34 @@ function applyScenarioRoomBackground(scenarioKey){
 function scenarioHint(){
   const value = $('scenario').value;
   const info = SCENARIO_INFO[value] || SCENARIO_INFO.classic;
-$('scenarioInfo').textContent =
-  value === 'negotiation'
-    ? 'سناریوی مذاکره: پدرخوانده، مافیا، مذاکره‌کننده، دکتر، کارآگاه، تک‌تیرانداز، خبرنگار، زره‌پوش و شهروند.'
-    : value === 'commando'
-    ? 'سناریوی تکاور: پدرخوانده، ناتو، گروگان‌گیر، تکاور، کارآگاه، دکتر، نگهبان، تفنگدار و شهروند.'
-    : value === 'shadow_family'
-    ? 'خاندان سایه‌ها: پدرخوانده، مافیا، مذاکره‌کننده، گروگان‌گیر، دکتر، کارآگاه، خبرنگار، نگهبان و زره‌پوش.'
-    : value === 'blood_contract'
-    ? 'پیمان خون: پدرخوانده، مافیا، گروگان‌گیر، تک‌تیرانداز، دکتر، نگهبان، کارآگاه، تفنگدار و زره‌پوش.'
-    : value === 'blackout'
-    ? 'خاموشی شهر: پدرخوانده، مافیا، ناتو، تکاور، تفنگدار، دکتر، کارآگاه، خبرنگار و نگهبان.'
-    : value === 'double_agent'
-    ? 'جاسوس دوچهره: پدرخوانده، مافیا، مذاکره‌کننده، ناتو، خبرنگار، کارآگاه، تک‌تیرانداز، زره‌پوش و نگهبان.'
-    : value === 'jack'
-    ? 'جک: پدرخوانده، مافیا، جکِ مستقل، دکتر، کارآگاه، نگهبان، تک‌تیرانداز، خبرنگار و شهروند؛ جک برای پیروزی مستقل رقابت می‌کند.'
-    : value === 'nostradamus'
-    ? 'نوستراداموس: پدرخوانده، مافیا، نوستراداموسِ پیشگو، دکتر، کارآگاه، خبرنگار، زره‌پوش، نگهبان و شهروند؛ پیشگو در جبهه شهروندان است.'
-    : 'سناریوی کلاسیک؛ نقش‌ها متناسب با تعداد بازیکنان انتخاب می‌شوند.';
+  const roleNames = ROLE_NAMES;
+  const scenarioRoles = {
+    commando: ['godfather','nato','hostage_taker','commando','detective','doctor','guard','gunner','citizen'],
+    negotiation: ['godfather','mafia','negotiator','doctor','detective','sniper','journalist','armored','citizen'],
+    shadow_family: ['godfather','mafia','negotiator','hostage_taker','doctor','detective','journalist','guard','armored'],
+    blood_contract: ['godfather','mafia','hostage_taker','sniper','doctor','guard','detective','gunner','armored'],
+    blackout: ['godfather','mafia','nato','commando','gunner','doctor','detective','journalist','guard'],
+    double_agent: ['godfather','mafia','negotiator','nato','journalist','detective','sniper','armored','guard'],
+    jack: ['godfather','mafia','jack','doctor','detective','guard','sniper','journalist','citizen'],
+    nostradamus: ['godfather','mafia','nostradamus','doctor','detective','journalist','armored','guard','citizen']
+  };
+  const isExtended = value !== 'classic';
+  const baseRoles = scenarioRoles[value] || [];
+  const roleText = value === 'classic'
+    ? 'پدرخوانده، مافیا و نقش‌های مستقل/شهروندی به‌صورت خودکار و متناسب با تعداد بازیکنان'
+    : baseRoles.map(role => roleNames[role] || role).join('، ');
+  const minimumText = isExtended
+    ? 'حداقل بازیکن برای این سناریو: ۱۰ نفر.'
+    : 'تعداد بازیکنان مجاز: ۴ تا ۱۲ نفر.';
+  const adjustmentText = isExtended
+    ? ' سهمیه مافیا و مستقل بر اساس تعداد بازیکنان تنظیم می‌شود؛ برای جا شدن ترکیب، برخی نقش‌های عمومی ممکن است حذف و مافیا/مستقل اضافه شود.'
+    : ' نقش‌ها بر اساس تعداد بازیکنان و سهمیه‌های مصوب بازی چیده می‌شوند.';
+  const nostradamusWarning = value === 'nostradamus'
+    ? ' هشدار: توانایی اختصاصی نوستراداموس هنوز در موتور بازی فعال نیست.'
+    : '';
+  $('scenarioInfo').textContent =
+    'سناریوی ' + info.label + '؛ نقش‌های پایه: ' + roleText + '. ' +
+    minimumText + adjustmentText + nostradamusWarning;
 
   const image = $('scenarioPreviewImage');
   const label = $('scenarioPreviewLabel');
