@@ -319,6 +319,14 @@ const hostSeparation =
 if (!hostSeparation) fail('Room host must be separate from game player capacity, role assignment, seats and readiness');
 else pass('Host is separate from player seats, capacity, role assignment and readiness');
 
+const hostDisplayStart = html.indexOf("const host=roomPlayers.find(p=>String(p.UserId)===String(currentHost));");
+const hostDisplay = hostDisplayStart >= 0 ? html.slice(hostDisplayStart, hostDisplayStart + 1800) : '';
+if (!hostDisplay.includes("const hostName=host?.PlayerName||'گرداننده'") ||
+    !hostDisplay.includes("const hostAvatar=host?.avatarFileId||''") ||
+    hostDisplay.includes('selfAvatar')) {
+  fail('Moderator seat must display the actual host identity and avatar, not the current viewer');
+} else pass('Moderator seat displays the host name and host avatar independently of the viewer');
+
 if (!/async function setAssistantModerator[\s\S]{0,1200}target === room\.hostId[\s\S]{0,400}بازیکن انتخاب‌شده عضو این اتاق نیست/.test(social)) {
   fail('Assistant moderator selection must reject the host and accept only another room player');
 } else pass('Assistant moderator must be a different player from the host');
