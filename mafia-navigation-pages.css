@@ -1,41 +1,55 @@
-/* MAFIA MAN — consistent dedicated-page presentation */
-#forumPanel:not(.hidden),#adminPanel:not(.hidden){
+/* MAFIA MAN — consistent isolated full-screen pages */
+:root{--mm-gold:#e7c477;--mm-border:#8e6b36;--mm-ink:#080807}
+body.menu-subpage-open{overflow:hidden!important}
+body.menu-subpage-open #mainMenu,body.menu-subpage-open #entry,body.menu-subpage-open #game{visibility:hidden!important}
+#menuInfo:not(.hidden),#adminPanel:not(.hidden),#storePanel:not(.hidden),
+#familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden),
+#mafiaLuckyWheel:not(.hidden),#forumPanel:not(.hidden){
  position:fixed!important;inset:0!important;z-index:100000!important;
  box-sizing:border-box!important;width:100vw!important;height:100dvh!important;
  min-height:100dvh!important;max-height:100dvh!important;margin:0!important;
  padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))!important;
- overflow-y:auto!important;overscroll-behavior:contain!important;
+ overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;
  border:0!important;border-radius:0!important;
  background:radial-gradient(ellipse at 50% 0%,#503719 0%,#1a120b 42%,#050505 100%)!important;
  color:#f8e8c2!important;box-shadow:none!important;
 }
-#forumPanel:not(.hidden){display:block!important}
-#adminPanel:not(.hidden){display:block!important}
-#forumPanel .forum-top{
- position:sticky;top:calc(-18px - env(safe-area-inset-top));z-index:2;
- display:flex;align-items:center;justify-content:space-between;gap:12px;
- padding:10px 0 14px;background:linear-gradient(180deg,#1a120b 75%,transparent);
-}
-#forumPanel h2,#adminPanel h2,#adminPanel .admin-title{color:#f4d58d!important}
-#forumPanel .forum-intro,#forumPanel .forum-status{line-height:1.9;color:#d7c39d}
-#forumPanel .forum-compose,#forumPanel .forum-post,
-#adminPanel .admin-section,#adminPanel .admin-card{
- border:1px solid #8e6b36!important;border-radius:15px!important;
- background:linear-gradient(145deg,#21190f,#0c0d0e)!important;color:#f8e8c2!important;
-}
-#forumPanel input,#forumPanel textarea,#adminPanel input,#adminPanel textarea,#adminPanel select{
+#menuInfo:not(.hidden),#adminPanel:not(.hidden),#storePanel:not(.hidden),
+#familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden),#forumPanel:not(.hidden){display:block!important}
+#mafiaLuckyWheel:not(.hidden){display:grid!important;place-items:center!important}
+#menuInfo:not(.hidden)>:first-child,#adminPanel:not(.hidden)>:first-child,
+#storePanel:not(.hidden)>:first-child,#familiesPanel:not(.hidden)>:first-child,
+#mafiaProgressHub:not(.hidden)>:first-child,#forumPanel:not(.hidden)>:first-child{max-width:760px;margin-left:auto;margin-right:auto}
+#menuInfo h2,#menuInfo h3,#adminPanel h2,#adminPanel h3,#storePanel h2,#storePanel h3,
+#familiesPanel h2,#familiesPanel h3,#mafiaProgressHub h2,#mafiaProgressHub h3,
+#forumPanel h2,#forumPanel h3{color:var(--mm-gold)!important}
+#menuInfo button,#adminPanel button,#storePanel button,#familiesPanel button,
+#mafiaProgressHub button,#forumPanel button{min-height:42px;touch-action:manipulation}
+#menuInfo input,#menuInfo textarea,#menuInfo select,#adminPanel input,#adminPanel textarea,
+#adminPanel select,#storePanel input,#storePanel textarea,#familiesPanel input,
+#familiesPanel textarea,#mafiaProgressHub input,#mafiaProgressHub textarea,
+#forumPanel input,#forumPanel textarea,#forumPanel select{
  box-sizing:border-box;max-width:100%;background:#090909!important;color:#f8e8c2!important;
- border:1px solid #806236!important;border-radius:10px!important;
+ border:1px solid #806236!important;border-radius:10px!important
 }
-#forumPanel button,#adminPanel button{min-height:42px;touch-action:manipulation}
+#forumPanel .forum-top{position:sticky;top:calc(-18px - env(safe-area-inset-top));z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0 14px;background:linear-gradient(180deg,#1a120b 75%,transparent)}
+#forumPanel .forum-compose,#forumPanel .forum-post,#adminPanel .admin-section,
+#adminPanel .admin-card{border:1px solid var(--mm-border)!important;border-radius:15px!important;background:linear-gradient(145deg,#21190f,#0c0d0e)!important;color:#f8e8c2!important}
+#storePanel .player-card,#familiesPanel .family-create-card,#familiesPanel .family-join-card,
+#familiesPanel .family-card,#mafiaProgressHub .hub-section{
+ max-width:100%;box-sizing:border-box
+}
 @media(min-width:760px){
- #forumPanel:not(.hidden),#adminPanel:not(.hidden){
+ #menuInfo:not(.hidden),#adminPanel:not(.hidden),#storePanel:not(.hidden),
+ #familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden),#forumPanel:not(.hidden){
   padding-left:max(24px,calc((100vw - 760px)/2))!important;
-  padding-right:max(24px,calc((100vw - 760px)/2))!important;
+  padding-right:max(24px,calc((100vw - 760px)/2))!important
  }
 }
 @media(max-width:430px){
- #forumPanel:not(.hidden),#adminPanel:not(.hidden){
-  padding-left:12px!important;padding-right:12px!important;
+ #menuInfo:not(.hidden),#adminPanel:not(.hidden),#storePanel:not(.hidden),
+ #familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden),#forumPanel:not(.hidden){
+  padding-left:12px!important;padding-right:12px!important
  }
 }
+@media(prefers-reduced-motion:reduce){#menuInfo,#adminPanel,#storePanel,#familiesPanel,#mafiaProgressHub,#mafiaLuckyWheel,#forumPanel{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
