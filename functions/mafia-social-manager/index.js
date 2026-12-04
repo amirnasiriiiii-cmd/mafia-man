@@ -297,10 +297,64 @@ async function withRoomJoinLock(roomcode, operation) {
   }
 }
 
+async function withUserJoinLock(userId, operation) {
+  const lockId = createHash('sha256')
+    .update('mafia-user-join:' + String(userId))
+    .digest('hex')
+    .slice(0, 32);
+  const lockData = {
+    roomcode: 'SYSTEM_USER_JOIN_LOCK', userId: 'SYSTEM_USER_JOIN_LOCK',
+    PlayerName: 'SYSTEM', content: 'USER_JOIN_LOCK',
+    phase: 'lock', messageType: 'user_join_lock',
+    targetUserId: String(userId), isRead: false
+  };
+  try {
+    await createRow(CONFIG.messagesTable, lockData, lockId);
+  } catch (createError) {
+    let existing = null;
+    try {
+      existing = await api('/tablesdb/' + CONFIG.databaseId + '/tables/' +
+        CONFIG.messagesTable + '/rows/' + encodeURIComponent(lockId));
+    } catch (readError) { throw createError; }
+    const createdAt = Date.parse(existing.$createdAt || '');
+    if (!Number.isFinite(createdAt) || Date.now() - createdAt < 30000) {
+      throw new Error('درخواست ورود قبلی هنوز در حال انجام است؛ چند لحظه بعد دوباره تلاش کن.');
+    }
+    await deleteRow(CONFIG.messagesTable, lockId);
+    await createRow(CONFIG.messagesTable, lockData, lockId);
+  }
+  try {
+    return await operation();
+  } finally {
+    try { await deleteRow(CONFIG.messagesTable, lockId); }
+    catch (unlockError) {
+      console.error('User join lock release failed:', unlockError?.message || unlockError);
+    }
+  }
+}
+
 async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const code = clean(roomcode, 20).toUpperCase();
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
-  return withRoomJoinLock(code, async () => {
+  return withUserJoinLock(userId, async () => {
+  // هر حساب فقط می‌تواند هم‌زمان عضو یک اتاق فعال باشد.
+  const memberships = await listRows(CONFIG.playersTable, [
+    equalQuery('UserId', userId)
+  ]);
+  for (const membership of memberships) {
+    const membershipCode = clean(membership.roomcode, 20).toUpperCase();
+    if (!membershipCode || membershipCode === code) continue;
+    const otherRoom = await getRoom(membershipCode);
+    const otherStatus = String(otherRoom?.status || '').toLowerCase();
+    const otherPhase = String(otherRoom?.currentphase || '').toLowerCase();
+    if (!otherRoom || ['closed', 'finished'].includes(otherStatus) ||
+        ['closed', 'finished'].includes(otherPhase)) {
+      await deleteRow(CONFIG.playersTable, membership.$id);
+      continue;
+    }
+    throw new Error('ابتدا از اتاق قبلی خارج شو؛ هر بازیکن فقط می‌تواند هم‌زمان در یک اتاق باشد.');
+  }
+
   const room = await getRoom(code);
   if (!room) throw new Error('اتاق پیدا نشد.');
 
