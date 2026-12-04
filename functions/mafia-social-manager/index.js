@@ -337,8 +337,9 @@ async function withUserJoinLock(userId, operation) {
 async function ensureRoomPlayer(userId, roomcode, body = {}) {
   const code = clean(roomcode, 20).toUpperCase();
   if (!code) throw new Error('کد اتاق ارسال نشده است.');
-  return withUserJoinLock(userId, async () => {
-  // هر حساب فقط می‌تواند هم‌زمان عضو یک اتاق فعال باشد.
+  return withUserJoinLock(userId, async () => withRoomJoinLock(code, async () => {
+  // قفل حساب از عضویت هم‌زمان یک کاربر در چند اتاق جلوگیری می‌کند؛
+  // قفل اتاق نیز شمارش ظرفیت و ساخت صندلی را برای همه کاربران سریالی می‌کند.
   const memberships = await listRows(CONFIG.playersTable, [
     equalQuery('UserId', userId)
   ]);
@@ -455,7 +456,7 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     created = await createRow(CONFIG.playersTable, playerData);
   }
   return { success: true, playerRow: created, room, settings };
-  });
+  }));
 }
 
 async function setPlayerReady(userId, roomcode, requestedReady) {
