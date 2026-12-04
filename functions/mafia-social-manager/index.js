@@ -303,7 +303,7 @@ async function withUserJoinLock(userId, operation) {
     .digest('hex')
     .slice(0, 32);
   const lockData = {
-    roomcode: 'SYSTEM_USER_JOIN_LOCK', userId: 'SYSTEM_USER_JOIN_LOCK',
+    roomcode: 'SYS_USER_JOIN', userId: 'SYSTEM_USER_JOIN_LOCK',
     PlayerName: 'SYSTEM', content: 'USER_JOIN_LOCK',
     phase: 'lock', messageType: 'user_join_lock',
     targetUserId: String(userId), isRead: false
