@@ -404,15 +404,18 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
     if (!valid) throw new Error('رمز اتاق خصوصی اشتباه است.');
   }
 
-  const profileResult = await getMyProfile(userId);
-  const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
-  const minimumLevel = Math.max(
-    settings.lobbyMode === 'professional' ? 3 : 1,
-    Number(settings.minimumPlayerLevel) || 1
-  );
-  // سطح حداقلی برای صندلی بازیکنان است؛ میزبان مالک اتاق است و صندلی نمی‌گیرد.
-  if (room.hostId !== userId && playerLevel < minimumLevel) {
-    throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
+  // میزبان مالک اتاق است و صندلی بازیکن نمی‌گیرد؛ ورود او نباید به
+  // وجود پروفایل، سطح حساب یا محدودیت سطح لابی وابسته باشد.
+  if (!isHost) {
+    const profileResult = await getMyProfile(userId);
+    const playerLevel = Math.max(1, Number(profileResult.profile?.level) || 1);
+    const minimumLevel = Math.max(
+      settings.lobbyMode === 'professional' ? 3 : 1,
+      Number(settings.minimumPlayerLevel) || 1
+    );
+    if (playerLevel < minimumLevel) {
+      throw new Error('ورود به این اتاق نیازمند سطح ' + minimumLevel + ' است. سطح فعلی شما: ' + playerLevel);
+    }
   }
 
   const playerName = clean(body.PlayerName || 'بازیکن', 50) || 'بازیکن';
