@@ -58,3 +58,18 @@ body.menu-subpage-open #mainMenu,body.menu-subpage-open #entry,body.menu-subpage
  }
 }
 @media(prefers-reduced-motion:reduce){#menuInfo,#adminPanel,#storePanel,#familiesPanel,#mafiaProgressHub,#mafiaLuckyWheel,#forumPanel{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Independent lobby destination pages */
+.mm-lobby-action-nav{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0 20px}
+.mm-lobby-destination{display:flex;align-items:center;gap:13px;width:100%;min-height:76px;padding:13px 15px;border:1px solid #a98245;border-radius:16px;background:linear-gradient(120deg,#211a10,#0d0c0a 70%);color:#f3dfb8;text-align:right;box-shadow:0 8px 22px #0005}
+.mm-lobby-destination:active{transform:scale(.99)}
+.mm-lobby-destination-icon{display:grid;place-items:center;flex:0 0 43px;height:43px;border:1px solid #bd914b88;border-radius:13px;background:#bd914b1c;color:#f2cf8a;font-size:23px}
+.mm-lobby-destination b,.mm-lobby-destination small{display:block}
+.mm-lobby-destination b{font-size:14px;color:#f4dba9}
+.mm-lobby-destination small{margin-top:5px;font-size:10px;color:#b9a98b}
+.mm-lobby-destination i{margin-right:auto;color:#e3bb6c;font-size:20px;font-style:normal}
+.mm-lobby-page-back{display:block;width:100%;min-height:43px;margin:0 0 14px;padding:8px 14px;border:1px solid #bd914b;border-radius:12px;background:linear-gradient(135deg,#2c2112,#090909);color:#ffe2a2;font:inherit;font-size:13px}
+#lobbyWorkspace #joinRoomPage,#lobbyWorkspace #publicRoomsPage,#lobbyWorkspace #roomCreationSettings{scroll-margin-top:12px}
+#lobbyWorkspace #joinRoomPage:not(.hidden),#lobbyWorkspace #publicRoomsPage:not(.hidden),#lobbyWorkspace #roomCreationSettings:not(.hidden){width:100%;max-width:900px;margin:12px auto 24px}
+@media(min-width:700px){.mm-lobby-action-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.mm-lobby-destination{min-height:112px;align-items:flex-start;flex-wrap:wrap}.mm-lobby-destination i{margin-right:0;margin-left:auto}}
