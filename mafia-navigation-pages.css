@@ -193,3 +193,131 @@ body.mm-picker-page-open{overflow:hidden!important}
 .mm-picker-page-header{grid-column:1/-1;position:sticky;top:calc(-16px - env(safe-area-inset-top));z-index:3;display:flex;flex-direction:column;gap:8px;padding-bottom:10px;background:linear-gradient(180deg,#1a120b 82%,transparent)}
 .mm-picker-page-header h2{margin:0;color:#e7c477;font-size:19px;text-align:center}
 .mm-fullscreen-picker .preset-avatar-option{min-width:0;min-height:110px}
+
+
+/* MAFIA MAN — unified lobby backgrounds and strict card clipping */
+#entry.mafia-lobby,
+#lobbyChooser,
+#lobbyWorkspace,
+#lobbyWorkspace #publicRoomsPage{
+  background-color:#080807!important;
+  background-image:
+    radial-gradient(ellipse at 50% 0%,rgba(166,119,43,.16),transparent 46%),
+    linear-gradient(160deg,#12100c 0%,#080807 58%,#100c07 100%)!important;
+  background-repeat:no-repeat!important;
+  background-size:cover!important;
+}
+#lobbyWorkspace #publicRooms{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:14px!important;
+  width:100%!important;
+  min-width:0!important;
+  overflow:visible!important;
+}
+#lobbyWorkspace #publicRooms .room-card,
+#lobbyWorkspace #publicRooms .room-card.luxury-room{
+  position:relative!important;
+  isolation:isolate!important;
+  display:grid!important;
+  grid-template-columns:minmax(96px,34%) minmax(0,1fr)!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  contain:paint!important;
+  border:1px solid #a77b35!important;
+  border-radius:16px!important;
+  background-color:#100d08!important;
+  background-image:linear-gradient(125deg,#21180d 0%,#100e0b 58%,#080808 100%)!important;
+  background-clip:padding-box!important;
+  box-shadow:0 9px 26px #000b,inset 0 1px #fff1!important;
+}
+#lobbyWorkspace #publicRooms .room-card::before,
+#lobbyWorkspace #publicRooms .room-card::after{
+  content:none!important;
+  display:none!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-image{
+  position:relative!important;
+  display:block!important;
+  min-width:0!important;
+  min-height:160px!important;
+  height:100%!important;
+  overflow:hidden!important;
+  isolation:isolate!important;
+  background:#080808!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-image img{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-width:none!important;
+  object-fit:cover!important;
+  object-position:center!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-image::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  pointer-events:none!important;
+  background:linear-gradient(0deg,rgba(5,5,5,.88),rgba(5,5,5,.04) 76%)!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-tag{
+  z-index:2!important;
+  max-width:calc(100% - 16px)!important;
+  overflow-wrap:anywhere!important;
+}
+#lobbyWorkspace #publicRooms .room-card-content{
+  position:relative!important;
+  z-index:2!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:8px!important;
+  min-width:0!important;
+  max-width:100%!important;
+  padding:12px!important;
+  overflow-wrap:anywhere!important;
+  background:linear-gradient(145deg,rgba(32,24,13,.98),rgba(9,9,8,.99))!important;
+}
+#lobbyWorkspace #publicRooms .room-host,
+#lobbyWorkspace #publicRooms .room-code,
+#lobbyWorkspace #publicRooms .room-details,
+#lobbyWorkspace #publicRooms .room-waiting{
+  min-width:0!important;
+  overflow-wrap:anywhere!important;
+}
+#lobbyWorkspace #publicRooms .room-detail-chip{
+  max-width:100%!important;
+  overflow-wrap:anywhere!important;
+}
+#lobbyWorkspace #publicRooms .room-enter-button{
+  position:relative!important;
+  z-index:3!important;
+  width:100%!important;
+  max-width:100%!important;
+}
+@media(max-width:430px){
+  #lobbyWorkspace #publicRooms .room-card,
+  #lobbyWorkspace #publicRooms .room-card.luxury-room{
+    grid-template-columns:minmax(88px,31%) minmax(0,1fr)!important;
+    border-radius:14px!important;
+  }
+  #lobbyWorkspace #publicRooms .room-scenario-image{min-height:150px!important}
+  #lobbyWorkspace #publicRooms .room-card-content{padding:9px!important;gap:7px!important}
+}
+@media(max-width:340px){
+  #lobbyWorkspace #publicRooms .room-card,
+  #lobbyWorkspace #publicRooms .room-card.luxury-room{
+    grid-template-columns:minmax(78px,29%) minmax(0,1fr)!important;
+  }
+  #lobbyWorkspace #publicRooms .room-scenario-image{min-height:145px!important}
+}
