@@ -1,61 +1,65 @@
-/* MAFIA MAN — unified, isolated full-screen page navigation */
+/* MAFIA MAN — central full-screen navigation controller */
 (function(){
  'use strict';
  const $=id=>document.getElementById(id);
  const pageIds=['menuInfo','adminPanel','storePanel','familiesPanel','mafiaProgressHub','mafiaLuckyWheel','forumPanel'];
  const baseIds=['mainMenu','entry','game'];
- const pageClasses=['menu-modal','admin-panel','panel','families-panel','mafia-hub','lucky-wheel-overlay','forum-panel'];
- function visible(el){return !!el&&!el.classList.contains('hidden')&&el.style.display!=='none'&&!el.hidden}
- function hidePage(el){
+ const isShown=el=>!!el&&!el.classList.contains('hidden')&&!el.hidden&&el.style.display!=='none';
+ function hide(el){
   if(!el)return;
   el.classList.add('hidden');
   el.hidden=true;
   if(el.id==='mafiaLuckyWheel')el.style.display='none';
  }
- function showPage(id){
-  const target=$(id); if(!target)return;
-  pageIds.forEach(key=>{const el=$(key);if(el&&el!==target)hidePage(el)});
-  baseIds.forEach(key=>{const el=$(key);if(el)el.classList.add('hidden')});
-  target.hidden=false;
-  target.removeAttribute('hidden');
-  target.classList.remove('hidden');
-  target.style.removeProperty('display');
-  if(id==='mafiaLuckyWheel')target.style.display='grid';
-  if(id==='menuInfo'){
-   const main=$('mainMenu'); if(main)main.classList.remove('hidden');
-  }
+ function openPage(id){
+  const page=$(id);
+  if(!page)return false;
+  pageIds.forEach(other=>{if(other!==id)hide($(other))});
+  baseIds.forEach(key=>hide($(key)));
+  page.hidden=false;
+  page.removeAttribute('hidden');
+  page.classList.remove('hidden');
+  page.style.removeProperty('display');
+  if(id==='mafiaLuckyWheel')page.style.display='grid';
   document.body.classList.add('menu-subpage-open');
   document.body.classList.remove('mafia-entry-open');
-  window.scrollTo({top:0,behavior:'instant'});
+  document.body.dataset.mafiaPage=id;
+  try{window.scrollTo({top:0,behavior:'auto'})}catch(_){}
+  return true;
  }
- function showHome(){
-  pageIds.forEach(key=>hidePage($(key)));
-  baseIds.forEach(key=>{
-   const el=$(key); if(el)el.classList.toggle('hidden',key!=='mainMenu');
-  });
+ function returnToMenu(){
+  pageIds.forEach(id=>hide($(id)));
+  $('entry')?.classList.add('hidden');
+  $('game')?.classList.add('hidden');
+  const menu=$('mainMenu');
+  if(menu){menu.hidden=false;menu.removeAttribute('hidden');menu.classList.remove('hidden');menu.style.removeProperty('display')}
   document.body.classList.remove('menu-subpage-open','mafia-entry-open');
-  window.scrollTo({top:0,behavior:'instant'});
+  delete document.body.dataset.mafiaPage;
+  try{window.scrollTo({top:0,behavior:'auto'})}catch(_){}
  }
  function wrapOpen(name,id){
   const original=window[name];
-  if(typeof original!=='function'||original.__mafiaPageWrapped)return;
+  if(typeof original!=='function'||original.__mafiaNavWrapped)return;
   const wrapped=function(){
    const result=original.apply(this,arguments);
-   if(result&&typeof result.then==='function'){
-    result.then(()=>{if(visible($(id)))showPage(id)}).catch(()=>{if(visible($(id)))showPage(id)});
-   }else if(visible($(id)))showPage(id);
+   const reveal=()=>{if(isShown($(id)))openPage(id)};
+   if(result&&typeof result.then==='function')result.then(reveal).catch(reveal);
+   else reveal();
    return result;
   };
-  wrapped.__mafiaPageWrapped=true; window[name]=wrapped;
+  Object.defineProperty(wrapped,'__mafiaNavWrapped',{value:true});
+  window[name]=wrapped;
  }
  function wrapClose(name){
   const original=window[name];
-  if(typeof original!=='function'||original.__mafiaCloseWrapped)return;
+  if(typeof original!=='function'||original.__mafiaNavCloseWrapped)return;
   const wrapped=function(){
    const result=original.apply(this,arguments);
-   showHome(); return result;
+   returnToMenu();
+   return result;
   };
-  wrapped.__mafiaCloseWrapped=true;window[name]=wrapped;
+  Object.defineProperty(wrapped,'__mafiaNavCloseWrapped',{value:true});
+  window[name]=wrapped;
  }
  wrapOpen('openGameSettings','menuInfo');
  wrapOpen('openPlayerProfile','menuInfo');
@@ -66,6 +70,6 @@
  wrapOpen('openMafiaHub','mafiaProgressHub');
  wrapOpen('openLuckyWheel','mafiaLuckyWheel');
  ['closeMenuSection','closeAdminPanel','closeStore','closeFamilies','closeForum','closeMafiaHub','closeLuckyWheel'].forEach(wrapClose);
- window.mafiaShowDedicatedPage=showPage;
- window.mafiaReturnToMainMenu=showHome;
+ window.mafiaShowDedicatedPage=openPage;
+ window.mafiaReturnToMainMenu=returnToMenu;
 })();
