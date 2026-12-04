@@ -4480,6 +4480,7 @@ async function syncAdminMenuVisibility(){
 function showMainGameScreen(){
   const welcome=$('welcome');
   const app=$('app');
+  document.body.classList.remove('registration-screen-active');
   if(welcome){
     welcome.classList.add('hidden');
     welcome.hidden=true;
@@ -4489,11 +4490,14 @@ function showMainGameScreen(){
   if(app){
     app.hidden=false;
     app.classList.remove('hidden');
+    app.style.removeProperty('display');
     app.removeAttribute('aria-hidden');
   }
   $('mainMenu')?.classList.remove('hidden');
   $('entry')?.classList.add('hidden');
   $('game')?.classList.add('hidden');
+  $('lobbyChooser')?.classList.remove('hidden');
+  $('lobbyWorkspace')?.classList.add('hidden');
 }
 
 async function guestLogin() {
@@ -9894,8 +9898,39 @@ button.secondary,.menu-subpage-back,.room-builder-close{border:1px solid var(--m
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
-<link rel="stylesheet" href="./mafia-navigation-pages.css?v=20261204-4">
-<script src="./mafia-navigation-pages.js?v=20261204-4"></script>
+<style id="mafia-registration-lobby-isolation-v1">
+/* Registration and game application are mutually exclusive screens */
+body.registration-screen-active #app,
+body.registration-screen-active #mainMenu,
+body.registration-screen-active #entry,
+body.registration-screen-active #game,
+body.registration-screen-active #menuInfo,
+body.registration-screen-active #adminPanel,
+body.registration-screen-active #storePanel,
+body.registration-screen-active #familiesPanel,
+body.registration-screen-active #mafiaProgressHub,
+body.registration-screen-active #mafiaLuckyWheel,
+body.registration-screen-active #forumPanel{
+ display:none!important;visibility:hidden!important;pointer-events:none!important
+}
+body.registration-screen-active #welcome{
+ display:block!important;visibility:visible!important;pointer-events:auto!important
+}
+body.registration-screen-active{overflow-x:hidden!important}
+</style>
+<script id="mafia-registration-lobby-isolation-init">
+(function(){
+ const b=document.body,w=document.getElementById('welcome'),a=document.getElementById('app');
+ if(w&&!w.classList.contains('hidden')&&!w.hidden&&(a?.classList.contains('hidden')||a?.hidden)){
+  b.classList.add('registration-screen-active');
+  a?.classList.add('hidden');
+  if(a)a.hidden=true;
+ }
+})();
+</script>
+
+<link rel="stylesheet" href="./mafia-navigation-pages.css?v=20261204-5">
+<script src="./mafia-navigation-pages.js?v=20261204-5"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
