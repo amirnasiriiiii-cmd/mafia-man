@@ -136,7 +136,7 @@ else pass('Start gate requires every member to be ready');
 
 // Phase transitions may be requested by any current room member only after
 // the server-side timer expires; the database phase lock prevents duplicates.
-const advanceBlock = role.match(/if \(action === 'advancePhase'\) \{([\\s\\S]{0,900})/);
+const advanceBlock = role.match(/if \(action === 'advancePhase'\) \{([\s\S]{0,900})/);
 if (!advanceBlock || !/players\.some\(player => player\.UserId === userId\)/.test(advanceBlock[1]) ||
     /if \(!isModerator\)/.test(advanceBlock[1])) {
   fail('Expired phase transition must be available to room members, not only the moderator');
