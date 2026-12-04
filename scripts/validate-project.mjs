@@ -162,6 +162,19 @@ const winnerRule = /if\s*\(mafiaAlive\s*===\s*0\)[\s\S]{0,300}independentAlive\s
 if (!winnerRule) fail('Mafia and independent victory conditions are not present as agreed');
 else pass('Mafia parity and independent victory conditions are present');
 
+const engineMafiaRoles = role.match(/const MAFIA_ROLES = \[([\s\S]*?)\]/);
+const recordedMafiaRoles = html.match(/const mafia=\[([^\]]+)\]\.includes\(myRole\)/);
+const engineMafiaSet = engineMafiaRoles ? [...engineMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
+const recordedMafiaSet = recordedMafiaRoles ? [...recordedMafiaRoles[1].matchAll(/'([^']+)'/g)].map(match => match[1]).sort() : [];
+const sameMafiaRoles = engineMafiaSet.length === recordedMafiaSet.length &&
+  engineMafiaSet.every((value, index) => value === recordedMafiaSet[index]);
+if (!sameMafiaRoles ||
+    !/const ind=\['independent','jack'\]\.includes\(myRole\)/.test(html) ||
+    !/room\.winner==='jack'&&myRole==='jack'/.test(html) ||
+    !/room\.winner==='jack'\?'پیروزی جک'/.test(html)) {
+  fail('Post-game win statistics must match mafia/independent factions and the Jack victory rule');
+} else pass('Post-game win statistics match engine factions, including NATO, hostage-taker and Jack');
+
 if (!/next\s*===\s*'defense'[\s\S]{0,100}\?\s*C\.defense/.test(role) || !/defense:\s*60/.test(role)) {
   fail('Defense phase must remain exactly 60 seconds');
 } else pass('Defense phase is fixed at 60 seconds');
