@@ -1,0 +1,132 @@
+/* MAFIA MAN — adaptive screen sizing
+   Automatically fits phones, tablets and desktop without user zoom settings. */
+:root{
+  --mm-safe-top:env(safe-area-inset-top,0px);
+  --mm-safe-right:env(safe-area-inset-right,0px);
+  --mm-safe-bottom:env(safe-area-inset-bottom,0px);
+  --mm-safe-left:env(safe-area-inset-left,0px);
+  --mm-screen-gutter:clamp(10px,2.8vw,24px);
+  --mm-control-height:clamp(44px,6.2vh,54px);
+}
+html{
+  width:100%;
+  min-width:0;
+  min-height:100%;
+  min-height:100dvh;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  scroll-padding-top:var(--mm-safe-top);
+}
+body{
+  width:100%;
+  min-width:0;
+  min-height:100vh;
+  min-height:100dvh;
+  margin:0;
+  overflow-x:clip;
+  padding-left:var(--mm-safe-left);
+  padding-right:var(--mm-safe-right);
+}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg{max-width:100%}
+button,input,select,textarea{max-width:100%;font-size:16px}
+button,[role="button"]{touch-action:manipulation}
+#mainMenu:not(.hidden),#entry:not(.hidden),#game:not(.hidden){
+  width:100%;
+  min-width:0;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow-x:clip!important;
+  overflow-y:visible!important;
+  padding-top:var(--mm-safe-top);
+  padding-bottom:calc(12px + var(--mm-safe-bottom));
+}
+#welcome,#mainMenu,#entry,#game,#lobbyWorkspace,#lobbyChooser,
+#menuInfo,#adminPanel,#storePanel,#familiesPanel,#forumPanel,
+#mafiaProgressHub,#mafiaLuckyWheel{
+  min-width:0!important;
+  max-width:100%!important;
+}
+#game .royal-room,#game .royal-stage,#game .royal-bottom-bar,
+#game .royal-chat-area,#game .royal-voice-area,
+#game #players,#game #actionArea,#game #moderatorArea{
+  min-width:0!important;
+  max-width:100%!important;
+}
+#game button,#entry button,#welcome button,#mainMenu button{
+  min-height:var(--mm-control-height);
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+#game input,#game select,#game textarea,
+#entry input,#entry select,#entry textarea,
+#welcome input,#welcome select,#welcome textarea{
+  min-width:0;
+  max-width:100%;
+  min-height:44px;
+}
+#game :where(h1,h2,h3,p,small,strong,span,label,li){
+  overflow-wrap:anywhere;
+}
+#game .royal-player-list>li,
+#lobbyWorkspace .room-card,
+#lobbyWorkspace .room-card-content{
+  min-width:0;
+  max-width:100%;
+}
+#game .royal-bottom-bar{
+  grid-template-columns:minmax(0,1fr) minmax(0,104px)!important;
+}
+#game .royal-chat-area,#game .royal-voice-area{width:100%;min-width:0}
+#game .royal-chat-compose{display:flex;min-width:0}
+#game .royal-chat-compose input{flex:1 1 0;min-width:0}
+#game .royal-chat-compose button{flex:0 0 auto}
+#game .royal-ptt-button{max-width:100%}
+@media(max-width:600px){
+  :root{--mm-screen-gutter:12px;--mm-control-height:46px}
+  body{font-size:clamp(14px,3.7vw,16px)}
+  #welcome{
+    width:calc(100% - 2*var(--mm-screen-gutter))!important;
+    max-width:520px!important;
+    margin:12px auto!important;
+    padding:clamp(14px,4vw,22px)!important;
+  }
+  #mainMenu:not(.hidden),#entry:not(.hidden),#game:not(.hidden){
+    padding-left:var(--mm-screen-gutter)!important;
+    padding-right:var(--mm-screen-gutter)!important;
+  }
+  #game .royal-room{padding:clamp(8px,2.5vw,14px)!important}
+  #game .royal-bottom-bar{
+    grid-template-columns:minmax(0,1fr) minmax(76px,26vw)!important;
+    gap:clamp(5px,1.8vw,9px)!important;
+  }
+  #game .royal-chat-messages{max-width:100%;overflow-x:hidden;overflow-y:auto}
+  #lobbyWorkspace,#lobbyChooser{width:100%;max-width:100%;min-width:0}
+  #lobbyWorkspace .panel,#lobbyWorkspace .luxury-panel{min-width:0}
+}
+@media(max-width:380px){
+  :root{--mm-screen-gutter:9px}
+  #game .royal-bottom-bar{grid-template-columns:minmax(0,1fr) 76px!important}
+  #game .royal-ptt-button{width:52px!important;height:52px!important}
+  #game .royal-player-list>li{gap:7px!important;padding-inline:8px!important}
+  #lobbyWorkspace #publicRooms .room-card{grid-template-columns:minmax(72px,28%) minmax(0,1fr)!important}
+}
+@media(max-width:330px){
+  #game .royal-bottom-bar{grid-template-columns:minmax(0,1fr)!important}
+  #game .royal-voice-area{border-top:1px solid var(--mm-line);padding-top:8px}
+  #welcome .auth-demographics-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(orientation:landscape) and (max-height:500px){
+  #mainMenu:not(.hidden),#entry:not(.hidden),#game:not(.hidden){
+    min-height:100dvh!important;
+    height:auto!important;
+  }
+  #welcome{max-height:none;overflow:visible}
+  #game .royal-room{padding:8px!important}
+  #game .royal-ptt-button{width:48px!important;height:48px!important}
+}
+@supports not (overflow:clip){
+  body{overflow-x:hidden}
+}
