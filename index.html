@@ -6997,6 +6997,11 @@ $('gamePanel').classList.toggle(
    currentDefenseTargetId=state?.room?.defenseTargetId||'';
    hasNightWeapon=state?.hasGun===true;
    window.__nostradamusState=state?.nostradamus||{checks:[],alignment:''};
+   if(myRole==='nostradamus'&&window.__nostradamusState.alignment){
+    const roleCard=$('myRole');
+    roleCard?.classList.remove('role-town','role-mafia');
+    roleCard?.classList.add(window.__nostradamusState.alignment==='mafia'?'role-mafia':'role-town');
+   }
   }else{
    $('timer').textContent='۶۰';
    secondsLeft=60;
@@ -8702,7 +8707,6 @@ if(typeof old==='function')window.renderVictoryPanel=function(room){
   .catch(e=>console.warn('Match result:',e))
   .finally(()=>pending.delete(ref));
 };
-if(typeof old==='function')window.renderVictoryPanel=function(room){old.apply(this,arguments);if(!room||!(room.status==='finished'||room.currentphase==='finished')||!userId||!currentRoom)return;const ref=currentRoom+':'+userId;if(recorded.has(ref))return;recorded.add(ref);const mafia=['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'].includes(myRole),ind=['independent','jack'].includes(myRole);const won=(room.winner==='mafia'&&mafia)||(room.winner==='citizens'&&!mafia&&!ind)||(room.winner==='independent'&&ind)||(room.winner==='jack'&&myRole==='jack');req('recordHubEvent',{type:'game_result',referenceId:ref,title:'بازی '+currentRoom,payload:{roomcode:currentRoom,winner:room.winner,winnerLabel:room.winner==='mafia'?'پیروزی مافیا':room.winner==='citizens'?'پیروزی شهروندان':room.winner==='independent'?'پیروزی مستقل':room.winner==='jack'?'پیروزی جک':'بدون برنده',won,role:myRole}}).catch(e=>console.warn('Match result:',e))};
 })();
 
 /* MAFIA MAN daily lucky wheel */
