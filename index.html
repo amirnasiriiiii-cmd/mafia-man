@@ -6771,6 +6771,10 @@ function renderNightControls(area,targets){
   Object.entries(ROLE_NAMES).forEach(([key,value])=>{const option=document.createElement('option');option.value=key;option.textContent=value;guess.append(option);});
   area.append(guess);runAction('ثبت حدس ناتو');return;
  }
+ if(role==='jack'){
+  addNote(area,'هر شب یک بازیکن زنده را طلسم کن. هدف دو شب پیاپی تکرار نمی‌شود؛ طلسم توانایی‌های هدف را مسدود نمی‌کند. اگر سه بازیکن زنده طلسم‌شده باشند و جک زنده بماند، جک برنده می‌شود.');
+  if(addTargetControl(targets,'بازیکن برای طلسم'))runAction('ثبت طلسم جک');return;
+ }
  if(role==='hostage_taker'){
   addNote(area,'گروگان‌گیر می‌تواند توانایی شبانه خود را روی یک بازیکن زنده اجرا کند.');
   if(addTargetControl(targets,'هدف گروگان‌گیری'))runAction('ثبت گروگان‌گیری');return;
