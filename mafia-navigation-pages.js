@@ -237,7 +237,6 @@
 
  window.mafiaShowDedicatedPage=openPage;
  window.mafiaReturnToMainMenu=returnToMenu;
-})();
  // Small pickers are pages too: never expand them underneath the form.
  function openPickerPage(id,title){
   const panel=$(id);if(!panel)return;
@@ -288,3 +287,4 @@
   const wrapped=function(){const result=originalPresetSave.apply(this,arguments);const closeIfSaved=()=>{if($('presetAvatarPanel')?.hidden)closePickerPage('presetAvatarPanel')};if(result&&typeof result.then==='function')result.then(closeIfSaved);else closeIfSaved();return result};
   Object.defineProperty(wrapped,'__mafiaPickerWrapped',{value:true});window.savePresetAvatar=wrapped;
  }
+})();
