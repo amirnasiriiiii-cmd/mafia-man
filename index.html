@@ -6418,7 +6418,8 @@ async function loadPublicRooms() {
 
       const status = document.createElement('div');
       status.className = 'room-waiting';
-      status.textContent = '● در انتظار بازیکن';
+      const roomIsFull = item.playerCount >= maxPlayers;
+      status.textContent = roomIsFull ? '● ظرفیت تکمیل است' : '● در انتظار بازیکن';
 
       const details = document.createElement('div');
       details.className = 'room-details';
@@ -6459,7 +6460,6 @@ async function loadPublicRooms() {
 
       const enterButton = document.createElement('button');
       enterButton.className = 'room-enter-button';
-      const roomIsFull = item.playerCount >= maxPlayers;
 
 enterButton.textContent = roomIsFull
   ? 'ظرفیت تکمیل است'
