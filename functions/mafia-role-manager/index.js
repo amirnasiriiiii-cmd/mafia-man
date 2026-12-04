@@ -876,14 +876,21 @@ async function checkWinner() {
         missingIndependentCount -
         players.length;
 
-      const removableRolePriority = [
-        'citizen',
-        'armored',
-        'gunner',
-        'journalist',
-        'guard',
-        'sniper'
-      ];
+      // فقط نقش‌های انعطاف‌پذیر حذف می‌شوند؛ نقش‌های هویتی هر سناریو
+      // تا حد امکان حفظ می‌شوند. ترتیب حذف برای هر سناریو جداگانه تنظیم شده است.
+      const removableByScenario = {
+        commando: ['citizen', 'gunner', 'guard'],
+        negotiation: ['citizen', 'armored', 'journalist'],
+        shadow_family: ['citizen', 'armored', 'journalist'],
+        blood_contract: ['armored', 'citizen', 'gunner'],
+        blackout: ['journalist', 'citizen', 'gunner'],
+        double_agent: ['armored', 'citizen', 'guard'],
+        jack: ['citizen', 'journalist', 'sniper'],
+        nostradamus: ['citizen', 'armored', 'journalist']
+      };
+      const removableRolePriority =
+        removableByScenario[scenario] ||
+        ['citizen', 'armored', 'gunner', 'journalist', 'guard', 'sniper'];
 
       for (const removableRole of removableRolePriority) {
         while (overflow > 0) {
@@ -898,7 +905,7 @@ async function checkWinner() {
       if (overflow > 0) {
         return res.json({
           success: false,
-          message: 'ترکیب نقش‌های این سناریو با سهمیه مافیا و مستقل‌ها سازگار نیست؛ شروع بازی متوقف شد.'
+          message: 'تعداد نقش‌های ویژه این سناریو برای تعداد بازیکنان اتاق بیش از ظرفیت است؛ ترکیب بدون حذف نقش اصلی قابل تنظیم نیست.'
         }, 400);
       }
 
@@ -916,7 +923,28 @@ async function checkWinner() {
         selected.push('citizen');
       }
 
-      selected = selected.slice(0, players.length);
+      // کنترل نهایی؛ هیچ نقشی نباید با برش آرایه به‌صورت خاموش حذف شود.
+      const finalMafiaCount = selected.filter(role =>
+        MAFIA_ROLES.includes(role)
+      ).length;
+      const finalIndependentCount = selected.filter(role =>
+        ['independent', 'jack'].includes(role)
+      ).length;
+      const godfatherCount = selected.filter(role =>
+        role === 'godfather'
+      ).length;
+
+      if (
+        selected.length !== players.length ||
+        finalMafiaCount !== targetMafiaCount ||
+        finalIndependentCount !== targetIndependentCount ||
+        godfatherCount !== 1
+      ) {
+        return res.json({
+          success: false,
+          message: 'کنترل نهایی ترکیب نقش‌ها ناموفق بود؛ برای جلوگیری از شروع با نقش‌های ناقص، بازی شروع نشد.'
+        }, 500);
+      }
 
       const assignments = selected.map((role, index) => ({
         roomcode,
