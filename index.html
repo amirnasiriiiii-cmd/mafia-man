@@ -3372,6 +3372,28 @@ body:has(#welcome:not(.hidden))>main{
  #inlineLobbyArea .lobby-choice{min-height:190px;padding:16px 12px}
 }
 </style>
+
+<style id="mafia-dedicated-lobby-screen-v1">
+/* هر لابی پس از انتخاب، یک صفحه مستقل تمام‌صفحه است؛ نه ادامه صفحه انتخاب لابی */
+#entry #lobbyWorkspace:not(.hidden){
+  position:fixed!important;inset:0!important;z-index:100010!important;
+  width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+  min-height:100dvh!important;margin:0!important;
+  padding:max(12px,env(safe-area-inset-top)) 12px max(18px,env(safe-area-inset-bottom))!important;
+  overflow-y:auto!important;overscroll-behavior:contain!important;
+  box-sizing:border-box!important;
+  background:radial-gradient(ellipse at 50% -8%,#8a642b36,transparent 42%),linear-gradient(155deg,#11100e 0%,#080807 58%,#15100a 100%)!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+#entry #lobbyWorkspace:not(.hidden)>.workspace-top{
+  position:sticky!important;top:0!important;z-index:20!important;
+  padding:8px 0 14px!important;background:linear-gradient(180deg,#100e0b 75%,transparent)!important;
+}
+#entry #lobbyWorkspace:not(.hidden)>.luxury-panel,
+#entry #lobbyWorkspace:not(.hidden)>section,
+#entry #lobbyWorkspace:not(.hidden)>div:not(.workspace-top){max-width:1120px;margin-left:auto;margin-right:auto}
+#entry #lobbyWorkspace:not(.hidden)~*{display:none!important}
+</style>
 </head>
 <body>
 <main>
