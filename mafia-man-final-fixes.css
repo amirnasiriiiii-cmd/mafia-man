@@ -86,3 +86,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  #welcome{width:calc(100% - 16px)!important;padding:14px!important}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}}
+
+
+/* Registration form: balanced two-column demographics on phones */
+#welcome .auth-demographics-grid{
+ display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+ gap:12px!important;align-items:end!important;margin-top:4px!important
+}
+#welcome .auth-demographics-grid .auth-field{min-width:0!important}
+#welcome .auth-demographics-grid .auth-field label{margin-top:10px!important}
+#welcome .auth-demographics-grid input,
+#welcome .auth-demographics-grid select{min-width:0!important;width:100%!important}
+#welcome .auth-register-credentials{margin-top:14px!important}
+#welcome #email,#welcome #password,#welcome #loginEmail,#welcome #loginPassword{
+ direction:ltr!important;text-align:left!important;unicode-bidi:plaintext!important
+}
+#welcome #registerAccountButton:disabled,
+#welcome #loginAccountButton:disabled{opacity:.68!important;cursor:wait!important}
+#welcome #authMessage{min-height:1.8em!important;margin:12px 0 0!important;padding:0 3px!important}
+#welcome #guestPresetAvatarPanel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#welcome #guestPresetAvatarPanel[hidden]{display:none!important}
+@media(max-width:360px){
+ #welcome .auth-demographics-grid{grid-template-columns:minmax(0,1fr)!important;gap:2px!important}
+}
