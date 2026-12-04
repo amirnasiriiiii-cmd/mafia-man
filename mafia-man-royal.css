@@ -344,3 +344,72 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #forumPanel .forum-post-head time{color:#a18d6a;font-size:9px}
 #forumPanel .forum-post p{margin:10px 0 0;color:#e2d5bd;font-size:12px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
 #forumPanel .forum-empty{padding:20px;text-align:center;color:var(--mm-muted);border:1px dashed var(--mm-line);border-radius:12px}
+
+/* Final cascade: intentionally supersedes legacy inline !important theme rules. */
+body{
+ margin:0!important;padding:0!important;color:var(--mm-ink)!important;
+ background:radial-gradient(ellipse at 50% -12%,rgba(153,105,42,.22),transparent 42%),linear-gradient(160deg,#0d0e0c 0%,#070807 55%,#100d08 100%)!important;
+ font-family:Tahoma,"Segoe UI",sans-serif!important
+}
+#app{width:100%!important;max-width:1120px!important;margin:0 auto!important;padding:clamp(8px,2.4vw,24px)!important;box-sizing:border-box!important}
+#mainMenu{
+ display:block!important;width:100%!important;max-width:1120px!important;min-height:0!important;
+ margin:8px auto!important;padding:clamp(14px,3vw,26px)!important;
+ border:1px solid var(--mm-line)!important;border-radius:26px!important;
+ background:linear-gradient(155deg,rgba(29,26,19,.97),rgba(8,9,8,.98) 66%)!important;
+ box-shadow:var(--mm-shadow),inset 0 1px rgba(255,255,255,.035)!important
+}
+#mainMenu .menu-hero{
+ min-height:285px!important;margin:16px 0!important;padding:24px 12px!important;
+ border:1px solid rgba(196,153,79,.35)!important;border-radius:22px!important;
+ background:radial-gradient(ellipse at 50% 30%,rgba(168,119,46,.24),transparent 52%),linear-gradient(145deg,#21190e,#0a0b09 68%)!important;
+ box-shadow:inset 0 0 35px rgba(0,0,0,.4),0 14px 36px #0009!important
+}
+#mainMenu .menu-crown{color:#f0d18a!important;font-size:58px!important;text-shadow:0 0 30px rgba(222,177,88,.55)!important}
+#mainMenu .menu-title{color:#f4e7ca!important;font:900 clamp(29px,7vw,46px) Georgia,serif!important;letter-spacing:.14em!important}
+#mainMenu .menu-subtitle{color:#c3a36a!important;font-size:9px!important;letter-spacing:.28em!important}
+#mainMenu .menu-columns{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:16px 0 0!important}
+#mainMenu .menu-tile{
+ display:flex!important;min-height:94px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ padding:12px 6px!important;border:1px solid #6f5630!important;border-radius:15px!important;
+ background:linear-gradient(145deg,#211b10,#0b0c0b 75%)!important;color:#ead9b8!important;
+ font-size:11px!important;font-weight:800!important;box-shadow:0 8px 20px #0007,inset 0 1px #fff1!important
+}
+#mainMenu .menu-tile>span{font-size:25px!important;color:#e4c27c!important}
+#mainMenu .menu-side{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+#entry.mafia-lobby{
+ position:relative!important;inset:auto!important;z-index:auto!important;
+ display:block!important;width:100%!important;max-width:1120px!important;height:auto!important;min-height:0!important;
+ margin:8px auto!important;padding:clamp(12px,3vw,26px)!important;box-sizing:border-box!important;
+ border:1px solid var(--mm-line)!important;border-radius:25px!important;overflow:hidden!important;
+ background:radial-gradient(ellipse at 50% 0%,#a8792b28,transparent 43%),linear-gradient(155deg,#11110e,#070807 60%,#151006)!important
+}
+#entry .lobby-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important}
+#entry .lobby-choice{
+ display:flex!important;min-height:245px!important;flex-direction:column!important;align-items:flex-start!important;
+ padding:19px!important;border:1px solid #80643b!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#211b10,#090a09 75%)!important;text-align:right!important
+}
+#game .royal-room{
+ border:1px solid #a27e43!important;border-radius:24px!important;
+ background:radial-gradient(ellipse at 50% 0%,#76501d55,transparent 38%),linear-gradient(180deg,#11100e,#050505 75%)!important;
+ box-shadow:0 20px 55px #000c,inset 0 0 38px #d5a34b0c!important
+}
+#game .royal-bottom-bar{grid-template-columns:minmax(0,1fr) 120px!important;gap:10px!important;padding:10px!important}
+#adminPanel{
+ max-width:900px!important;margin:12px auto!important;padding:clamp(14px,3vw,26px)!important;
+ border:1px solid var(--mm-line)!important;border-radius:24px!important;
+ background:linear-gradient(145deg,#201d20,#0c0d12)!important;box-shadow:var(--mm-shadow)!important
+}
+@media(max-width:700px){
+ #mainMenu .menu-columns{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+ #mainMenu .menu-tile{min-height:80px!important}
+ #entry .lobby-grid{grid-template-columns:1fr!important}
+ #entry .lobby-choice{min-height:190px!important}
+ #game .royal-bottom-bar{grid-template-columns:minmax(0,1fr) 104px!important;gap:7px!important;padding:8px!important}
+}
+@media(max-width:390px){
+ #mainMenu .menu-columns{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #mainMenu .menu-side{grid-template-columns:1fr!important}
+ #game .royal-bottom-bar{grid-template-columns:minmax(0,1fr) 92px!important}
+}
