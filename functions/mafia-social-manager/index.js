@@ -480,7 +480,8 @@ async function setPlayerReady(userId, roomcode, requestedReady) {
 }
 
 async function updatePlayerDetails(userId, roomcode, body = {}) {
-  const { me } = await checkMembership(roomcode, userId);
+  const { me, isHost } = await checkMembership(roomcode, userId);
+  if (isHost) throw new Error('گرداننده صندلی بازیکن ندارد و اطلاعات بازیکن برای او قابل ویرایش نیست.');
   const updates = {};
   if (typeof body.PlayerName === 'string') {
     const name = clean(body.PlayerName, 60);
@@ -743,14 +744,31 @@ async function getPublicRooms(mode = 'friendly') {
 }
 
 async function checkMembership(roomcode, userId) {
+  const room = await getRoom(roomcode);
+  if (!room) throw new Error('اتاق پیدا نشد.');
+
   const players = await getPlayers(roomcode);
   const me = players.find(p => p.UserId === userId);
 
-  if (!me) {
-    throw new Error('شما عضو این اتاق نیستید.');
+  // میزبان یک صندلی مستقل است؛ وجود رکورد پنهان در جدول بازیکنان
+  // نباید شرط دسترسی او به ابزارهای گردانندگی، چت و مشاهده اتاق باشد.
+  if (!me && room.hostId === userId) {
+    return {
+      players,
+      isHost: true,
+      me: {
+        UserId: userId,
+        PlayerName: clean(room.hostName || 'گرداننده', 60),
+        isAlive: false,
+        isSilenced: false,
+        isModerator: true,
+        isHost: true
+      }
+    };
   }
 
-  return { players, me };
+  if (!me) throw new Error('شما عضو این اتاق نیستید.');
+  return { players, me, isHost: room.hostId === userId };
 }
 
 function isAlive(player) {
@@ -807,8 +825,8 @@ async function sendChat(userId, roomcode, rawContent) {
     throw new Error('ارسال پیام عمومی فقط در لابی و مرحله بحث مجاز است.');
   }
 
-  const { me } = await checkMembership(roomcode, userId);
-  if (!isAlive(me)) throw new Error('بازیکن حذف‌شده اجازه ارسال پیام ندارد.');
+  const { me, isHost } = await checkMembership(roomcode, userId);
+  if (!isHost && !isAlive(me)) throw new Error('بازیکن حذف‌شده اجازه ارسال پیام ندارد.');
   if (me.isSilenced === true) throw new Error('بازیکن ساکت‌شده اجازه ارسال پیام ندارد.');
 
   const created = await createRow(CONFIG.messagesTable, {
@@ -823,7 +841,7 @@ async function sendChat(userId, roomcode, rawContent) {
   });
 
   // مأموریت گفت‌وگو فقط با پیام واقعی در مرحله بحث پیشرفت می‌کند.
-  if (phase === 'discussion') {
+  if (phase === 'discussion' && !isHost) {
     try {
       await recordSpeechActivity(userId, roomcode);
     } catch (activityError) {
@@ -1617,9 +1635,9 @@ async function getVoiceToken(userId, roomcode) {
     throw new Error('بازی فعال نیست.');
   }
 
-  const { me } = await checkMembership(roomcode, userId);
+  const { me, isHost } = await checkMembership(roomcode, userId);
 
-  if (!isAlive(me)) {
+  if (!isHost && !isAlive(me)) {
     throw new Error('بازیکن حذف‌شده اجازه دسترسی صوتی ندارد.');
   }
 
