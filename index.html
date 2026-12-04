@@ -4414,7 +4414,7 @@ const ROLE_HELP={
  citizen:'عضو شهروندان؛ در رأی‌گیری و گفتگو نقش دارد.',
  independent:'نقش مستقل با شرایط پیروزی جداگانه.',
  jack:'جک؛ هر شب یک بازیکن زنده را طلسم می‌کند. هدف دو شب پیاپی تکرار نمی‌شود؛ طلسم توانایی هدف را نمی‌بندد. اگر جک زنده بماند و سه بازیکن زنده طلسم‌شده باشند، جک برنده است.',
- nostradamus:'نوستراداموس؛ در جبهه شهروندان قرار دارد. توانایی اختصاصی این نقش هنوز در موتور بازی پیاده‌سازی نشده است.'
+  nostradamus:'نوستراداموس؛ فقط در شب اول سه بازیکن زنده و متفاوت را استعلام می‌کند. پدرخوانده در استعلام شهروند دیده می‌شود؛ سپس باید میان شهروندان و مافیا یک تیم را انتخاب کند و انتخابش قابل تغییر نیست.'
 };
 
 function requireSdk(){
@@ -6996,6 +6996,7 @@ $('gamePanel').classList.toggle(
    const state=await callRole('getState');
    currentDefenseTargetId=state?.room?.defenseTargetId||'';
    hasNightWeapon=state?.hasGun===true;
+   window.__nostradamusState=state?.nostradamus||{checks:[],alignment:''};
   }else{
    $('timer').textContent='۶۰';
    secondsLeft=60;
@@ -7219,6 +7220,25 @@ function renderNightControls(area,targets){
  if(['godfather','mafia','recruited_mafia'].includes(role)){
   addNote(area,'عملیات گروه مافیا: هدف حمله شب را انتخاب کن.');
   if(addTargetControl(targets,'هدف حمله مافیا'))runAction('ثبت حمله شب مافیا');return;
+ }
+ if(role==='nostradamus'){
+  const ns=window.__nostradamusState||{checks:[],alignment:''};
+  const checks=Array.isArray(ns.checks)?ns.checks:[];
+  addNote(area,'فقط در شب اول سه بازیکن زنده و متفاوت را بررسی کن. نتیجه‌ها فقط برای تو نمایش داده می‌شوند؛ پس از سه استعلام، تیم نهایی را انتخاب کن.');
+  checks.forEach((check,index)=>{
+   const player=roomPlayers.find(p=>p.UserId===check.targetId);
+   addNote(area,`${index+1}. ${player?.PlayerName||'بازیکن'}: ${check.result==='mafia'?'مافیا':'شهروند'}`);
+  });
+  if(ns.alignment){addNote(area,ns.alignment==='mafia'?'هم‌پیمانی نهایی: مافیا؛ انتخاب قفل شده است.':'هم‌پیمانی نهایی: شهروندان؛ انتخاب قفل شده است.');return;}
+  if(checks.length<3){
+   const used=new Set(checks.map(x=>x.targetId));
+   const options=alivePlayers.filter(p=>p.UserId!==userId&&!used.has(p.UserId));
+   if(addTargetControl(options,`بازیکن شماره ${checks.length+1} برای استعلام`))runAction('ثبت استعلام نوستراداموس');
+   return;
+  }
+  const team=document.createElement('select');team.id='nostradamusTeam';
+  [['','تیم نهایی را انتخاب کن'],['citizens','هم‌پیمانی با شهروندان'],['mafia','هم‌پیمانی با مافیا']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;team.append(option);});
+  area.append(team);addActionButton(area,'ثبت انتخاب نهایی و قفل تیم',chooseNostradamusTeam);return;
  }
  if(role==='doctor'){
   addNote(area,'دکتر می‌تواند یکی از بازیکنان زنده، حتی خودش را نجات دهد.');
@@ -7451,6 +7471,8 @@ async function nightAction(){
    if(ability)data.ability=ability;
   }
 
+   if(myRole==='nostradamus')data.ability='nostradamus_check';
+
   if(myRole==='nato'){
    const guessRole=$('guessRole')?.value;
    if(!guessRole)throw new Error('نقشی را برای حدس انتخاب کن.');
@@ -7460,6 +7482,10 @@ async function nightAction(){
   if(hasNightWeapon)data.ability='gunner_shoot';
 
   const r=await callRole('nightAction',data);
+   if(myRole==='nostradamus' && r.result){
+    const target=roomPlayers.find(p=>p.UserId===targetUserId);
+    say((target?.PlayerName||'بازیکن')+' در استعلام نوستراداموس: '+(r.result==='mafia'?'مافیا':'شهروند'));
+   }else 
   if(myRole==='detective' && typeof r.isMafia==='boolean'){
    const target=roomPlayers.find(p=>p.UserId===targetUserId);
    const targetName=target?.PlayerName||'بازیکن انتخاب‌شده';
@@ -7467,6 +7493,16 @@ async function nightAction(){
   }else{
    say(r.message||'اقدام شب ثبت شد.');
   }
+  await refreshGameState();
+ }catch(e){say(e.message)}
+}
+
+async function chooseNostradamusTeam(){
+ try{
+  const team=$('nostradamusTeam')?.value;
+  if(!team)throw new Error('ابتدا تیم نهایی را انتخاب کن.');
+  const result=await callRole('nightAction',{ability:'nostradamus_choose',team});
+  say(result.message||'انتخاب تیم ثبت شد.');
   await refreshGameState();
  }catch(e){say(e.message)}
 }
