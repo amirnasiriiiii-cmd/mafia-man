@@ -4509,7 +4509,10 @@ function showMainGameScreen(){
 }
 
 async function guestLogin() {
-  const button = $('emailMode')?.querySelector('button[onclick="guestLogin()"]');
+  const registerMode = $('registerMode');
+  const button = registerMode && !registerMode.classList.contains('hidden')
+    ? $('registerGuestButton')
+    : $('emailMode')?.querySelector('button[onclick="guestLogin()"]');
 
   if (button?.disabled) return;
 
