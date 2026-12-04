@@ -7268,7 +7268,9 @@ async function leaveRoom(showMessage=true){
   stopRoomLoops();
   clearRoomState();
   if(showMessage)say(r.message||'از اتاق خارج شدی.');
-  await loadPublicRooms();
+  // شکست به‌روزرسانی فهرست عمومی نباید خروج موفق را ناموفق جلوه دهد.
+  try{await loadPublicRooms();}
+  catch(refreshError){console.warn('Public room list refresh failed after leaving:',refreshError);}
   return true;
  }catch(e){
   say('خروج ناموفق بود: '+e.message);
