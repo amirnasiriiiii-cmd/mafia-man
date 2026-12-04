@@ -201,6 +201,36 @@
   Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
   window.backToLobbyChooser=wrapped;
  }
+
+ // Academy lessons open as their own reading screen with a dedicated return.
+ const originalTrainingLesson=window.toggleTrainingLesson;
+ if(typeof originalTrainingLesson==='function'&&!originalTrainingLesson.__mafiaDestinationWrapped){
+  const wrapped=function(lesson){
+   const root=workspace();if(!root)return originalTrainingLesson.apply(this,arguments);
+   const prior=directChildren().map(el=>[el,el.classList.contains('hidden')||el.hidden]);
+   const result=originalTrainingLesson.apply(this,arguments);
+   const source=$('trainingLessonContent');
+   if(!source)return result;
+   let page=$('trainingLessonPage');
+   if(!page){page=document.createElement('section');page.id='trainingLessonPage';page.className='panel luxury-panel';page.style.cssText='width:100%;max-width:900px;margin:12px auto 24px';root.append(page)}
+   const lessonTitle=source.querySelector('strong')?.textContent||'درس آکادمی';
+   page.replaceChildren();
+   const back=document.createElement('button');back.type='button';back.className='mm-lobby-page-back';back.textContent='← بازگشت به آکادمی';back.onclick=restoreLobbyWorkspace;
+   const title=document.createElement('h2');title.textContent=lessonTitle;
+   const body=document.createElement('div');body.className='academy-lesson-content';body.innerHTML=source.querySelector('p')?.outerHTML||'';
+   page.append(back,title,body);
+   lobbyRestore=prior;
+   directChildren().forEach(el=>{if(el!==page){el.classList.add('hidden');el.hidden=true}else{el.classList.remove('hidden');el.hidden=false}});
+   $('lobbyActionNav')?.classList.add('hidden');
+   const top=root.querySelector(':scope > .workspace-top'),topBack=top?.querySelector('button');
+   if(topBack){topBack.textContent='← بازگشت به آکادمی';topBack.onclick=restoreLobbyWorkspace}
+   page.scrollIntoView({block:'start',behavior:'auto'});
+   return result;
+  };
+  Object.defineProperty(wrapped,'__mafiaDestinationWrapped',{value:true});
+  window.toggleTrainingLesson=wrapped;
+ }
+
  window.mafiaOpenLobbySubpage=openLobbyDestination;
  window.mafiaBackToLobby=restoreLobbyWorkspace;
 
