@@ -5942,32 +5942,53 @@ function startLobbyExpiryWatch() {
     if(remaining>0)return;
 
     clearInterval(lobbyExpiryInterval);lobbyExpiryInterval=null;
-    try{
-      await closeExpiredWaitingRoom({
-        $id:currentRoomDocumentId,roomcode:currentRoom,status:'waiting',
-        currentphase:'lobby',phaseStartedAt:new Date(currentRoomCreatedAt).toISOString()
-      });
-    }catch(error){console.warn('Automatic room closure failed:',error);}
-    stopRoomLoops();
-    try { await disconnectVoice(); } catch (voiceError) {
-      console.warn('Voice disconnect after lobby expiry failed:', voiceError);
+    let closeResult = null;
+    try {
+      closeResult = await callSocial('closeExpiredWaitingRoom', { roomcode: currentRoom });
+    } catch(error) {
+      console.warn('Automatic room closure failed:', error);
     }
-    currentRoom='';
-    currentRoomDocumentId='';
-    currentRoomCreatedAt=0;
-    currentHost='';
-    myPlayerRow='';
-    ready=false;
-    isModerator=false;
-    roomPlayers=[];
-    currentPhase='lobby';
-    currentSpeakerId='';
-    window.__mafiaCurrentRoomSettings=null;
-    window.__mafiaAutoStartAttempted=false;
-    $('game')?.classList.add('hidden');
-    $('entry')?.classList.remove('hidden');
-    $('mainMenu')?.classList.remove('hidden');
-    say('این اتاق تا ۳۰ دقیقه شروع نشد و به‌صورت خودکار بسته شد.');
+
+    if (closeResult?.success === true && closeResult?.closed === true) {
+      stopRoomLoops();
+      try { await disconnectVoice(); } catch (voiceError) {
+        console.warn('Voice disconnect after lobby expiry failed:', voiceError);
+      }
+      currentRoom='';
+      currentRoomDocumentId='';
+      currentRoomCreatedAt=0;
+      currentHost='';
+      myPlayerRow='';
+      ready=false;
+      isModerator=false;
+      roomPlayers=[];
+      currentPhase='lobby';
+      currentSpeakerId='';
+      window.__mafiaCurrentRoomSettings=null;
+      window.__mafiaAutoStartAttempted=false;
+      $('game')?.classList.add('hidden');
+      $('entry')?.classList.remove('hidden');
+      $('mainMenu')?.classList.remove('hidden');
+      say(closeResult.cleanupPending
+        ? 'اتاق بسته شد؛ پاک‌سازی بعضی عضویت‌ها در سرور در انتظار تکمیل است.'
+        : 'این اتاق تا ۳۰ دقیقه شروع نشد و به‌صورت خودکار بسته شد.');
+      return;
+    }
+
+    // اگر هم‌زمان بازی شروع شده باشد، وضعیت تازه را از سرور بگیر.
+    try {
+      await refreshGameState();
+      if (!currentRoom || currentPhase !== 'lobby') return;
+    } catch(refreshError) {
+      console.warn('Room state refresh after expiry check failed:', refreshError);
+    }
+
+    // خطای شبکه یا اختلاف ساعت نباید کاربر را به‌اشتباه از اتاق خارج کند.
+    currentRoomCreatedAt = Date.now() - ROOM_LOBBY_TIMEOUT_MS + 15000;
+    const statusLabel = $('roomStatus');
+    if (statusLabel) statusLabel.textContent = 'بسته‌شدن اتاق تأیید نشد؛ تلاش دوباره تا ۱۵ ثانیه دیگر...';
+    say('بسته‌شدن اتاق از سرور تأیید نشد؛ داخل اتاق می‌مانی و دوباره بررسی می‌کنیم.');
+    startLobbyExpiryWatch();
   };
   lobbyExpiryInterval=setInterval(update,1000);
   update();
