@@ -1699,6 +1699,41 @@ async function createFriendlyRoom(userId, body) {
   return { success: true, roomId: created.$id, roomcode };
 }
 
+// پاک‌سازی امن اتاقی که ساخته شده اما میزبان وارد آن نشده است.
+async function discardUnjoinedRoom(userId, roomcode) {
+  const code = clean(roomcode, 20).toUpperCase();
+  if (!userId || !code) throw new Error('اطلاعات پاک‌سازی اتاق کامل نیست.');
+
+  const room = await getRoom(code);
+  if (!room) return { success: true, deleted: false, alreadyMissing: true };
+
+  if (room.hostId !== userId) {
+    throw new Error('فقط میزبان همان اتاق اجازه پاک‌سازی آن را دارد.');
+  }
+
+  const status = String(room.status || '').toLowerCase();
+  const phase = String(room.currentphase || '').toLowerCase();
+  if (status !== 'waiting' || phase !== 'lobby') {
+    throw new Error('فقط اتاق انتظارِ شروع‌نشده قابل پاک‌سازی است.');
+  }
+
+  const players = await getPlayers(code);
+  if (players.length > 0) {
+    throw new Error('اتاق بازیکن دارد و برای جلوگیری از حذف اطلاعات پاک نمی‌شود.');
+  }
+
+  const settingsRows = await listRows(CONFIG.messagesTable, [
+    equalQuery('roomcode', code),
+    equalQuery('messageType', 'room_settings')
+  ]);
+
+  // حذف رکورد اتاق؛ رکورد تنظیمات نیز مستقل و بدون دست‌زدن به پیام‌های دیگر حذف می‌شود.
+  await deleteRow(CONFIG.roomsTable, room.$id);
+  await Promise.allSettled(settingsRows.map(row => deleteRow(CONFIG.messagesTable, row.$id)));
+
+  return { success: true, deleted: true, roomcode: code };
+}
+
 async function adminDashboard(userId) {
   const ownerId = getOwnerId();
 
@@ -2792,6 +2827,7 @@ module.exports = async (context) => {
           'checkOfficialModerator',
           'createProfessionalRoom',
           'createFriendlyRoom',
+          'discardUnjoinedRoom',
           'adminGrantModerator',
          'adminRevokeModerator',
 'getMyProfile',
@@ -2985,6 +3021,10 @@ module.exports = async (context) => {
 
           case 'createFriendlyRoom':
             result = await createFriendlyRoom(userId, body);
+            break;
+
+          case 'discardUnjoinedRoom':
+            result = await discardUnjoinedRoom(userId, roomcode);
             break;
 
           case 'adminGrantModerator':
