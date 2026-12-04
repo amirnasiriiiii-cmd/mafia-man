@@ -3834,23 +3834,6 @@ body.mafia-entry-open{overflow:hidden!important}
           <div id="roomPasswordWrap" class="room-extra-field hidden"><label class="room-setting-label" for="roomPassword">رمز عبور لابی</label><input id="roomPassword" class="room-setting-select" type="password" minlength="4" maxlength="32" placeholder="حداقل ۴ کاراکتر"></div>
           <div class="action-note">تماشاگران همیشه فعال هستند و بدون اشغال صندلی بازیکنان، بازی را به‌صورت زنده تماشا می‌کنند.</div>
         </div>
-        <details class="room-advanced-settings">
-          <summary>تنظیمات پیشرفته لابی <span>＋</span></summary>
-          <div class="room-setting-block">
-            <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>مدیریت و گرداننده کمکی</b><small>سازنده همیشه گرداننده اصلی باقی می‌ماند</small></div></div>
-            <div class="action-note">میزبان پس از ورود بازیکنان، دستیار را مستقیماً از فهرست اعضای اتاق انتخاب می‌کند.</div>
-          </div>
-          <div class="room-setting-block">
-            <div class="room-setting-title"><span class="room-setting-icon">◈</span><div><b>محدودیت ورود</b><small>برای لابی رقابتی، حداقل سطح بازیکن تعیین کن</small></div></div>
-            <select id="minimumPlayerLevel" class="room-setting-select"><option value="1">بدون محدودیت سطح</option><option value="5">حداقل سطح ۵</option><option value="10">حداقل سطح ۱۰</option><option value="20">حداقل سطح ۲۰</option></select>
-            <label class="room-setting-label" for="roomLanguage">زبان لابی</label><select id="roomLanguage" class="room-setting-select"><option value="fa">فارسی</option><option value="en" disabled>English — به‌زودی</option></select><div class="action-note">فعلاً رابط بازی فارسی است؛ پشتیبانی کامل انگلیسی پس از ترجمه همه صفحات فعال می‌شود.</div>
-          </div>
-          <div class="room-setting-block">
-            <div class="room-setting-title"><span class="room-setting-icon">♫</span><div><b>موسیقی بازی</b><small>انتخاب پخش موسیقی پس‌زمینه در اتاق</small></div></div>
-            <div class="action-note">موسیقی اختصاصی بازی هنگام ورود به اتاق پخش می‌شود و هر زمان می‌توانی آن را خاموش کنی.</div>
-            <div class="room-setting-check"><input id="enableMusic" type="checkbox" checked><label for="enableMusic">موسیقی پس‌زمینه هنگام ورود به بازی روشن باشد</label></div>
-          </div>
-        </details>
         <div class="room-setup-footer">
           <div class="room-setup-note"><span>◆</span> تو به‌عنوان سازنده، گرداننده این اتاق خواهی بود.</div>
           <button id="createRoomSubmit" type="button" class="wide gold-action room-create-submit"><span>♛</span> ساخت اتاق و ورود به بازی</button>
@@ -5000,7 +4983,7 @@ function updateRoomPrivacyFields(){
 function collectRoomSettings(){
  const privacy=$('roomPrivacy')?.value||'public',password=$('roomPassword')?.value||'';
  if(privacy==='private'&&password.length<4)throw new Error('برای لابی خصوصی، رمز حداقل ۴ کاراکتری وارد کن.');
- return {title:($('roomTitle')?.value||'').trim().slice(0,40),privacy,password,allowSpectators:true,minimumPlayerLevel:Number($('minimumPlayerLevel')?.value||1),language:'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:!!$('enableMusic')?.checked};
+ return {title:($('roomTitle')?.value||'').trim().slice(0,40),privacy,password,allowSpectators:true,minimumPlayerLevel:1,language:'fa',timings:{night:60,day:60,vote:60,defense:60},enableMusic:true};
 }
 
 async function prepareRoomSettingsForStorage(settings){
