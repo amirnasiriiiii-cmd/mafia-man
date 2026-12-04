@@ -1517,14 +1517,18 @@ async function leaveRoom(userId, roomcode) {
   // میزبان حتی اگر رکورد بازیکنش ناقص/حذف شده باشد می‌تواند اتاق را ببندد؛
   // مالکیت هرگز به بازیکن دیگری منتقل نمی‌شود.
   if (isHost) {
-    await updateRoomForLeave(room.$id, {
-      hostId: '',
-      assistantModeratorId: '',
-      currentSpeakerId: '',
-      status: 'closed',
-      currentphase: 'closed',
-      isPaused: true
-    });
+    // میزبان فقط یک‌بار وضعیت اتاق را می‌بندد؛ hostId حفظ می‌شود تا
+    // مالک قبلی مشخص بماند و هیچ انتقال مالکیتی رخ ندهد.
+    if (String(room.status || '').toLowerCase() !== 'closed' ||
+        String(room.currentphase || '').toLowerCase() !== 'closed') {
+      await updateRoomForLeave(room.$id, {
+        assistantModeratorId: '',
+        currentSpeakerId: '',
+        status: 'closed',
+        currentphase: 'closed',
+        isPaused: true
+      });
+    }
 
     // ابتدا اتاق بسته می‌شود؛ سپس پاک‌سازی اعضا مستقل انجام می‌شود.
     const results = await Promise.allSettled(
