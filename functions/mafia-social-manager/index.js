@@ -437,7 +437,8 @@ async function ensureRoomPlayer(userId, roomcode, body = {}) {
 
   if (status !== 'waiting') throw new Error('بازی شروع شده و ورود بازیکن جدید ممکن نیست.');
   const maxPlayers = Math.max(4, Math.min(12, Number(room.maxplayers) || 10));
-  if (players.length >= maxPlayers) throw new Error('ظرفیت اتاق تکمیل است.');
+  const seatedPlayers = players.filter(player => player.UserId !== room.hostId);
+  if (seatedPlayers.length >= maxPlayers) throw new Error('ظرفیت اتاق تکمیل است.');
 
   const playerData = {
     roomcode: code, PlayerName: playerName, UserId: userId,
@@ -465,6 +466,9 @@ async function setPlayerReady(userId, roomcode, requestedReady) {
     throw new Error('در این مرحله امکان تغییر آمادگی وجود ندارد.');
   }
   const { me } = await checkMembership(roomcode, userId);
+  if (room.hostId === userId) {
+    throw new Error('گرداننده جدا از بازیکنان است و نیازی به اعلام آمادگی ندارد.');
+  }
   const isReady = requestedReady === true;
   await updateRow(CONFIG.playersTable, me.$id, { isReady });
   return {
@@ -555,9 +559,25 @@ async function setAssistantModerator(userId, roomcode, targetUserId) {
     throw new Error('تعیین دستیار فقط در لابی امکان‌پذیر است.');
   }
   const target = clean(targetUserId, 100);
+  if (target && target === room.hostId) {
+    throw new Error('گرداننده اصلی نمی‌تواند کمک‌گرداننده خودش باشد.');
+  }
   const players = await getPlayers(roomcode);
-  if (target && !players.some(player => player.UserId === target)) {
+  if (target && !players.some(player =>
+    player.UserId === target && player.UserId !== room.hostId
+  )) {
     throw new Error('بازیکن انتخاب‌شده عضو این اتاق نیست.');
+  }
+  const previousAssistant = players.find(player =>
+    player.UserId === room.assistantModeratorId
+  );
+  const nextAssistant = players.find(player => player.UserId === target);
+  if (previousAssistant && previousAssistant.UserId !== target &&
+      previousAssistant.isModerator === true) {
+    await updateRow(CONFIG.playersTable, previousAssistant.$id, { isModerator: false });
+  }
+  if (nextAssistant && nextAssistant.isModerator !== true) {
+    await updateRow(CONFIG.playersTable, nextAssistant.$id, { isModerator: true });
   }
   await updateRow(CONFIG.roomsTable, room.$id, { assistantModeratorId: target });
   return {
@@ -697,11 +717,12 @@ async function getPublicRooms(mode = 'friendly') {
 
         const players = await getPlayers(code);
         const host = players.find(player => player.UserId === room.hostId);
+        const gamePlayers = players.filter(player => player.UserId !== room.hostId);
         return {
           room,
           hostName: host?.PlayerName || room.hostName ||
             settings.title || 'گرداننده اتاق',
-          playerCount: players.length,
+          playerCount: gamePlayers.length,
           expiresAt
         };
       } catch {
@@ -2663,12 +2684,13 @@ async function listLiveGames(){
     if(!access.allowed) continue;
 
     const players=await getPlayers(room.roomcode);
-    if(!players.length) continue;
+    const gamePlayers=players.filter(p=>p.UserId!==room.hostId);
+    if(!gamePlayers.length) continue;
     live.push({
       roomcode:room.roomcode,
       phase:room.currentphase||'lobby',
       status:room.status||'active',
-      playerCount:players.length,
+      playerCount:gamePlayers.length,
       maxPlayers:Number(room.maxplayers||10),
       hostName:players.find(p=>p.UserId===room.hostId)?.PlayerName||'گرداننده',
       updatedAt:room.$updatedAt||room.$createdAt||''
@@ -2696,18 +2718,19 @@ async function getSpectatorSnapshot(userId,b){
   }
 
   const players=await getPlayers(roomcode);
+  const gamePlayers=players.filter(p=>p.UserId!==room.hostId);
   return {
     success:true,
     room:{
       roomcode:room.roomcode,
       phase:room.currentphase||'lobby',
       status:room.status||'active',
-      playerCount:players.length,
+      playerCount:gamePlayers.length,
       maxPlayers:Number(room.maxplayers||10),
-      players:players.map(p=>({
+      players:gamePlayers.map(p=>({
         name:p.PlayerName||'بازیکن',
         alive:isAlive(p),
-        host:p.UserId===room.hostId
+        host:false
       }))
     }
   };
