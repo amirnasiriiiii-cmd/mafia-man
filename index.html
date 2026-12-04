@@ -3453,7 +3453,7 @@ body:has(#welcome:not(.hidden))>main{
   <div class="menu-crown">♛</div>
   <div class="menu-title">MAFIA MAN</div>
   <div class="menu-subtitle">THE CITY NEVER SLEEPS</div>
-  <button class="menu-start" onclick="openGameEntry()">▶　شروع بازی</button>
+  <button class="menu-start" onclick="openGameEntry()">▶　ورود به بازی</button>
  </div>
 
  <div class="menu-side">
@@ -4927,43 +4927,25 @@ $('scenarioInfo').textContent =
 
 function openGameEntry(){
   const menu=$('mainMenu');
-  const chooser=$('lobbyChooser');
-  const workspace=$('lobbyWorkspace');
   const entry=$('entry');
-  if(!menu||!chooser||!workspace)return;
+  const game=$('game');
+  if(!menu||!entry)return;
 
-  // انتخاب لابی در همان صفحه اصلی و دقیقاً زیر دکمه شروع بازی
-  let area=$('inlineLobbyArea');
-  if(!area){
-    area=document.createElement('section');
-    area.id='inlineLobbyArea';
-    area.className='inline-lobby-area hidden';
-    area.hidden=true;
-    area.innerHTML='<div class="inline-lobby-toolbar"><strong>انتخاب فضای بازی</strong><button type="button" class="secondary" onclick="closeInlineLobbyArea()">بستن ×</button></div>';
-    const hero=menu.querySelector('.menu-hero');
-    if(!hero)throw new Error('بخش شروع بازی پیدا نشد.');
-    hero.insertAdjacentElement('afterend',area);
-    area.append(chooser,workspace);
-  }
-
-  const opening=area.hidden || area.classList.contains('hidden');
-  area.hidden=!opening;
-  area.classList.toggle('hidden',!opening);
-  menu.classList.toggle('lobby-selection-open',opening);
-  chooser.classList.remove('hidden');
-  workspace.classList.add('hidden');
-  if(entry)entry.classList.add('hidden');
-  $('game')?.classList.add('hidden');
+  // صفحه اصلی فقط محتوای اصلی را نشان می‌دهد؛ انتخاب لابی پس از فشردن ورود باز می‌شود.
+  closeInlineLobbyArea();
+  menu.classList.add('hidden');
+  entry.classList.remove('hidden');
+  game?.classList.add('hidden');
   document.body.classList.remove('mafia-entry-open');
-  if(opening){
-    requestAnimationFrame(()=>area.scrollIntoView({behavior:'smooth',block:'start'}));
-  }
+  window.scrollTo({top:0,behavior:'instant'});
 }
 
 function closeInlineLobbyArea(){
   const area=$('inlineLobbyArea');
-  area?.classList.add('hidden');
-  if(area)area.hidden=true;
+  if(area){
+    area.classList.add('hidden');
+    area.hidden=true;
+  }
   $('mainMenu')?.classList.remove('lobby-selection-open');
 }
 
