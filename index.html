@@ -6641,7 +6641,6 @@ async function refreshPlayers(){
 
   // نام گرداننده در جایگاه مرکزی؛ عکس بالای صفحه متعلق به بازیکن فعلی است.
   const host=roomPlayers.find(p=>String(p.UserId)===String(currentHost));
-  const self=roomPlayers.find(p=>String(p.UserId)===String(userId));
   const moderatorName=$('moderatorName');
   const moderatorAvatar=$('moderatorAvatar');
   const assistantBadge=$('assistantModeratorBadge');
@@ -6661,14 +6660,14 @@ async function refreshPlayers(){
   }
 
   if(moderatorAvatar){
-   const selfName=self?.PlayerName||userName||getName()||'بازیکن';
-   const selfAvatar=self?.avatarFileId||savedAvatarRef||'';
+   const hostName=host?.PlayerName||'گرداننده';
+   const hostAvatar=host?.avatarFileId||'';
    renderPlayerAvatar(
     moderatorAvatar,
-    selfAvatar,
-    Array.from(String(selfName).trim())[0]||'♟'
+    hostAvatar,
+    Array.from(String(hostName).trim())[0]||'♛'
    );
-   moderatorAvatar.setAttribute('aria-label','عکس پروفایل '+selfName);
+   moderatorAvatar.setAttribute('aria-label','عکس پروفایل گرداننده '+hostName);
   }
 
   const count=document.querySelector('#game .royal-player-count');
