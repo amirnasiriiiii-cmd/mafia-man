@@ -1791,9 +1791,21 @@ async function checkWinner() {
           !abilityHistory.some(row => row.voteType === 'nostradamus_first_night_closed');
         if (firstNightOpen && nostradamusRole && isAlive(nostradamusRole.userId)) {
           const completedChecks = abilityHistory.filter(row => row.voterId === nostradamusRole.userId && String(row.voteType || '').startsWith('nostradamus_check_'));
-          const alignment = abilityHistory.find(row => row.voterId === nostradamusRole.userId && row.voteType === 'nostradamus_alignment');
-          if (completedChecks.length !== 3 || !alignment) {
-            return res.json({ success: false, message: 'نوستراداموس باید پیش از پایان شب اول هر سه استعلام را انجام دهد و تیم نهایی خود را انتخاب کند.' }, 400);
+          let alignment = abilityHistory.find(row => row.voterId === nostradamusRole.userId && row.voteType === 'nostradamus_alignment');
+          if (completedChecks.length !== 3) {
+            return res.json({ success: false, message: 'نوستراداموس باید هر سه استعلام شب اول را کامل کند.' }, 400);
+          }
+          if (!alignment) {
+            const mafiaResults = completedChecks.filter(row => String(row.voteType || '').endsWith('_mafia')).length;
+            const citizensResults = completedChecks.length - mafiaResults;
+            const automaticTeam = mafiaResults > citizensResults ? 'mafia' : 'citizens';
+            await addVote({
+              voterId: nostradamusRole.userId,
+              targetId: automaticTeam,
+              phase: 'abilityHistory',
+              voteType: 'nostradamus_alignment'
+            });
+            alignment = { targetId: automaticTeam };
           }
         }
         const night = await getNightVotes();
