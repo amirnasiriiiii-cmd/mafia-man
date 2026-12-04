@@ -17,6 +17,7 @@ databaseId: '6b07af6f000798319ab0',
 
   roomsTable: '6b07af9d00191c9f315e',
   playersTable: '6b07b22000258b36e472',
+  rolesTable: '6b07b38700091cb0fcbe',
   messagesTable: '6b07b4dd003d807c28e1',
   votesTable: '6b0b64e800311c669e35',
   challengesTable: '6b0b65be0036f46d3263',
@@ -793,6 +794,15 @@ async function sendChat(userId, roomcode, rawContent) {
     targetUserId: '',
     isRead: false
   });
+
+  // مأموریت گفت‌وگو فقط با پیام واقعی در مرحله بحث پیشرفت می‌کند.
+  if (phase === 'discussion') {
+    try {
+      await recordSpeechActivity(userId, roomcode);
+    } catch (activityError) {
+      console.warn('Speech mission activity could not be recorded:', activityError.message);
+    }
+  }
 
   return {
     success: true,
@@ -2788,37 +2798,183 @@ async function ensureHubStorage(){
     {key:'claimedAt',type:'datetime',required:true}
   ]);
 }
-async function recordHubEvent(userId,b){
+async function recordSpeechActivity(userId, roomcode) {
   await ensureHubStorage();
-  const type=clean(b.type,32);
-  const allowed=['game_result','phase','vote','night_action','speech'];
-  if(!allowed.includes(type)) throw Error('نوع رویداد معتبر نیست.');
-  const referenceId=clean(b.referenceId,100);
-  const payload=JSON.stringify(b.payload||{}).slice(0,4900);
-  if(type==='game_result' && referenceId){
-    const existing=await listRows(HUB_TABLES.activity,[equalQuery('type','game_result'),equalQuery('referenceId',referenceId),equalQuery('userId',userId)]);
-    if(existing.length) return {success:true,duplicate:true,message:'نتیجه این بازی قبلاً ثبت شده است.'};
+  const dateKey = new Date().toISOString().slice(0, 10);
+  const referenceId = 'speech:' + userId + ':' + dateKey;
+  const rowId = createHash('sha256')
+    .update(referenceId)
+    .digest('hex')
+    .slice(0, 32);
+
+  try {
+    await createRow(HUB_TABLES.activity, {
+      userId,
+      type: 'speech',
+      title: 'مشارکت در گفت‌وگو',
+      payload: JSON.stringify({ roomcode, dateKey }),
+      referenceId,
+      createdAt: new Date().toISOString()
+    }, rowId);
+  } catch (createError) {
+    const existing = await listRows(HUB_TABLES.activity, [
+      equalQuery('userId', userId),
+      equalQuery('type', 'speech'),
+      equalQuery('referenceId', referenceId)
+    ]);
+    if (!existing.length) throw createError;
   }
-  await createRow(HUB_TABLES.activity,{
-    userId,type,title:clean(b.title||type,120),payload,referenceId,
-    createdAt:new Date().toISOString()
-  });
-  if(type==='game_result'){
-    try{await ensureFamilyStorage();const memberships=await listRows(FAMILY_TABLES.members,[equalQuery('userId',userId)]);if(memberships.length){const family=(await listRows(FAMILY_TABLES.families,[equalQuery('$id',memberships[0].familyId)]))[0];if(family)await updateRow(FAMILY_TABLES.families,family.$id,{score:Number(family.score||0)+(b.payload&&b.payload.won?100:20)});}}catch(familyError){console.warn('Family score update skipped:',familyError.message)}
-    const profiles=await listRows(CONFIG.profilesTable,[equalQuery('userId',userId)]);
-    const profile=profiles[0];
-    if(profile){
-      const won=Boolean(b.payload&&b.payload.won);
-      const games=Number(profile.gamesPlayed||0)+1;
-      const wins=Number(profile.wins||0)+(won?1:0);
-      const losses=Number(profile.losses||0)+(won?0:1);
-      const xp=Number(profile.xp||0)+(won?50:20);
-      await updateRow(CONFIG.profilesTable,profile.$id,{
-        gamesPlayed:games,wins,losses,xp,level:Math.max(1,Math.floor(xp/250)+1)
-      });
+}
+
+async function recordHubEvent(userId, b) {
+  await ensureHubStorage();
+
+  // نتیجه بازی را هرگز از payload ارسالی مرورگر قبول نمی‌کنیم.
+  // تنها نتیجه اتاق تمام‌شده و نقش ثبت‌شده در دیتابیس معتبر است.
+  if (clean(b.type, 32) !== 'game_result') {
+    throw Error('این نوع رویداد فقط از سمت سرور ثبت می‌شود.');
+  }
+
+  const referenceId = clean(b.referenceId, 100);
+  const referenceParts = referenceId.split(':');
+  const roomcode = clean(referenceParts[0], 20).toUpperCase();
+
+  if (
+    referenceParts.length !== 2 ||
+    !roomcode ||
+    referenceParts[1] !== userId
+  ) {
+    throw Error('شناسه نتیجه بازی معتبر نیست.');
+  }
+
+  const room = await getRoom(roomcode);
+  if (
+    !room ||
+    String(room.status || '').toLowerCase() !== 'finished' ||
+    String(room.currentphase || '').toLowerCase() !== 'finished' ||
+    !room.winner
+  ) {
+    throw Error('نتیجه این اتاق هنوز در سرور نهایی نشده است.');
+  }
+
+  const players = await getPlayers(roomcode);
+  if (!players.some(player => player.UserId === userId)) {
+    throw Error('برای ثبت نتیجه باید عضو همان اتاق بوده باشی.');
+  }
+
+  const roleRows = await listRows(CONFIG.rolesTable, [
+    equalQuery('roomcode', roomcode),
+    equalQuery('userId', userId)
+  ]);
+  const playerRole = roleRows[0]?.role;
+  if (!playerRole) throw Error('نقش ثبت‌شده بازیکن در این بازی پیدا نشد.');
+
+  const mafiaRoles = new Set([
+    'godfather', 'mafia', 'negotiator', 'nato',
+    'hostage_taker', 'recruited_mafia'
+  ]);
+  const independentRoles = new Set(['independent', 'jack']);
+  const won =
+    (room.winner === 'mafia' && mafiaRoles.has(playerRole)) ||
+    (room.winner === 'citizens' &&
+      !mafiaRoles.has(playerRole) &&
+      !independentRoles.has(playerRole)) ||
+    (room.winner === 'independent' && independentRoles.has(playerRole)) ||
+    (room.winner === 'jack' && playerRole === 'jack');
+
+  const winnerLabels = {
+    mafia: 'پیروزی مافیا',
+    citizens: 'پیروزی شهروندان',
+    independent: 'پیروزی مستقل',
+    jack: 'پیروزی جک',
+    draw: 'بدون برنده'
+  };
+  const trustedPayload = {
+    roomcode,
+    winner: room.winner,
+    winnerLabel: winnerLabels[room.winner] || 'نتیجه ثبت‌شده',
+    won,
+    role: playerRole
+  };
+
+  const filters = [
+    equalQuery('type', 'game_result'),
+    equalQuery('referenceId', referenceId),
+    equalQuery('userId', userId)
+  ];
+  const existing = await listRows(HUB_TABLES.activity, filters);
+  if (existing.length) {
+    return {
+      success: true,
+      duplicate: true,
+      message: 'نتیجه این بازی قبلاً ثبت شده است.'
+    };
+  }
+
+  const eventRowId = createHash('sha256')
+    .update('game-result:' + referenceId)
+    .digest('hex')
+    .slice(0, 32);
+
+  try {
+    await createRow(HUB_TABLES.activity, {
+      userId,
+      type: 'game_result',
+      title: 'بازی ' + roomcode,
+      payload: JSON.stringify(trustedPayload),
+      referenceId,
+      createdAt: new Date().toISOString()
+    }, eventRowId);
+  } catch (createError) {
+    const duplicate = await listRows(HUB_TABLES.activity, filters);
+    if (duplicate.length) {
+      return {
+        success: true,
+        duplicate: true,
+        message: 'نتیجه این بازی قبلاً ثبت شده است.'
+      };
     }
+    throw createError;
   }
-  return {success:true,message:'رویداد ثبت شد.'};
+
+  try {
+    await ensureFamilyStorage();
+    const memberships = await listRows(FAMILY_TABLES.members, [
+      equalQuery('userId', userId)
+    ]);
+    if (memberships.length) {
+      const family = (await listRows(FAMILY_TABLES.families, [
+        equalQuery('$id', memberships[0].familyId)
+      ]))[0];
+      if (family) {
+        await updateRow(FAMILY_TABLES.families, family.$id, {
+          score: Number(family.score || 0) + (won ? 100 : 20)
+        });
+      }
+    }
+  } catch (familyError) {
+    console.warn('Family score update skipped:', familyError.message);
+  }
+
+  const profiles = await listRows(CONFIG.profilesTable, [
+    equalQuery('userId', userId)
+  ]);
+  const profile = profiles[0];
+  if (profile) {
+    const games = Number(profile.gamesPlayed || 0) + 1;
+    const wins = Number(profile.wins || 0) + (won ? 1 : 0);
+    const losses = Number(profile.losses || 0) + (won ? 0 : 1);
+    const xp = Number(profile.xp || 0) + (won ? 50 : 20);
+    await updateRow(CONFIG.profilesTable, profile.$id, {
+      gamesPlayed: games,
+      wins,
+      losses,
+      xp,
+      level: Math.max(1, Math.floor(xp / 250) + 1)
+    });
+  }
+
+  return { success: true, won, message: 'نتیجه معتبر بازی ثبت شد.' };
 }
 async function getProgressHub(userId){
   await ensureHubStorage();
