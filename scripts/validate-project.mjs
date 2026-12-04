@@ -1,9 +1,15 @@
 import fs from 'node:fs';
 
-const html = fs.readFileSync('index.html', 'utf8');
-const role = fs.readFileSync('functions/mafia-role-manager/index.js', 'utf8');
-const social = fs.readFileSync('functions/mafia-social-manager/index.js', 'utf8');
+const read = path => fs.readFileSync(path, 'utf8');
+const html = read('index.html');
+const role = read('functions/mafia-role-manager/index.js');
+const social = read('functions/mafia-social-manager/index.js');
+const css = read('mafia-man-royal.css');
+const serviceWorker = read('service-worker.js');
+const manifest = JSON.parse(read('mafia-man.webmanifest'));
 const errors = [];
+const pass = message => console.log('✓ ' + message);
+const fail = message => errors.push(message);
 
 const requiredIds = [
   'welcome', 'app', 'mainMenu', 'entry', 'game',
@@ -12,9 +18,10 @@ const requiredIds = [
 ];
 for (const id of requiredIds) {
   if (!html.includes('id="' + id + '"') && !html.includes("id='" + id + "'")) {
-    errors.push('Missing required UI anchor #' + id);
+    fail('Missing required UI anchor #' + id);
   }
 }
+if (!errors.length) pass('All ' + requiredIds.length + ' critical UI anchors exist');
 
 // Runtime-created IDs inside JavaScript are intentionally excluded.
 const markupOnly = html
@@ -28,7 +35,83 @@ for (const id of ids) {
   if (seen.has(id)) duplicates.add(id);
   seen.add(id);
 }
-for (const id of duplicates) errors.push('Duplicate static HTML id: ' + id);
+for (const id of duplicates) fail('Duplicate static HTML id: ' + id);
+if (!duplicates.size) pass('No duplicate static HTML IDs (' + ids.length + ' checked)');
+
+for (const path of ['mafia-man-royal.css', 'mafia-man.webmanifest', 'service-worker.js', 'icons/mafia-man.svg']) {
+  if (!fs.existsSync(path)) fail('Missing PWA/design asset: ' + path);
+}
+for (const token of ['mafia-man-royal.css', 'mafia-man.webmanifest', 'service-worker.js']) {
+  if (!html.includes(token)) fail('index.html does not reference ' + token);
+}
+if (manifest.display !== 'standalone' || manifest.dir !== 'rtl' || manifest.lang !== 'fa') {
+  fail('PWA manifest must retain standalone Persian RTL settings');
+}
+if (!manifest.icons?.some(icon => icon.src === './icons/mafia-man.svg')) {
+  fail('PWA manifest icon is missing');
+}
+if (!css.includes('#mainMenu .menu-hero') || !css.includes('#game .royal-room') || !css.includes('@media(max-width:700px)')) {
+  fail('Royal Noir stylesheet is missing key responsive screen layouts');
+}
+if (!serviceWorker.includes("request.mode === 'navigate'") || !serviceWorker.includes("caches.open(CACHE_NAME)")) {
+  fail('Offline app-shell caching is incomplete');
+}
+if (errors.length === 0) pass('PWA manifest, icon, responsive stylesheet and offline shell are connected');
+
+// Execute the actual role-count functions from the backend source.
+function extractFunction(name) {
+  const match = role.match(new RegExp('function ' + name + '\\(n\\)\\s*\\{([\\s\\S]*?)\\n\\}'));
+  if (!match) {
+    fail('Could not locate backend function ' + name);
+    return () => NaN;
+  }
+  return new Function('n', match[1]);
+}
+const mafiaCount = extractFunction('mafiaCount');
+const independentCount = extractFunction('independentCount');
+const mafiaExpected = [[4,1],[5,1],[6,2],[8,2],[9,3],[10,3],[11,4],[12,4]];
+const independentExpected = [[4,0],[6,0],[7,1],[10,1],[11,2],[12,2]];
+for (const [players, expected] of mafiaExpected) {
+  if (mafiaCount(players) !== expected) fail('Mafia distribution incorrect at ' + players + ' players');
+}
+for (const [players, expected] of independentExpected) {
+  if (independentCount(players) !== expected) fail('Independent distribution incorrect at ' + players + ' players');
+}
+if (mafiaExpected.every(([n,v]) => mafiaCount(n) === v) && independentExpected.every(([n,v]) => independentCount(n) === v)) {
+  pass('Actual backend role-count functions pass all boundary cases');
+}
+
+// Game invariants agreed for MAFIA MAN.
+const readyRule = /readyPlayers\.length\s*!==\s*players\.length/.test(role);
+if (!readyRule) fail('Game start must require every room member to be ready');
+else pass('Start gate requires every member to be ready');
+
+const finalVoteRule = /Math\.ceil\(living\.length\s*\/\s*2\)/.test(role) &&
+  /uniqueVoters\.size\s*>=\s*required/.test(role);
+if (!finalVoteRule) fail('Final elimination must require half of living players');
+else pass('Final exit vote threshold is half of living players, rounded up');
+
+const winnerRule = /if\s*\(mafiaAlive\s*===\s*0\)[\s\S]{0,300}independentAlive\s*>\s*0[\s\S]{0,100}'independent'[\s\S]{0,100}'citizens'/.test(role) &&
+  /mafiaAlive\s*>=\s*otherAlive/.test(role);
+if (!winnerRule) fail('Mafia and independent victory conditions are not present as agreed');
+else pass('Mafia parity and independent victory conditions are present');
+
+if (!/next\s*===\s*'defense'[\s\S]{0,100}\?\s*60/.test(role)) {
+  fail('Defense phase must remain exactly 60 seconds');
+} else pass('Defense phase is fixed at 60 seconds');
+
+if (!/next\s*=\s*'defense'[\s\S]{0,700}next\s*=\s*'finalVoting'/.test(role)) {
+  fail('Voting must flow through defense then directly to final voting');
+} else pass('Nomination → defense → final vote flow exists');
+
+if (!/async function listVotes[\s\S]{0,2200}voterName:[\s\S]{0,200}targetName:/.test(social) ||
+    !/جزئیات آرای ثبت‌شده/.test(html)) {
+  fail('Public vote details must include voter and target names');
+} else pass('Public vote details include who voted for whom');
+
+if (!/if\s*\(room\.hostId\s*===\s*userId\)[\s\S]{0,600}status:\s*'closed'[\s\S]{0,300}deleteRow/.test(social)) {
+  fail('Host exit must close the room without transferring ownership');
+} else pass('Host exit closes room without transferring ownership');
 
 for (const [token, label] of [
   ['mafiaCount', 'automatic mafia role count'],
@@ -37,22 +120,21 @@ for (const [token, label] of [
   ['finalVoting', 'final exit voting phase'],
   ['defense', 'defense phase']
 ]) {
-  if (!role.includes(token)) errors.push('Missing game-engine feature: ' + label);
+  if (!role.includes(token)) fail('Missing game-engine feature: ' + label);
 }
-
 for (const [token, label] of [
   ['createFriendlyRoom', 'friendly room creation'],
   ['createProfessionalRoom', 'professional room creation'],
   ['discardUnjoinedRoom', 'safe cleanup for unjoined rooms'],
   ['getPublicRooms', 'public room discovery']
 ]) {
-  if (!social.includes(token)) errors.push('Missing social backend feature: ' + label);
+  if (!social.includes(token)) fail('Missing social backend feature: ' + label);
 }
 
 if (errors.length) {
-  console.error('MAFIA MAN validation failed:');
+  console.error('\nMAFIA MAN validation failed:');
   for (const error of errors) console.error(' - ' + error);
   process.exit(1);
 }
-console.log('MAFIA MAN structural checks passed.');
-console.log('Checked ' + requiredIds.length + ' UI anchors and ' + ids.length + ' static IDs.');
+console.log('\nMAFIA MAN validation passed.');
+console.log('Checked ' + ids.length + ' static IDs, role boundaries, game invariants, PWA assets and UI anchors.');
