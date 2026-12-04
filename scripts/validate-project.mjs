@@ -56,7 +56,20 @@ if (!css.includes('#mainMenu .menu-hero') || !css.includes('#game .royal-room') 
 if (!serviceWorker.includes("request.mode === 'navigate'") || !serviceWorker.includes("caches.open(CACHE_NAME)")) {
   fail('Offline app-shell caching is incomplete');
 }
-if (errors.length === 0) pass('PWA manifest, icon, responsive stylesheet and offline shell are connected');
+const requiredOfflineAssets = [
+  'mafia-man-final-fixes.css',
+  'mafia-navigation-pages.css',
+  'mafia-navigation-pages.js',
+  'admin-panel.js',
+  'mafia-man-royal.css'
+];
+for (const asset of requiredOfflineAssets) {
+  if (!serviceWorker.includes(asset)) fail('Service worker does not precache required app asset: ' + asset);
+}
+if (!/mafia-man-shell-v\\d+/.test(serviceWorker)) {
+  fail('Service worker cache version must be bumped when the app shell changes');
+}
+if (errors.length === 0) pass('PWA manifest, icon, responsive styles, navigation scripts and offline shell are connected');
 
 // Execute the actual role-count functions from the backend source.
 function extractFunction(name) {
