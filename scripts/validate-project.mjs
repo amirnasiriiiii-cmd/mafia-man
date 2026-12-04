@@ -382,6 +382,14 @@ if (!role.includes("const rawBody = req.body.trim()") ||
   fail('Role manager request parsing must safely handle empty and non-object bodies');
 } else pass('Role manager validates request body shape before reading game actions');
 
+const startAuthorization = role.match(/if \(action === 'startGame'\) \{[\s\S]{0,500}/);
+if (!startAuthorization ||
+    !startAuthorization[0].includes('if (!isHost)') ||
+    startAuthorization[0].includes('if (!isModerator)') ||
+    !html.includes("String(currentHost)!==String(userId)||currentPhase!=='lobby'")) {
+  fail('Only the original room host may see and execute the start-game action');
+} else pass('Only the original room host can start the game; assistant moderator cannot');
+
 if (errors.length) {
   console.error('\nMAFIA MAN validation failed:');
   for (const error of errors) console.error(' - ' + error);
