@@ -3376,21 +3376,18 @@ body:has(#welcome:not(.hidden))>main{
 #entry #lobbyWorkspace:not(.hidden)~*{display:none!important}
 </style>
 
-<style id="mafia-strict-home-entry-isolation-20261204">
-/* صفحه اصلی و انتخاب لابی دو صفحه مستقل‌اند؛ هیچ بخشی از لابی زیر دکمه شروع نمایش داده نمی‌شود. */
-#mainMenu #lobbyChooser,
-#mainMenu #lobbyWorkspace,
-#mainMenu #inlineLobbyArea{display:none!important}
-#mainMenu:not(.hidden){position:fixed!important;inset:0!important;z-index:10!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important}
-#mainMenu.hidden,#entry.hidden{display:none!important}
-#entry:not(.hidden){position:fixed!important;inset:0!important;z-index:10000!important;display:block!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important}
-#entry:not(.hidden) #lobbyChooser:not(.hidden){display:grid!important}
-#entry:not(.hidden) #lobbyWorkspace.hidden{display:none!important}
-#entry:not(.hidden) #lobbyWorkspace:not(.hidden){display:block!important}
-#entry:not(.hidden)~#mainMenu{display:none!important}
+<style id="mafia-strict-home-entry-isolation-20261204-v2">
+/* منوی اصلی و صفحه انتخاب لابی دو صفحه جدا و انحصاری هستند. */
+#app:not(.hidden) #mainMenu:not(.hidden){display:block!important;position:fixed!important;inset:0!important;z-index:100!important;width:100vw!important;height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important}
+#app:not(.hidden) #mainMenu.hidden{display:none!important}
+#app:not(.hidden) #mainMenu:not(.hidden) ~ #entry{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body:not(.mafia-entry-open) #app #entry{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.mafia-entry-open #app #mainMenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
+body.mafia-entry-open #app #entry{display:block!important;visibility:visible!important;pointer-events:auto!important;position:fixed!important;inset:0!important;z-index:100000!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-width:none!important;margin:0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+body.mafia-entry-open #entry #lobbyChooser:not(.hidden){display:grid!important}
+body.mafia-entry-open #entry #lobbyWorkspace.hidden{display:none!important}
+body.mafia-entry-open #entry #lobbyWorkspace:not(.hidden){display:block!important}
 body.mafia-entry-open{overflow:hidden!important}
-body.mafia-entry-open #mainMenu{display:none!important;visibility:hidden!important;pointer-events:none!important}
-body:not(.mafia-entry-open) #entry{display:none!important}
 </style>
 </head>
 <body>
@@ -10116,8 +10113,8 @@ body.registration-screen-active{overflow-x:hidden!important}
 })();
 </script>
 
-<link rel="stylesheet" href="./mafia-navigation-pages.css?v=20261204-9">
-<script src="./mafia-navigation-pages.js?v=20261204-8"></script>
+<link rel="stylesheet" href="./mafia-navigation-pages.css?v=20261204-10">
+<script src="./mafia-navigation-pages.js?v=20261204-9"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
