@@ -299,6 +299,14 @@
   font-size: 16px;
   font-weight: 900;
 }
+#game .moderator-identity-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:2px auto 4px}
+#game .moderator-identity-line .moderator-name{display:inline-block}
+#game .assistant-moderator-badge{padding:5px 9px;border:1px solid #9c783e;border-radius:18px;background:linear-gradient(135deg,#30230f,#171108);color:#f2d18b;font-size:10px;font-weight:800}
+#game .assistant-moderator-inline{max-width:330px;margin:12px auto 2px;padding:10px;border:1px solid #806238;border-radius:13px;background:#100d08}
+#game .assistant-moderator-inline .room-setting-title{margin-bottom:7px}
+#game .assistant-moderator-inline .room-setting-select{width:100%;margin:5px 0}
+#game .assistant-moderator-inline .royal-start-button{width:100%;margin-top:5px}
+
 
 #game .moderator-caption {
   margin-top: 4px;
@@ -3888,8 +3896,18 @@ body.mafia-entry-open{overflow:hidden!important}
         <div class="moderator-crown">♛</div>
         <div class="moderator-label">گرداننده</div>
 
-        <div class="moderator-name" id="moderatorName">در انتظار گرداننده</div>
+        <div class="moderator-identity-line">
+          <div class="moderator-name" id="moderatorName">در انتظار گرداننده</div>
+          <span id="assistantModeratorBadge" class="assistant-moderator-badge" hidden></span>
+        </div>
         <div class="moderator-caption">MASTER OF CEREMONY</div>
+        <div id="assistantModeratorControls" class="room-setting-block assistant-moderator-inline hidden">
+          <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>انتخاب کمک‌گرداننده</b><small>فقط گرداننده اصلی می‌تواند یکی از بازیکنان اتاق را انتخاب کند</small></div></div>
+          <select id="assistantModeratorSelect" class="room-setting-select">
+            <option value="">بدون دستیار</option>
+          </select>
+          <button id="assistantModeratorSave" class="royal-start-button" type="button" onclick="assignAssistantModerator()">ثبت کمک‌گرداننده</button>
+        </div>
         <div class="moderator-owner-note">بنیان‌گذار و گرداننده اصلی این اتاق</div>
 
         <div class="moderator-controls">
@@ -3924,13 +3942,7 @@ body.mafia-entry-open{overflow:hidden!important}
       </div>
 
       <div class="club-control-panel">
-                <div id="assistantModeratorControls" class="room-setting-block hidden">
-          <div class="room-setting-title"><span class="room-setting-icon">♜</span><div><b>دستیار گرداننده</b><small>فقط میزبان اصلی می‌تواند دستیار را تعیین یا حذف کند</small></div></div>
-          <select id="assistantModeratorSelect" class="room-setting-select">
-            <option value="">بدون دستیار</option>
-          </select>
-          <button id="assistantModeratorSave" class="royal-start-button" type="button" onclick="assignAssistantModerator()">ثبت دستیار</button>
-        </div>
+
         <div class="club-auto-ready">
           <span class="club-ready-icon">✦</span>
           <div><strong>آمادگی بازیکنان</strong><small id="readyNote">برای شروع، همه اعضای اتاق باید آمادگی خود را ثبت کنند.</small></div>
@@ -6628,11 +6640,20 @@ async function refreshPlayers(){
   const self=roomPlayers.find(p=>String(p.UserId)===String(userId));
   const moderatorName=$('moderatorName');
   const moderatorAvatar=$('moderatorAvatar');
+  const assistantBadge=$('assistantModeratorBadge');
+  const assistantId=String(snapshot.room?.assistantModeratorId||'');
+  const assistantPlayer=roomPlayers.find(p=>String(p.UserId)===assistantId);
 
   if(host && moderatorName){
    moderatorName.textContent=host.PlayerName||'گرداننده';
   }else if(moderatorName){
    moderatorName.textContent='در انتظار گرداننده';
+  }
+  if(assistantBadge){
+   assistantBadge.hidden=!assistantPlayer;
+   assistantBadge.textContent=assistantPlayer
+     ? '♜ کمک‌گرداننده: '+(assistantPlayer.PlayerName||'بازیکن')
+     : '';
   }
 
   if(moderatorAvatar){
