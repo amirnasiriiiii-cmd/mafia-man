@@ -6764,7 +6764,9 @@ function stopRoomLoops(){
 function tickTimer(){
  if(!currentRoom||['lobby','finished','closed'].includes(currentPhase)||isPaused)return;
  if(secondsLeft>0){secondsLeft--;$('timer').textContent=secondsLeft}
- if(secondsLeft<=0&&isModerator&&!advancingPhase)advancePhase();
+ // هر بازیکن متصل می‌تواند پایان زمان را به سرور اعلام کند؛
+ // قفل و اعتبارسنجی زمان در موتور بازی مانع انتقال تکراری می‌شود.
+ if(secondsLeft<=0&&!advancingPhase)advancePhase();
 }
 function renderVictoryPanel(room) {
   const panel = $('royalVictoryPanel');
