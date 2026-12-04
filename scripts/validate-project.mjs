@@ -297,9 +297,14 @@ if (!/async function leaveRoom\(showMessage=true\)[\s\S]{0,900}clearRoomState\(\
   fail('A lobby refresh failure must not undo a successful room exit');
 } else pass('Successful room exit remains successful even if public-room refresh fails');
 
-if (!/(?:if\s*\(room\.hostId\s*===\s*userId\)|if\s*\(isHost\))[\s\S]{0,700}status:\s*'closed'[\s\S]{0,350}deleteRow/.test(social)) {
-  fail('Host exit must close the room without transferring ownership');
-} else pass('Host exit closes room without transferring ownership');
+const hostLeaveBlock = social.slice(
+  social.indexOf('async function leaveRoom(userId'),
+  social.indexOf('async function getVoiceToken')
+);
+if (!/(?:if\s*\(room\.hostId\s*===\s*userId\)|if\s*\(isHost\))[\s\S]{0,900}status:\s*'closed'[\s\S]{0,350}deleteRow/.test(hostLeaveBlock) ||
+    /hostId:\s*''/.test(hostLeaveBlock)) {
+  fail('Host exit must close the room, preserve its owner record, and never transfer ownership');
+} else pass('Host exit closes room, preserves the owner record and never transfers ownership');
 
 const hostSeparation =
   /let roomMembers = players;/.test(role) &&
