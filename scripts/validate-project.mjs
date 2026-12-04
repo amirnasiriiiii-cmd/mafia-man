@@ -402,6 +402,18 @@ if (!social.includes("const seatedPlayers = players.filter(player => player.User
   fail('Room capacity must count seated players and exclude the separate host');
 } else pass('Room capacity excludes the separate host');
 
+const membershipBlock = social.match(/async function checkMembership[\\s\\S]*?\\n}\\n/);
+if (!membershipBlock ||
+    !membershipBlock[0].includes('room.hostId === userId') ||
+    !membershipBlock[0].includes('isAlive: false')) {
+  fail('Host membership must not depend on a hidden player row or grant player abilities');
+} else pass('Host membership is independent and host is not treated as a player');
+
+if (!social.includes("if (!isHost && !isAlive(me)) throw new Error('بازیکن حذف‌شده اجازه ارسال پیام ندارد.')") ||
+    !social.includes("if (!isHost && !isAlive(me)) {")) {
+  fail('Host chat and voice access must be independent from player alive status');
+} else pass('Host chat and voice permissions are handled separately from player actions');
+
 if (errors.length) {
   console.error('\nMAFIA MAN validation failed:');
   for (const error of errors) console.error(' - ' + error);
