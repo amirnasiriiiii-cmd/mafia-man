@@ -4961,14 +4961,29 @@ function openGameEntry(){
   const menu=$('mainMenu');
   const entry=$('entry');
   const game=$('game');
+  const chooser=$('lobbyChooser');
+  const workspace=$('lobbyWorkspace');
   if(!menu||!entry)return;
 
-  // صفحه اصلی فقط محتوای اصلی را نشان می‌دهد؛ انتخاب لابی پس از فشردن ورود باز می‌شود.
+  // پس از شروع، فقط صفحه انتخاب لابی‌ها نمایش داده شود.
   closeInlineLobbyArea();
+  if(chooser){
+    chooser.hidden=false;
+    chooser.removeAttribute('hidden');
+    chooser.classList.remove('hidden');
+    chooser.style.removeProperty('display');
+  }
+  if(workspace){
+    workspace.classList.add('hidden');
+    workspace.hidden=true;
+  }
   menu.classList.add('hidden');
+  entry.hidden=false;
+  entry.removeAttribute('hidden');
   entry.classList.remove('hidden');
   game?.classList.add('hidden');
-  document.body.classList.remove('mafia-entry-open');
+  document.body.classList.add('mafia-entry-open');
+  document.body.dataset.mafiaPage='entry';
   window.scrollTo({top:0,behavior:'instant'});
 }
 
