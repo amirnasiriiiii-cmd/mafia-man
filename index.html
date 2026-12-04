@@ -5524,9 +5524,25 @@ async function enterApp(){
 /* توابع سرور */
 async function callFunction(functionId,data){
  requireSdk();
- const ex=await functions.createExecution({
-  functionId,body:JSON.stringify(data),async:false,path:'/',method:'POST'
- });
+ // Appwrite executions must not leave the mobile UI waiting forever.
+ // Social manager is configured for 30s and role manager for 60s.
+ const timeoutMs = functionId === CFG.roleFunction ? 70000 : 40000;
+ let timeoutId = null;
+ let ex;
+ try {
+  ex = await Promise.race([
+   functions.createExecution({
+    functionId,body:JSON.stringify(data),async:false,path:'/',method:'POST'
+   }),
+   new Promise((_, reject) => {
+    timeoutId = setTimeout(() => reject(new Error(
+     'پاسخی از سرور دریافت نشد. اتصال اینترنت و وضعیت Appwrite را بررسی کن و دوباره تلاش کن.'
+    )), timeoutMs);
+   })
+  ]);
+ } finally {
+  if (timeoutId !== null) clearTimeout(timeoutId);
+ }
 
  let out=ex.responseBody||'{}';
  if(typeof out==='string'){
@@ -6032,6 +6048,7 @@ async function createRoom(event) {
     if (scenario !== 'classic' && maxplayers < 10) throw new Error('برای سناریوهای مذاکره و تکاور حداقل ۱۰ بازیکن لازم است.');
 
 
+    if (status) status.textContent = 'در حال ثبت اتاق در سرور...';
     if (mode === 'professional') {
       const created = await callSocial('createProfessionalRoom', { roomSettings, maxplayers, scenario });
       if (!created?.success || !created.roomcode || !created.roomId) throw new Error(created?.message || 'ساخت امن اتاق حرفه‌ای ناموفق بود.');
@@ -6049,6 +6066,7 @@ async function createRoom(event) {
       roomcode = created.roomcode;
       roomId = created.roomId;
     }
+    if (status) status.textContent = 'اتاق ساخته شد؛ در حال ورود میزبان به اتاق...';
     window.__mafiaJoinRollbackResult = '';
     const joined = await enterRoom(roomcode);
 
