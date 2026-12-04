@@ -147,6 +147,10 @@ for (const [pattern, label] of otherRoleChecks) {
 }
 if (otherRoleChecks.every(([pattern]) => pattern.test(role))) pass('Armored, Commando, Negotiator, Sniper, NATO and Hostage-taker rules pass structural checks');
 
+if (!/async function leaveRoom\(showMessage=true\)[\s\S]{0,900}clearRoomState\(\)[\s\S]{0,500}try\{await loadPublicRooms\(\);\}[\s\S]{0,180}return true/.test(html)) {
+  fail('A lobby refresh failure must not undo a successful room exit');
+} else pass('Successful room exit remains successful even if public-room refresh fails');
+
 if (!/if\s*\(room\.hostId\s*===\s*userId\)[\s\S]{0,600}status:\s*'closed'[\s\S]{0,300}deleteRow/.test(social)) {
   fail('Host exit must close the room without transferring ownership');
 } else pass('Host exit closes room without transferring ownership');
