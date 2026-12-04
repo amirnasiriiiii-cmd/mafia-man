@@ -759,7 +759,8 @@ async function checkWinner() {
     // ------------------------------------------
 
     if (action === 'startGame') {
-      if (!isModerator) {
+      // فقط مالک اصلی اتاق اجازه شروع بازی دارد؛ کمک‌گرداننده مجوز شروع ندارد.
+      if (!isHost) {
         return res.json({
           success: false,
           message: 'فقط میزبان یا مدیر می‌تواند بازی را شروع کند.'
