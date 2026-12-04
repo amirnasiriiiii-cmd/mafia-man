@@ -1787,6 +1787,17 @@ async function checkWinner() {
       // ----------------------------------------
 
       if (room.currentphase === 'night') {
+        const nostradamusRole = roles.find(row => row.role === 'nostradamus');
+        const abilityHistory = await getVotes('abilityHistory');
+        const firstNightOpen = abilityHistory.some(row => row.voteType === 'nostradamus_first_night_started') &&
+          !abilityHistory.some(row => row.voteType === 'nostradamus_first_night_closed');
+        if (firstNightOpen && nostradamusRole && isAlive(nostradamusRole.userId)) {
+          const completedChecks = abilityHistory.filter(row => row.voterId === nostradamusRole.userId && String(row.voteType || '').startsWith('nostradamus_check_'));
+          const alignment = abilityHistory.find(row => row.voterId === nostradamusRole.userId && row.voteType === 'nostradamus_alignment');
+          if (completedChecks.length !== 3 || !alignment) {
+            return res.json({ success: false, message: 'نوستراداموس باید پیش از پایان شب اول هر سه استعلام را انجام دهد و تیم نهایی خود را انتخاب کند.' }, 400);
+          }
+        }
         const night = await getNightVotes();
 
         const submittedBlocks = night.filter(
