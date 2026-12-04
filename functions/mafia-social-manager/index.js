@@ -506,9 +506,15 @@ async function closeExpiredWaitingRoom(userId, roomcode) {
     return { success: true, closed: false };
   }
   const players = await getPlayers(roomcode);
+  // فقط میزبان یا عضو واقعی همان اتاق می‌تواند انقضای لابی را نهایی کند.
+  if (!userId || (room.hostId !== userId &&
+      !players.some(player => player.UserId === userId))) {
+    throw new Error('فقط میزبان یا اعضای همین اتاق اجازه بستن لابی منقضی را دارند.');
+  }
+  // شناسه میزبان برای حفظ مالکیت تاریخی اتاق پاک نمی‌شود و به کسی منتقل نمی‌شود.
   await updateRow(CONFIG.roomsTable, room.$id, {
     status: 'closed', currentphase: 'closed', isPaused: true,
-    hostId: '', assistantModeratorId: '', currentSpeakerId: ''
+    assistantModeratorId: '', currentSpeakerId: ''
   });
   const results = await Promise.allSettled(players.map(p => deleteRow(CONFIG.playersTable, p.$id)));
   return {
@@ -703,7 +709,6 @@ async function getPublicRooms(mode = 'friendly') {
               status: 'closed',
               currentphase: 'closed',
               isPaused: true,
-              hostId: '',
               assistantModeratorId: '',
               currentSpeakerId: ''
             });
