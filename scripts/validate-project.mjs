@@ -56,6 +56,22 @@ if (!css.includes('#mainMenu .menu-hero') || !css.includes('#game .royal-room') 
 if (!serviceWorker.includes("request.mode === 'navigate'") || !serviceWorker.includes("caches.open(CACHE_NAME)")) {
   fail('Offline app-shell caching is incomplete');
 }
+
+const navAssetChecks = [
+  ['mafia-navigation-pages.css', /mafia-navigation-pages\\.css\\?v=([^"']+)/],
+  ['mafia-navigation-pages.js', /mafia-navigation-pages\\.js\\?v=([^"']+)/]
+];
+for (const [asset, pattern] of navAssetChecks) {
+  const htmlVersion = html.match(pattern)?.[1];
+  const swVersion = serviceWorker.match(new RegExp(asset.replace(/[.*+?^${}()|[\\]\\]/g, '\\\\const requiredOfflineAssets') + '\\\\?v=([^\\\\'" ]+)'))?.[1];
+  if (!htmlVersion || !swVersion || htmlVersion !== swVersion) {
+    fail('index.html and service worker use different cache versions for ' + asset);
+  }
+}
+if (navAssetChecks.every(([asset, pattern]) => html.match(pattern)?.[1] && serviceWorker.includes(asset))) {
+  pass('Navigation CSS/JS cache versions are connected to the active HTML');
+}
+
 const requiredOfflineAssets = [
   'mafia-man-final-fixes.css',
   'mafia-navigation-pages.css',
