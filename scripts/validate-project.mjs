@@ -390,7 +390,7 @@ if (!startAuthorization ||
   fail('Only the original room host may see and execute the start-game action');
 } else pass('Only the original room host can start the game; assistant moderator cannot');
 
-const ensureJoin = social.match(/async function ensureRoomPlayer[\\s\\S]*?\\n}\\n\\nasync function setPlayerReady/);
+const ensureJoin = social.match(/async function ensureRoomPlayer[\s\S]*?\n}\n\nasync function setPlayerReady/);
 if (!ensureJoin ||
     !ensureJoin[0].includes('withUserJoinLock(userId') ||
     !ensureJoin[0].includes('withRoomJoinLock(code')) {
