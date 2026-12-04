@@ -763,7 +763,7 @@ async function checkWinner() {
       if (!isHost) {
         return res.json({
           success: false,
-          message: 'فقط میزبان یا مدیر می‌تواند بازی را شروع کند.'
+          message: 'فقط میزبان اصلی اتاق می‌تواند بازی را شروع کند.'
         }, 403);
       }
 
