@@ -1626,10 +1626,14 @@ async function checkWinner() {
     // ------------------------------------------
 
     if (action === 'advancePhase') {
-      if (!isModerator) {
+      // هر عضو حاضر می‌تواند پس از پایان زمان، انتقال مرحله را درخواست کند.
+      // زمان‌سنج و قفل اتمیک پایین‌تر در سرور اعتبارسنجی می‌شوند؛
+      // بنابراین این مجوز باعث جلو انداختن مرحله یا اجرای دوباره آن نمی‌شود.
+      const isRoomMember = players.some(player => player.UserId === userId);
+      if (!isRoomMember) {
         return res.json({
           success: false,
-          message: 'فقط میزبان یا مدیر می‌تواند مرحله را تغییر دهد.'
+          message: 'فقط اعضای همین اتاق می‌توانند مرحله را جلو ببرند.'
         }, 403);
       }
 
