@@ -129,6 +129,7 @@
  }
  function restoreLobbyWorkspace(){
   const root=workspace();if(!root)return;
+  const lessonPage=$('trainingLessonPage');if(lessonPage){lessonPage.classList.add('hidden');lessonPage.hidden=true;}
   lobbyRestore.forEach(([el,wasHidden])=>{if(!el)return;el.classList.toggle('hidden',wasHidden);el.hidden=wasHidden;});
   lobbyRestore=[];
   $('lobbySubpageBack')?.remove();
