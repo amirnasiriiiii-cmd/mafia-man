@@ -3355,7 +3355,7 @@ body.mafia-entry-open{overflow:hidden!important}
 
 
 <div class="menu-columns">
-  <button class="menu-tile" onclick="showMenuSection('انجمن مافیا','صفحه انجمن مافیا باز شد. بخش گفت‌وگو و ارسال پیام هنوز به سرور متصل نشده است.')">
+  <button class="menu-tile" onclick="openForum()">
     <span>☏</span> انجمن مافیا
   </button>
 
@@ -4298,6 +4298,91 @@ function authSay(m){
  el.style.color=m?'#f0c878':'';
 }
   
+
+function ensureForumPanel(){
+ let panel=$('forumPanel');
+ if(panel)return panel;
+ panel=document.createElement('section');
+ panel.id='forumPanel';
+ panel.className='forum-panel hidden';
+ const top=document.createElement('div');top.className='forum-top';
+ const back=document.createElement('button');back.type='button';back.className='secondary';back.textContent='← بازگشت';back.addEventListener('click',closeForum);
+ const brand=document.createElement('span');brand.textContent='MAFIA MAN • COMMUNITY';
+ top.append(back,brand);
+ const title=document.createElement('h2');title.textContent='انجمن خانواده مخفی';
+ const intro=document.createElement('p');intro.className='forum-intro';intro.textContent='گفت‌وگوی عمومی بازیکنان؛ پیام‌ها برای اعضای واردشده قابل مشاهده است.';
+ const status=document.createElement('p');status.id='forumStatus';status.className='forum-status';status.setAttribute('role','status');
+ const form=document.createElement('div');form.className='forum-compose';
+ const textarea=document.createElement('textarea');textarea.id='forumPostInput';textarea.maxLength=800;textarea.rows=3;textarea.placeholder='پیام خود را برای اعضای انجمن بنویس...';
+ const send=document.createElement('button');send.id='forumSendButton';send.type='button';send.className='wide gold-action';send.textContent='انتشار پیام';send.addEventListener('click',submitForumPost);
+ form.append(textarea,send);
+ const feedTitle=document.createElement('h3');feedTitle.textContent='گفت‌وگوهای تازه';
+ const feed=document.createElement('div');feed.id='forumFeed';feed.className='forum-feed';
+ panel.append(top,title,intro,status,form,feedTitle,feed);
+ ($('app')||document.body).appendChild(panel);
+ return panel;
+}
+
+async function openForum(){
+ if(!userId){say('ابتدا وارد حساب کاربری شو.');return;}
+ $('mainMenu')?.classList.add('hidden');
+ $('entry')?.classList.add('hidden');
+ $('game')?.classList.add('hidden');
+ $('adminPanel')?.classList.add('hidden');
+ $('storePanel')?.classList.add('hidden');
+ $('familiesPanel')?.classList.add('hidden');
+ document.body.classList.add('menu-subpage-open');
+ ensureForumPanel().classList.remove('hidden');
+ await loadForumPosts();
+}
+
+function closeForum(){
+ $('forumPanel')?.classList.add('hidden');
+ $('mainMenu')?.classList.remove('hidden');
+ document.body.classList.remove('menu-subpage-open');
+}
+
+async function loadForumPosts(){
+ const status=$('forumStatus'),feed=$('forumFeed');
+ if(status)status.textContent='در حال دریافت پیام‌ها...';
+ if(!feed)return;
+ try{
+  const result=await callSocial('listForumPosts');
+  if(!result?.success)throw new Error(result?.message||'دریافت انجمن ناموفق بود.');
+  feed.replaceChildren();
+  const posts=Array.isArray(result.posts)?result.posts:[];
+  if(!posts.length){
+   const empty=document.createElement('p');empty.className='forum-empty';empty.textContent='هنوز پیامی در انجمن منتشر نشده است. اولین پیام را تو بنویس.';feed.append(empty);
+  }
+  posts.forEach(post=>{
+   const card=document.createElement('article');card.className='forum-post';
+   const head=document.createElement('div');head.className='forum-post-head';
+   const name=document.createElement('strong');name.textContent=post.playerName||'بازیکن';
+   const date=document.createElement('time');
+   const stamp=Date.parse(post.createdAt||'');
+   date.textContent=Number.isFinite(stamp)?new Date(stamp).toLocaleString('fa-IR'):'';
+   head.append(name,date);
+   const body=document.createElement('p');body.textContent=post.content||'';
+   card.append(head,body);feed.append(card);
+  });
+  if(status)status.textContent=posts.length+' پیام تازه دریافت شد.';
+ }catch(e){if(status)status.textContent='خطا: '+e.message;}
+}
+
+async function submitForumPost(){
+ const input=$('forumPostInput'),button=$('forumSendButton'),status=$('forumStatus');
+ const content=String(input?.value||'').trim();
+ if(content.length<2){if(status)status.textContent='متن پیام باید حداقل دو نویسه باشد.';return;}
+ if(button){button.disabled=true;button.textContent='در حال انتشار...';}
+ try{
+  const result=await callSocial('createForumPost',{content});
+  if(!result?.success)throw new Error(result?.message||'انتشار پیام ناموفق بود.');
+  if(input)input.value='';
+  if(status)status.textContent=result.message||'پیام منتشر شد.';
+  await loadForumPosts();
+ }catch(e){if(status)status.textContent='خطا: '+e.message;}
+ finally{if(button){button.disabled=false;button.textContent='انتشار پیام';}}
+}
 
 async function openAdminPanel(){
  if(!userId){say('ابتدا وارد حساب مدیر اصلی شو.');return;}
