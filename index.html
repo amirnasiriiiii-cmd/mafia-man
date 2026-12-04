@@ -3353,6 +3353,25 @@ body:has(#welcome:not(.hidden))>main{
 }
 </style>
 
+
+<style id="inline-lobby-under-start-v1">
+#inlineLobbyArea{position:relative;z-index:2;width:100%;max-width:1120px;margin:12px auto 22px;padding:14px;border:1px solid #9a7436;border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#6b4a2028,transparent 58%),linear-gradient(155deg,#17130d,#080808 70%);box-shadow:0 12px 32px #0009,inset 0 0 22px #d5a54b0a;box-sizing:border-box}
+#inlineLobbyArea[hidden],#inlineLobbyArea.hidden{display:none!important}
+#inlineLobbyArea .inline-lobby-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;color:#f1d28a}
+#inlineLobbyArea .inline-lobby-toolbar strong{font-size:15px}
+#inlineLobbyArea .inline-lobby-toolbar button{min-height:34px;padding:5px 12px;font-size:12px}
+#inlineLobbyArea #lobbyChooser{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:none;margin:0}
+#inlineLobbyArea .lobby-choice{min-height:230px;padding:18px 12px}
+#inlineLobbyArea #lobbyWorkspace{width:100%;max-width:none;margin:0;padding-bottom:10px}
+#mainMenu.lobby-selection-open .menu-side,#mainMenu.lobby-selection-open .menu-columns,#mainMenu.lobby-selection-open .menu-bottom{display:none!important}
+#mainMenu.lobby-selection-open .menu-hero{padding-bottom:10px}
+#inlineLobbyArea #lobbyWorkspace .workspace-top{position:sticky;top:5px;z-index:4}
+@media(max-width:680px){
+ #inlineLobbyArea{padding:10px;margin-top:8px}
+ #inlineLobbyArea #lobbyChooser{grid-template-columns:1fr;gap:10px}
+ #inlineLobbyArea .lobby-choice{min-height:190px;padding:16px 12px}
+}
+</style>
 </head>
 <body>
 <main>
@@ -4907,13 +4926,44 @@ $('scenarioInfo').textContent =
 
 
 function openGameEntry(){
-  $('mainMenu').classList.add('hidden');
-  $('game').classList.add('hidden');
-  $('entry').classList.remove('hidden');
-  $('lobbyChooser').classList.remove('hidden');
-  $('lobbyWorkspace').classList.add('hidden');
-  document.body.classList.add('mafia-entry-open');
-  window.scrollTo({top:0,behavior:'instant'});
+  const menu=$('mainMenu');
+  const chooser=$('lobbyChooser');
+  const workspace=$('lobbyWorkspace');
+  const entry=$('entry');
+  if(!menu||!chooser||!workspace)return;
+
+  // انتخاب لابی در همان صفحه اصلی و دقیقاً زیر دکمه شروع بازی
+  let area=$('inlineLobbyArea');
+  if(!area){
+    area=document.createElement('section');
+    area.id='inlineLobbyArea';
+    area.className='inline-lobby-area';
+    area.innerHTML='<div class="inline-lobby-toolbar"><strong>انتخاب فضای بازی</strong><button type="button" class="secondary" onclick="closeInlineLobbyArea()">بستن ×</button></div>';
+    const hero=menu.querySelector('.menu-hero');
+    if(!hero)throw new Error('بخش شروع بازی پیدا نشد.');
+    hero.insertAdjacentElement('afterend',area);
+    area.append(chooser,workspace);
+  }
+
+  const opening=area.hidden || area.classList.contains('hidden');
+  area.hidden=!opening;
+  area.classList.toggle('hidden',!opening);
+  menu.classList.toggle('lobby-selection-open',opening);
+  chooser.classList.remove('hidden');
+  workspace.classList.add('hidden');
+  if(entry)entry.classList.add('hidden');
+  $('game')?.classList.add('hidden');
+  document.body.classList.remove('mafia-entry-open');
+  if(opening){
+    requestAnimationFrame(()=>area.scrollIntoView({behavior:'smooth',block:'start'}));
+  }
+}
+
+function closeInlineLobbyArea(){
+  const area=$('inlineLobbyArea');
+  area?.classList.add('hidden');
+  if(area)area.hidden=true;
+  $('mainMenu')?.classList.remove('lobby-selection-open');
 }
 
 function updateRoomPrivacyFields(){const p=$('roomPrivacy')?.value||'public';$('roomPasswordWrap')?.classList.toggle('hidden',p!=='private')}
@@ -5037,10 +5087,10 @@ function backToLobbyChooser(){
 }
 
 function backToMainMenu(){
- $('game').classList.add('hidden');
- $('entry').classList.add('hidden');
- $('mainMenu').classList.remove('hidden');
- document.body.classList.remove('mafia-entry-open');
+ $('game')?.classList.add('hidden');
+ $('entry')?.classList.add('hidden');
+ $('mainMenu')?.classList.remove('hidden','lobby-selection-open');
+ closeInlineLobbyArea();
  window.scrollTo({top:0,behavior:'instant'});
 }
 
