@@ -6281,11 +6281,28 @@ async function enterRoom(code) {
     $('currentRoomLabel').textContent = code;
     $('roomStatus').textContent = 'وضعیت: ' + roomStatusLabel(room);
 
-    await refreshPlayers();
-    await refreshGameState();
+    // ورود میزبان پس از تأیید عضویت سرور قطعی است.
+    // تازه‌سازی فهرست بازیکنان/وضعیت بازی عملیات جانبی است و نباید
+    // در صورت خطای شبکه، ورود موفق را برگرداند یا اتاق میزبان را حذف کند.
+    try {
+      await refreshPlayers();
+    } catch (refreshPlayersError) {
+      console.warn('Room entered; player list refresh will retry:', refreshPlayersError);
+      say('وارد اتاق شدی؛ دریافت فهرست بازیکنان با تأخیر انجام می‌شود.');
+    }
+
+    try {
+      await refreshGameState();
+    } catch (refreshStateError) {
+      console.warn('Room entered; game state refresh will retry:', refreshStateError);
+    }
 
     if (!['finished', 'closed'].includes(currentPhase)) {
-      startRoomLoops();
+      try {
+        startRoomLoops();
+      } catch (loopError) {
+        console.warn('Room entered; background refresh loop could not start:', loopError);
+      }
     }
 
     return true;
