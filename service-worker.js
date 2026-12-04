@@ -1,8 +1,8 @@
-const CACHE_NAME = 'mafia-man-shell-v3';
+const CACHE_NAME = 'mafia-man-shell-v4';
 const SHELL = [
   './',
   './index.html',
-  './mafia-man-royal.css',
+  './mafia-man-royal.css?v=3',
   './mafia-man.webmanifest',
   './icons/mafia-man.svg'
 ];
