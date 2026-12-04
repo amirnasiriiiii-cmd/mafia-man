@@ -73,6 +73,7 @@
    $('mainMenu')?.classList.add('hidden');
    $('game')?.classList.add('hidden');
    document.body.classList.remove('menu-subpage-open');
+   document.body.classList.add('mafia-entry-open');
    document.body.dataset.mafiaPage='entry';
    try{window.scrollTo({top:0,behavior:'auto'})}catch(_){}
    return result;
