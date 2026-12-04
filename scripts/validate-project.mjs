@@ -363,6 +363,25 @@ for (const [token, label] of [
   if (!social.includes(token)) fail('Missing social backend feature: ' + label);
 }
 
+// Regression checks for request parsing and moderator-only sessions.
+if (!social.includes("const rawBody = req.body.trim()") ||
+    !social.includes("skipped: true") ||
+    !social.includes("Object.keys(body).length === 0")) {
+  fail('Empty Appwrite scheduled requests must be handled as safe no-ops');
+} else pass('Empty scheduled requests no longer fail JSON parsing');
+
+const hostRoleRefresh = html.match(/if\(currentPhase!==lastPhase\)\{[\s\S]{0,700}?\n   \}/);
+if (!hostRoleRefresh ||
+    !hostRoleRefresh[0].includes("String(currentHost)!==String(userId)") ||
+    !hostRoleRefresh[0].includes('await loadMyRole()')) {
+  fail('The room host must not request a player role because the host has no player seat');
+} else pass('The separate room host does not request a private player role');
+
+if (!role.includes("const rawBody = req.body.trim()") ||
+    !role.includes("Array.isArray(body)")) {
+  fail('Role manager request parsing must safely handle empty and non-object bodies');
+} else pass('Role manager validates request body shape before reading game actions');
+
 if (errors.length) {
   console.error('\nMAFIA MAN validation failed:');
   for (const error of errors) console.error(' - ' + error);
