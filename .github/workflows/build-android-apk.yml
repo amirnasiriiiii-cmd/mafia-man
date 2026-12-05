@@ -8,6 +8,14 @@ on:
       - "package-lock.json"
       - "capacitor.config.json"
       - "www/**"
+      - "index.html"
+      - "*.css"
+      - "*.js"
+      - "*.webmanifest"
+      - "icons/**"
+      - "functions/**"
+      - "scripts/**"
+      - "android/**"
       - ".github/workflows/build-android-apk.yml"
   workflow_dispatch:
 
