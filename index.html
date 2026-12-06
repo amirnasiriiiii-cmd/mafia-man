@@ -4083,18 +4083,30 @@ const $=id=>document.getElementById(id);
 const AVATAR_BUCKET = '6b0e0531001ffb14b30e';
 
 const PRESET_AVATARS = {
-  king:{emoji:'👑',label:'رئیس مافیا'},
-  boss:{emoji:'🕴️',label:'دون مافیا'},
-  queen:{emoji:'👑',label:'ملکه مافیا'},
-  donna:{emoji:'♛',label:'بانوی مافیا'}
+  king:{emoji:'👑',label:'پادشاه مافیا',gender:'male'},
+  boss:{emoji:'🕴️',label:'دون مافیا',gender:'male'},
+  don:{emoji:'♜',label:'رئیس خاندان',gender:'male'},
+  consigliere:{emoji:'♟',label:'مشاور خاندان',gender:'male'},
+  phantom:{emoji:'🕶️',label:'شبح شهر',gender:'male'},
+  queen:{emoji:'👑',label:'ملکه مافیا',gender:'female'},
+  donna:{emoji:'♛',label:'بانوی مافیا',gender:'female'},
+  duchess:{emoji:'💎',label:'دوشس خاندان',gender:'female'},
+  viper:{emoji:'🐍',label:'مار سیاه',gender:'female'},
+  rose:{emoji:'🌹',label:'رز سرخ',gender:'female'}
 };
 
 function mafiaAvatarArtwork(key) {
   const portraits = {
-    king:'https://easy-peasy.ai/cdn-cgi/image/quality%3D95%2Cformat%3Dauto%2Cwidth%3D800/https%3A/media.easy-peasy.ai/f355a3a2-fc53-4c3b-85cb-8d8e5857e09d/48471f65-594b-4b2d-801c-7a38c2ff51bf.webp',
-    boss:'https://i.pinimg.com/originals/86/af/b2/86afb22c1ae47a9af5f06917e4443117.jpg',
-    queen:'https://pixu.ai/pixu/images/stock/__lz/lzea7694.jpg',
-    donna:'https://cdn.prompthero.com/n8x7cti15h0cgex43flwcg7zi4nd-flux-flux-11-pro-styleempire-black-and-white-film-stock-high-contrast-full-body-movie-clip-of-the-most-beautiful-detective-woman-in-the.jpg'
+    king:'./assets/royal-avatars/king.webp',
+    boss:'./assets/royal-avatars/boss.webp',
+    don:'./assets/royal-avatars/don.webp',
+    consigliere:'./assets/royal-avatars/consigliere.webp',
+    phantom:'./assets/royal-avatars/phantom.webp',
+    queen:'./assets/royal-avatars/queen.webp',
+    donna:'./assets/royal-avatars/donna.webp',
+    duchess:'./assets/royal-avatars/duchess.webp',
+    viper:'./assets/royal-avatars/viper.webp',
+    rose:'./assets/royal-avatars/rose.webp'
   };
   return portraits[key] || portraits.king;
 }
