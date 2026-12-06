@@ -413,3 +413,219 @@ body{
  #mainMenu .menu-side{grid-template-columns:1fr!important}
  #game .royal-bottom-bar{grid-template-columns:minmax(0,1fr) 92px!important}
 }
+
+
+/* ==========================================================
+   ROYAL MAFIA — COMPLETE MOBILE EXPERIENCE
+   Presentation-only. No gameplay, auth, database or audio logic.
+========================================================== */
+:root{
+  --mm-royal-black:#070707;
+  --mm-royal-panel:#15110c;
+  --mm-royal-gold:#d7b36a;
+  --mm-royal-bright:#f7dfaa;
+  --mm-royal-line:#8d6a35;
+  --mm-royal-red:#7c2528;
+}
+html,body{
+  width:100%;
+  max-width:100%;
+  overflow-x:hidden!important;
+  background-color:var(--mm-royal-black)!important;
+}
+body{
+  color:#f4e8d0!important;
+  background:
+    radial-gradient(ellipse at 50% -12%,#9a702c2b,transparent 42%),
+    radial-gradient(ellipse at 0% 60%,#6f1e2018,transparent 35%),
+    linear-gradient(160deg,#11100d 0%,#070707 58%,#120c09 100%)!important;
+}
+#welcome,#mainMenu,#entry,#game,#menuInfo,#storePanel,#familiesPanel,
+#mafiaProgressHub,#forumPanel,#adminPanel{
+  color:#f4e8d0!important;
+  -webkit-tap-highlight-color:transparent;
+}
+#menuInfo:not(.hidden),#storePanel:not(.hidden),#familiesPanel:not(.hidden),
+#mafiaProgressHub:not(.hidden),#forumPanel:not(.hidden),#adminPanel:not(.hidden){
+  background:
+    radial-gradient(ellipse at 50% 0%,#6e4a1f38,transparent 43%),
+    linear-gradient(160deg,#17120c,#070707 72%,#100b08)!important;
+}
+#menuInfo:not(.hidden) h2,#menuInfo:not(.hidden) h3,
+#storePanel:not(.hidden) h2,#storePanel:not(.hidden) h3,
+#familiesPanel:not(.hidden) h2,#familiesPanel:not(.hidden) h3,
+#mafiaProgressHub:not(.hidden) h2,#mafiaProgressHub:not(.hidden) h3,
+#forumPanel:not(.hidden) h2,#forumPanel:not(.hidden) h3{
+  color:var(--mm-royal-bright)!important;
+  text-shadow:0 0 16px #c79b4b35;
+}
+#menuInfo:not(.hidden) .profile-stat,
+#menuInfo:not(.hidden) .profile-avatar-actions button,
+#storePanel:not(.hidden) .player-card,
+#familiesPanel:not(.hidden) .family-card,
+#mafiaProgressHub:not(.hidden) .hub-section,
+#forumPanel:not(.hidden) .forum-post,
+#forumPanel:not(.hidden) .forum-compose{
+  border:1px solid #8d6a35!important;
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#21190f,#090909)!important;
+  box-shadow:0 12px 28px #0009,inset 0 1px #fff1!important;
+}
+#mainMenu .menu-tile,#entry .lobby-choice,
+#lobbyWorkspace .luxury-panel,#game .royal-room,
+#game .royal-game-panel,#game .royal-ready-panel,
+#game .royal-role-card,#game .royal-chat-area,
+#game .royal-voice-area{
+  border-color:#9c773e!important;
+  box-shadow:0 14px 34px #000a,inset 0 1px #fff1!important;
+}
+#entry .lobby-choice{
+  background:
+    radial-gradient(ellipse at 100% 0%,#a77b2a22,transparent 48%),
+    linear-gradient(145deg,#21190f,#090909)!important;
+}
+#game .royal-room{
+  isolation:isolate;
+}
+#game .royal-room .royal-header,
+#game .royal-room .royal-stage,
+#game .royal-room .royal-bottom-bar{
+  min-width:0;
+}
+#game .royal-room .royal-player-card,
+#game .royal-room .royal-role-card,
+#game .royal-room .moderator-seat{
+  backdrop-filter:blur(8px);
+}
+#game .royal-room .royal-player-card.is-host,
+#game .royal-room .royal-player-card.is-speaker{
+  border-color:#f5d58c!important;
+  box-shadow:0 0 0 1px #d6ad61,0 0 24px #d6ad6144!important;
+}
+#game .royal-room .royal-chat-messages,
+#game .royal-room #phaseVotesList,
+#game .royal-room #actionArea{
+  border-color:#795a30!important;
+}
+#game .royal-room #actionArea button,
+#game .royal-room .royal-moderator-actions button,
+#game .royal-room .royal-chat-compose button{
+  min-height:46px;
+  touch-action:manipulation;
+}
+#game .royal-room .royal-ptt-button,
+#game .royal-room #pttButton{
+  min-height:56px;
+  border:1px solid #f1d28c!important;
+  background:linear-gradient(145deg,#d9b66f,#8d642b)!important;
+  color:#1b1208!important;
+  font-weight:950!important;
+}
+#game .royal-room.royal-night{
+  border-color:#963b40!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#8d1d2b45,transparent 48%),
+    linear-gradient(160deg,#1b090c,#070607 72%)!important;
+}
+#game .royal-room.royal-day{
+  border-color:#c49a50!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#d1a34b38,transparent 48%),
+    linear-gradient(160deg,#21190e,#080807 72%)!important;
+}
+#game .royal-room.royal-defense{
+  border-color:#9b7ac4!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#60438a40,transparent 48%),
+    linear-gradient(160deg,#1a1323,#080609 72%)!important;
+}
+#game .royal-room.royal-finished{
+  border-color:#f0cf83!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,#c18d374d,transparent 48%),
+    linear-gradient(160deg,#211707,#080705 72%)!important;
+}
+#game .royal-room .royal-brand,
+#mainMenu .menu-title,
+#entry .lobby-brand{
+  color:#f5d994!important;
+  text-shadow:0 0 20px #d6a64c55,0 2px 3px #000!important;
+}
+#game .royal-room .royal-divider,
+#game .royal-room .stage-decoration{
+  color:#c9a568!important;
+}
+#game .royal-room input,#game .royal-room select,
+#game .royal-room textarea,#menuInfo input,#menuInfo select,
+#menuInfo textarea,#storePanel input,#storePanel select,
+#familiesPanel input,#familiesPanel select,#forumPanel textarea{
+  min-height:44px;
+  border:1px solid #806236!important;
+  background:linear-gradient(145deg,#19150f,#080808)!important;
+  color:#f6e8ca!important;
+}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #f7dfaa!important;
+  outline-offset:3px!important;
+}
+@media(max-width:520px){
+  #welcome,#mainMenu,#entry,#game{
+    width:100%!important;
+    max-width:100%!important;
+  }
+  #menuInfo:not(.hidden),#storePanel:not(.hidden),
+  #familiesPanel:not(.hidden),#mafiaProgressHub:not(.hidden),
+  #forumPanel:not(.hidden),#adminPanel:not(.hidden){
+    padding-left:12px!important;
+    padding-right:12px!important;
+  }
+  #game .royal-room{
+    padding:9px!important;
+    border-radius:18px!important;
+  }
+  #game .royal-room .royal-header{
+    gap:8px;
+  }
+  #game .royal-room .royal-brand{
+    font-size:clamp(18px,5vw,24px)!important;
+    letter-spacing:2px!important;
+  }
+  #game .royal-room .royal-player-list{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:8px!important;
+  }
+  #game .royal-room .royal-player-card{
+    min-width:0!important;
+    padding:8px!important;
+  }
+  #game .royal-room .royal-bottom-bar{
+    grid-template-columns:minmax(0,1fr) minmax(94px,126px)!important;
+    gap:8px!important;
+  }
+  #game .royal-room .royal-voice-area{
+    max-width:126px!important;
+    min-width:0!important;
+  }
+  #game .royal-room .royal-chat-area{
+    min-width:0!important;
+    max-width:100%!important;
+  }
+  #game .royal-room #actionArea button,
+  #game .royal-room #actionArea select{
+    width:100%!important;
+  }
+}
+@media(max-width:360px){
+  #game .royal-room .royal-bottom-bar{
+    grid-template-columns:minmax(0,1fr) 100px!important;
+  }
+  #game .royal-room .royal-voice-area{max-width:100px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #game .royal-room *,
+  #game .royal-room *::before,
+  #game .royal-room *::after{
+    animation:none!important;
+    transition:none!important;
+  }
+}
