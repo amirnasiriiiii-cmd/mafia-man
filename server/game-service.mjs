@@ -590,6 +590,11 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           }
         }
         const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:votes,history});
+        const blockedHostageActors=votes.filter(a=>a.voteType==='hostage_taker_block'&&result.blocked.includes(a.voterId)).map(a=>a.voterId);
+        if(blockedHostageActors.length) await client.query(
+          "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type='hostage_taker_block' AND round_key=$2 AND voter_id=ANY($3::text[])",
+          [roomcode,phaseRound(room),blockedHostageActors]
+        );
         for(const targetId of result.eliminated) await client.query(
           'UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false,is_silenced=false WHERE roomcode=$1 AND user_id=$2',[roomcode,targetId]
         );
