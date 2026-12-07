@@ -77,7 +77,7 @@ Then run the export without printing the environment or enabling shell tracing:
 set -a
 . /etc/mafiaman/appwrite-export.env
 set +a
-cd /var/www/mafiaman-v2/server
+cd /path/to/mafia-man/server
 npm run export:appwrite
 ```
 
