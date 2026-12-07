@@ -455,7 +455,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
 
   async function checkOfficialModerator(userId){
     const {rows}=await pool.query('SELECT 1 FROM mafiaman.official_moderators WHERE user_id=$1 AND is_active=true LIMIT 1',[userId]);
-    return {success:true,isOfficialModerator:rows.length>0};
+    return {success:true,isOfficialModerator:rows.length>0,authorized:rows.length>0};
   }
 
   async function getProgressHub(userId){
