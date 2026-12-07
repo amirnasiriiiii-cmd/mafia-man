@@ -334,13 +334,12 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     });
   }
   async function listNarration(userId,roomcode) {
-    const room=await roomForUpdate(await pool.connect(),roomcode);
-    if(room.host_id!==userId){
-      const {rows}=await pool.query('SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]);
-      if(!rows.length) throw fail('شما عضو این اتاق نیستید.',403);
-    }
-    const {rows}=await pool.query('SELECT id,content,created_at AS "createdAt" FROM mafiaman.game_messages WHERE roomcode=$1 AND message_type=$2 ORDER BY created_at DESC LIMIT 60',[roomcode,'narrator']);
-    return {success:true,messages:rows.reverse()};
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      await assertRoomAccess(client,room,userId);
+      const {rows}=await client.query('SELECT id,content,created_at AS "createdAt" FROM mafiaman.game_messages WHERE roomcode=$1 AND message_type=$2 ORDER BY created_at DESC LIMIT 60',[roomcode,'narrator']);
+      return {success:true,messages:rows.reverse()};
+    });
   }
   async function closeRoom(userId,roomcode,expiredOnly=false) {
     return inTransaction(pool,async client=>{
