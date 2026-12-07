@@ -191,19 +191,43 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   }
 
   async function listRooms(userId, type = 'friendly') {
-    await pool.query("UPDATE mafiaman.game_rooms SET status='closed' WHERE status IN ('waiting','lobby') AND created_at < now() - interval '30 minutes'");
+    await pool.query(
+      `WITH expired AS (
+        UPDATE mafiaman.game_rooms SET status='closed',current_phase='closed',is_paused=true,
+          assistant_moderator_id=NULL,current_speaker_id=NULL
+        WHERE status IN ('waiting','lobby') AND created_at < now()-interval '30 minutes'
+        RETURNING roomcode
+      )
+      DELETE FROM mafiaman.game_room_players p USING expired e WHERE p.roomcode=e.roomcode`
+    );
     if(['private','invite'].includes(type)) return {rooms:[]};
-    const { rows } = await pool.query(
+    const {rows}=await pool.query(
       `SELECT r.roomcode,r.host_id AS "hostId",r.room_type AS "roomType",r.scenario,
-              r.max_players AS "maxPlayers",r.status,
-              count(p.user_id)::int AS "playerCount"
+       r.max_players AS "maxPlayers",r.status,r.current_phase AS "currentPhase",
+       r.phase_duration AS "phaseDuration",r.phase_started_at AS "phaseStartedAt",
+       r.created_at AS "createdAt",
+       floor(extract(epoch FROM (r.created_at+interval '30 minutes'))*1000)::bigint AS "expiresAt",
+       count(p.user_id)::int AS "playerCount",
+       COALESCE(NULLIF(trim(concat_ws(' ',pr.first_name,pr.last_name)),''),u.display_name,'گرداننده اتاق') AS "hostName"
        FROM mafiaman.game_rooms r
+       JOIN mafiaman.users u ON u.id=r.host_id
+       LEFT JOIN mafiaman.profiles pr ON pr.user_id=r.host_id
        LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
-       WHERE r.status IN ('waiting','lobby') AND r.room_type=$1
-       GROUP BY r.roomcode ORDER BY r.created_at DESC LIMIT 100`,
+       WHERE r.status IN ('waiting','lobby') AND r.current_phase='lobby' AND r.room_type=$1
+       GROUP BY r.roomcode,u.display_name,pr.first_name,pr.last_name
+       ORDER BY r.created_at DESC LIMIT 100`,
       [type]
     );
-    return { rooms:rows };
+    return {rooms:rows.map(row=>({
+      room:{
+        roomcode:row.roomcode,hostId:row.hostId,roomType:row.roomType,
+        maxplayers:row.maxPlayers,maxPlayers:row.maxPlayers,status:row.status,
+        currentphase:row.currentPhase,currentPhase:row.currentPhase,
+        scenario:row.scenario,phaseDuration:row.phaseDuration,
+        phaseStartedAt:row.phaseStartedAt,createdAt:row.createdAt
+      },
+      hostName:row.hostName,playerCount:row.playerCount,expiresAt:Number(row.expiresAt)
+    }))};
   }
 
   async function joinRoom(userId, roomcode, input = {}) {
