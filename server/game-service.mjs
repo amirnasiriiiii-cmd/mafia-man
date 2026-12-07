@@ -527,6 +527,11 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         await insertVote(client,{roomcode,voterId:userId,targetId,phase:'night',roundKey:round,voteType:'detective_check'});
         return {success:true,targetUserId:targetId,isMafia:targetRole!=='godfather'&&MAFIA_ROLES.includes(targetRole)};
       }
+      else if(role==='journalist'){
+        if(hasActed('journalist_check')) throw fail('امشب بررسی خبرنگار را انجام داده‌اید.');
+        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'night',roundKey:round,voteType:'journalist_check'});
+        return {success:true,targetUserId:targetId,isRecruited:targetRole==='recruited_mafia',message:targetRole==='recruited_mafia'?'این بازیکن جذب گروه مافیا شده است.':'این بازیکن مافیای جذب‌شده نیست.'};
+      }
       else if(role==='sniper'){
         if(used('sniper_shot')) throw fail('تک‌تیرانداز فقط یک بار در بازی شلیک می‌کند.');
         voteType='sniper_shot';
