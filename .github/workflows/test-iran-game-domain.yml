@@ -23,5 +23,6 @@ jobs:
           node --check server/game-http.mjs
           node --check server/iran-api-http.mjs
           node --check server/migrate-legacy-game-data.mjs
+          node --check server/run-migrations.mjs
       - name: Run game rule regression tests
         run: node --test server/game-domain.test.mjs
