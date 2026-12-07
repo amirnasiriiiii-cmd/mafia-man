@@ -18,5 +18,6 @@ jobs:
           node-version: '22'
       - name: Syntax check
         run: node --check server/game-domain.mjs
+          node --check server/game-service.mjs
       - name: Run game rule regression tests
         run: node --test server/game-domain.test.mjs
