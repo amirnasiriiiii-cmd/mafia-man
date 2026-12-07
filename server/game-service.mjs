@@ -292,8 +292,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     if(roomLookup.rows[0].host_id===userId){
       await inTransaction(pool,async client=>{
         const room=await roomForUpdate(client,roomcode);
-        const existing=await roomMember(client,roomcode,userId);
-        if(!existing&&['waiting','lobby'].includes(room.status)){
+        const {rows:existingRows}=await client.query('SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]);
+        if(!existingRows.length&&['waiting','lobby'].includes(room.status)){
           const {rows:profile}=await client.query('SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]);
           const name=String(input.playerName||input.PlayerName||profile[0]?.username||'گرداننده').trim().slice(0,40);
           const avatar=String(input.avatarFileId||input.avatarRef||profile[0]?.avatar_ref||'').trim().slice(0,120);
