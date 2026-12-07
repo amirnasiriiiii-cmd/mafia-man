@@ -110,6 +110,7 @@ test('host receives a hidden technical row but never a living or voting seat',as
       if(q.startsWith('SELECT 1 FROM mafiaman.game_room_players'))return {rows:[],rowCount:0};
       if(q.startsWith('SELECT username,avatar_ref FROM mafiaman.profiles'))return {rows:[{username:'host',avatar_ref:null}],rowCount:1};
       if(q.startsWith('INSERT INTO mafiaman.game_room_players'))return {rows:[],rowCount:1};
+      if(q.startsWith('INSERT INTO mafiaman.game_events'))return {rows:[],rowCount:1};
       throw new Error('Unexpected client SQL: '+q);
     },
     release(){}
