@@ -44,7 +44,7 @@ Game actions are POST requests to `/api/game`; social/economy actions are POST r
 
 - `createRoom`, `listRooms`, `joinRoom`, `leaveRoom`, `setReady`, `updatePlayerDetails`, `closeExpiredWaitingRoom`, `discardUnjoinedRoom`
 - `setAssistantModerator`, `sendMessage`, `spectate`, `getState`
-- `startGame`, `nightAction`, `submitVote`, `advancePhase`, `pauseGame`
+- `startGame`, `nightAction`, `submitVote`, `submitFinalVote`, `listVotes`, `myRole`, `moderatorRoles`, `advancePhase`, `pauseGame`
 
 The handler accepts identity only from the verified authentication callback. It never trusts a `userId` in the request body.
 
