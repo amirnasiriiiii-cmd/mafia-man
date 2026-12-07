@@ -266,13 +266,6 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     });
   }
 
-  async function ensureRoomPlayer(userId,roomcode,input={}) {
-    const {rows}=await pool.query('SELECT host_id FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
-    if(!rows[0]) throw fail('اتاق پیدا نشد.',404);
-    if(rows[0].host_id===userId) return {success:true,isHost:true,alreadyJoined:true,player:null};
-    return joinRoom(userId,roomcode,input);
-  }
-
   async function ensureRoomPlayer(userId,roomcode,input={}){
     await joinRoom(userId,roomcode,input);
     const [roomResult,playerResult]=await Promise.all([
@@ -487,11 +480,11 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if(!['waiting','lobby'].includes(room.status)) return {success:true,closed:false};
       if(expiredOnly&&clock().getTime()-new Date(room.created_at).getTime()<30*60*1000) return {success:true,closed:false};
       const players=await roomPlayers(client,roomcode);
-      if(!expiredOnly&&players.length) throw fail('برای بستن اتاق، ابتدا بازیکنان باید خارج شوند.',409);
+      if(!expiredOnly&&players.some(p=>p.user_id!==room.host_id)) throw fail('برای بستن اتاق، ابتدا بازیکنان دیگر باید خارج شوند.',409);
       await client.query("UPDATE mafiaman.game_rooms SET status='closed',current_phase='finished',is_paused=true,assistant_moderator_id=NULL,current_speaker_id=NULL WHERE roomcode=$1",[roomcode]);
-      if(expiredOnly) await client.query('DELETE FROM mafiaman.game_room_players WHERE roomcode=$1',[roomcode]);
+      if(expiredOnly||players.some(p=>p.user_id===room.host_id)) await client.query('DELETE FROM mafiaman.game_room_players WHERE roomcode=$1',[roomcode]);
       await addEvent(client,roomcode,userId,'room_closed',{expired:expiredOnly});
-      return {success:true,closed:true};
+      return {success:true,closed:true,deleted:!expiredOnly};
     });
   }
   async function getRoomSnapshot(userId,roomcode) {
