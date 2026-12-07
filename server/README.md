@@ -40,15 +40,15 @@ const handleIranApi = createIranApiHttpHandler({
 if (await handleIranApi(req, res)) return;
 ```
 
-Game actions are POST requests to `/api/game`; social/economy actions are POST requests to `/api/social`. Both require an `action` field and optional `roomcode`. Supported game actions currently include:
+Game actions are POST requests to `/api/game`; social/economy actions are POST requests to `/api/social`. Both require an `action` field and optional `roomcode`. The HTTP adapter also routes legacy room/game actions sent to `/api/social` into the same PostgreSQL game service, so the existing web call names can be migrated without duplicating game logic.
 
-- `createRoom`, `listRooms`, `joinRoom`, `leaveRoom`, `setReady`, `updatePlayerDetails`, `closeExpiredWaitingRoom`, `discardUnjoinedRoom`
-- `setAssistantModerator`, `sendMessage`, `spectate`, `getState`
-- `startGame`, `nightAction`, `submitVote`, `submitFinalVote`, `listVotes`, `myRole`, `moderatorRoles`, `advancePhase`, `pauseGame`
+Game/room actions include `createRoom`, `createFriendlyRoom`, `createProfessionalRoom`, `listRooms`, `getPublicRooms`, `listLiveGames`, `getSpectatorSnapshot`, `verifyRoomAccess`, `joinRoom`, `leaveRoom`, `setReady`, `updatePlayerDetails`, `closeExpiredWaitingRoom`, `discardUnjoinedRoom`, `ensureRoomPlayer`, `setAssistantModerator`, `sendMessage`, `publishNarration`, `listNarration`, `getRoomSnapshot`, `spectate`, `getState`, `startGame`, `nightAction`, `submitVote`, `submitFinalVote`, `listVotes`, `myRole`, `moderatorRoles`, `advancePhase`, and `pauseGame`.
+
+Social/economy actions include profile read/write and official-moderator checks; store reads, purchases, equipment, gifts and transaction history; challenges; speech requests and reactions; family/alliances; progress and mission rewards; tournament registration/brackets/results; forum posts; room chat; and LiveKit token issuance. Admin dashboard and grant/revoke actions deliberately remain disabled while the admin panel is closed.
+
+The browser transport is in `web/iran-api-client.mjs`. It sends the Iran-auth bearer token, strips any client-supplied `userId`, and has separate game/social methods. It is not yet wired into the production `index.html` login/session flow.
 
 The handler accepts identity only from the verified authentication callback. It never trusts a `userId` in the request body.
-
-Social/economy actions currently include `getStoreData`, `buyStoreItem`, `equipStoreItem`, `giftStoreItem`, `getStoreTransactions`, `createChallenge`, `listChallenges`, `respondChallenge`, speech requests/reactions, family/alliances, progress/mission rewards, tournament registration/brackets/results, forum posts, chat, and LiveKit token issuance.
 
 Install runtime dependencies from the `server` directory with `npm install --omit=dev`. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` only in the server's protected environment file.
 
@@ -78,4 +78,4 @@ Do not run the SQL migration on production until the VPS audit, exact target sch
 
 ## Current implementation boundary
 
-The domain rules and transactional game/lobby adapter are a development foundation, not a complete release. The remaining work includes full role/scenario parity tests, private/invite authorization refinements, LiveKit token/voice integration, social features, store and wallet ledger, file/avatar migration, web client adapter, native Android integration, migration tooling, and end-to-end testing against a restored PostgreSQL staging database.
+The PostgreSQL domain, transactional game/lobby service, social/economy service, migration runner, legacy data importer, authenticated HTTP adapter, and browser transport are implemented on this branch and covered by syntax/regression CI. This is still not a complete release. Remaining acceptance work includes end-to-end SQL tests against a restored staging database, complete parity checks for every role/scenario and legacy action, Appwrite avatar/file export and import, wiring the browser transport to the Iran auth session, completing native Flutter gameplay and connecting it to the same API, and full web/iPhone/Android game-session tests. The production web client and Appwrite functions have not been switched.
