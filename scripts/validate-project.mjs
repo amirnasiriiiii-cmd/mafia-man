@@ -4,6 +4,7 @@ const read = path => fs.readFileSync(path, 'utf8');
 const html = read('index.html');
 const role = read('functions/mafia-role-manager/index.js');
 const social = read('functions/mafia-social-manager/index.js');
+const gameService = read('server/game-service.mjs');
 const css = read('mafia-man-royal.css');
 const serviceWorker = read('service-worker.js');
 const manifest = JSON.parse(read('mafia-man.webmanifest'));
@@ -391,13 +392,12 @@ if (!role.includes("const rawBody = req.body.trim()") ||
   fail('Role manager request parsing must safely handle empty and non-object bodies');
 } else pass('Role manager validates request body shape before reading game actions');
 
-const startAuthorization = role.match(/if \(action === 'startGame'\) \{[\s\S]{0,500}/);
+const startAuthorization = gameService.match(/async function startGame[\\s\\S]{0,700}/);
 if (!startAuthorization ||
-    !startAuthorization[0].includes('if (!isHost)') ||
-    startAuthorization[0].includes('if (!isModerator)') ||
-    !html.includes("String(currentHost)!==String(userId)||currentPhase!=='lobby'")) {
-  fail('Only the original room host may see and execute the start-game action');
-} else pass('Only the original room host can start the game; assistant moderator cannot');
+    !startAuthorization[0].includes('room.host_id!==userId&&room.assistant_moderator_id!==userId') ||
+    !html.includes('const canStartGame=String(currentHost)===String(userId)||String(room.assistantModeratorId||\'\')===String(userId)')) {
+  fail('Only the room host or assigned assistant moderator may see and execute the start-game action');
+} else pass('Room host and assigned assistant moderator can start the game; other players cannot');
 
 const ensureJoin = social.match(/async function ensureRoomPlayer[\s\S]*?\n}\n\nasync function setPlayerReady/);
 if (!ensureJoin ||
