@@ -53,6 +53,8 @@ function phaseName(value){
 }
 function statusName(value){
   const v=String(value||'waiting').toLowerCase();
+  if(v==='playing')return'active';
+  if(v==='ended')return'finished';
   return ['waiting','lobby','active','finished','closed'].includes(v)?v:'waiting';
 }
 function roomType(code,value){
@@ -155,14 +157,15 @@ async function main(){
       const code=String(pick(row,'roomcode','roomCode')||'').toUpperCase();
       const voter=String(pick(row,'voter_id','voterId')||'');
       const target=String(pick(row,'target_id','targetId')||'');
-      const phase=String(pick(row,'phase')||'');
+      const sourcePhase=String(pick(row,'phase')||'');
+      const phase=sourcePhase.startsWith('night_')?'night':sourcePhase;
       const type=String(pick(row,'vote_type','voteType')||'legacy');
       if(!code||!voter||!target||!await userExists(client,voter)){stats.skipped++;continue;}
       const {rows:room}=await client.query('SELECT 1 FROM mafiaman.game_rooms WHERE roomcode=$1',[code]);
       if(!room.length){stats.skipped++;continue;}
       if(!['night','discussion','voting','defense','finalVoting','abilityHistory'].includes(phase)){stats.skipped++;continue;}
       const created=dateValue(pick(row,'created_at','createdAt','$createdAt'))||new Date();
-      const round=String(pick(row,'round_key','roundKey','round')||created.toISOString());
+      const round=String(pick(row,'round_key','roundKey','round')||(sourcePhase.startsWith('night_')?sourcePhase:'')||created.toISOString());
       const legacyId=String(pick(row,'id','$id','row_id','rowId')||JSON.stringify(row));
       const idem=hash('legacy-vote:'+code+':'+legacyId);
       if(APPLY)await client.query(
