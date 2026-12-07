@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS mafiaman.game_votes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   roomcode text NOT NULL REFERENCES mafiaman.game_rooms(roomcode) ON DELETE CASCADE,
   voter_id text NOT NULL REFERENCES mafiaman.users(id),
-  target_id text NOT NULL REFERENCES mafiaman.users(id),
+  target_id text NOT NULL,
   phase text NOT NULL CHECK (phase IN ('night','discussion','voting','defense','finalVoting','abilityHistory')),
   round_key text NOT NULL,
   vote_type text NOT NULL,
