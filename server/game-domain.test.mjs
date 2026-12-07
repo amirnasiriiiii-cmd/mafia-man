@@ -78,3 +78,17 @@ test('armored blocks first attack and commando retaliates against ordinary mafia
   const second=resolveNight({players,roles,actions:[{voterId:'m',targetId:'c',voteType:'night_kill'}]});
   assert.deepEqual(new Set(second.eliminated),new Set(['c','m']));
 });
+
+test('guard save protects a target but cannot cancel a hostage block', () => {
+  const players=['h','g','m','v'].map(UserId=>({UserId,isAlive:true}));
+  const roles=[{userId:'h',role:'hostage_taker'},{userId:'g',role:'guard'},{userId:'m',role:'godfather'},{userId:'v',role:'citizen'}];
+  const actions=[
+    {voterId:'h',targetId:'v',voteType:'hostage_taker_block'},
+    {voterId:'g',targetId:'v',voteType:'guard_save'},
+    {voterId:'m',targetId:'v',voteType:'night_kill'}
+  ];
+  const out=resolveNight({players,roles,actions});
+  assert.ok(out.blocked.includes('v'));
+  assert.ok(out.protected.includes('v'));
+  assert.deepEqual(out.eliminated,[]);
+});
