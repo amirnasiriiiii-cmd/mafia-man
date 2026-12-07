@@ -230,10 +230,6 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if(settings.allowSpectators!==true) throw fail('تماشای این اتاق فعال نیست.',403);
       if(['private','invite'].includes(room.room_type)) throw fail('اتاق خصوصی یا دعوتی برای تماشای عمومی قابل دسترسی نیست.',403);
       const players=await roomPlayers(client,roomcode);
-      const {rows:events}=await client.query(
-        `SELECT event_type AS "eventType",payload,created_at AS "createdAt"
-         FROM mafiaman.game_events WHERE roomcode=$1 ORDER BY id DESC LIMIT 30`,[roomcode]
-      );
       return {
         room:{roomcode:room.roomcode,status:room.status,scenario:room.scenario,
           currentphase:room.current_phase,isPaused:room.is_paused,
