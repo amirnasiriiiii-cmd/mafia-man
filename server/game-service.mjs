@@ -265,6 +265,13 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     });
   }
 
+  async function ensureRoomPlayer(userId,roomcode,input={}) {
+    const {rows}=await pool.query('SELECT host_id FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
+    if(!rows[0]) throw fail('اتاق پیدا نشد.',404);
+    if(rows[0].host_id===userId) return {success:true,isHost:true,alreadyJoined:true,player:null};
+    return joinRoom(userId,roomcode,input);
+  }
+
   async function leaveRoom(userId, roomcode) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
@@ -903,7 +910,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       case 'publishNarration': return publishNarration(userId,roomcode,body.content);
       case 'listNarration': return listNarration(userId,roomcode);
       case 'getRoomSnapshot': return getRoomSnapshot(userId,roomcode);
-      case 'ensureRoomPlayer': return joinRoom(userId,roomcode,body);
+      case 'ensureRoomPlayer': return ensureRoomPlayer(userId,roomcode,body);
       case 'closeExpiredWaitingRoom': return closeRoom(userId,roomcode,true);
       case 'discardUnjoinedRoom': return closeRoom(userId,roomcode,false);
       case 'setAssistantModerator': return setAssistantModerator(userId,roomcode,body.targetUserId);
@@ -923,5 +930,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, ensureRoomPlayer, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
 }
