@@ -259,14 +259,19 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     return tx(pool,async c=>{
       const room=await roomForUpdate(c,roomcode);
       if(room.current_phase!=='discussion'||room.is_paused) throw bad('مدیریت درخواست صحبت فقط در مرحله بحث فعال است.');
-      if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw bad('فقط گرداننده یا کمک‌گرداننده می‌تواند درخواست صحبت را مدیریت کند.',403);
+      if(room.current_speaker_id!==userId) throw bad('فقط گوینده فعلی می‌تواند درخواست‌ها را مدیریت کند.',403);
+      const speaker=await roomMember(c,roomcode,userId);
+      if(!speaker?.is_alive) throw bad('بازیکن حذف‌شده نمی‌تواند درخواست‌ها را مدیریت کند.',403);
       const {rows}=await c.query('SELECT * FROM mafiaman.game_speech_requests WHERE id=$1 AND roomcode=$2 FOR UPDATE',[id,roomcode]);
-      if(!rows[0]||rows[0].status!=='pending') throw bad('درخواست صحبت فعال نیست.',404);
+      if(!rows[0]||rows[0].status!=='pending'||rows[0].target_id!==userId) throw bad('این درخواست برای نوبت فعلی شما نیست.',404);
+      const requester=await roomMember(c,roomcode,rows[0].requester_id);
+      if(!requester?.is_alive) throw bad('درخواست‌دهنده دیگر بازیکن فعال نیست.');
       await c.query('UPDATE mafiaman.game_speech_requests SET status=$2,responded_by=$3,responded_at=now() WHERE id=$1',[id,decision,userId]);
       if(decision==='accepted'){
-        await c.query('UPDATE mafiaman.game_rooms SET current_speaker_id=$2 WHERE roomcode=$1',[roomcode,rows[0].target_id]);
+        await c.query('UPDATE mafiaman.game_rooms SET current_speaker_id=$2 WHERE roomcode=$1',[roomcode,rows[0].requester_id]);
+        await c.query("UPDATE mafiaman.game_speech_requests SET status='rejected',responded_by=$2,responded_at=now() WHERE roomcode=$1 AND status='pending' AND target_id=$3 AND id<>$4",[roomcode,userId,userId,id]);
         const dateKey=clock().toISOString().slice(0,10);
-        await addActivity(c,rows[0].target_id,'speech','مشارکت در گفت‌وگو',{roomcode,dateKey},'speech:'+rows[0].target_id+':'+dateKey);
+        await addActivity(c,rows[0].requester_id,'speech','مشارکت در گفت‌وگو',{roomcode,dateKey},'speech:'+rows[0].requester_id+':'+dateKey);
       }
       return {success:true,decision};
     });
@@ -283,7 +288,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
   async function skipSpeakRequests(userId,roomcode){
     return tx(pool,async c=>{
       const room=await roomForUpdate(c,roomcode);
-      if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw bad('فقط گرداننده می‌تواند درخواست‌ها را رد کند.',403);
+      if(room.current_phase!=='discussion'||room.current_speaker_id!==userId) throw bad('فقط گوینده فعلی می‌تواند درخواست‌ها را رد کند.',403);
       const {rowCount}=await c.query(
         `UPDATE mafiaman.game_speech_requests SET status='skipped',responded_by=$2,responded_at=now()
          WHERE roomcode=$1 AND status='pending'`,[roomcode,userId]
@@ -292,15 +297,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     });
   }
   async function setSpeaker(userId,roomcode,targetId){
-    return tx(pool,async c=>{
-      const room=await roomForUpdate(c,roomcode);
-      if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw bad('فقط گرداننده می‌تواند نوبت صحبت را تعیین کند.',403);
-      if(room.current_phase!=='discussion'||room.status!=='active') throw bad('تعیین گوینده فقط در مرحله گفت‌وگو مجاز است.');
-      const player=await roomMember(c,roomcode,targetId);
-      if(!player||!player.is_alive) throw bad('گوینده باید بازیکن زنده همین اتاق باشد.');
-      await c.query('UPDATE mafiaman.game_rooms SET current_speaker_id=$2 WHERE roomcode=$1',[roomcode,targetId]);
-      return {success:true,currentSpeakerId:targetId};
-    });
+    throw bad('تعیین دستی گوینده غیرفعال است؛ فقط گوینده فعلی می‌تواند درخواست صحبت را انتخاب کند.',403);
   }
   async function reactToSpeech(userId,roomcode,reaction){
     reaction=clean(reaction,20);
