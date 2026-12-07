@@ -247,14 +247,18 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if (players.some(p=>p.user_id===userId)) return { success:true,alreadyJoined:true };
       if (players.length>=room.max_players) throw fail('ظرفیت اتاق تکمیل است.',409);
       const { rows: profiles } = await client.query(
-        'SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
+        'SELECT username,avatar_ref,level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
       );
       const profile=profiles[0] || {};
-      const name=String(input.playerName || profile.username || 'بازیکن').trim().slice(0,40);
+      const playerLevel=Math.max(1,Number(profile.level)||1);
+      const minimumLevel=room.room_type==='professional'?3:1;
+      if(playerLevel<minimumLevel) throw fail('ورود به این اتاق نیازمند سطح '+minimumLevel+' است. سطح فعلی شما: '+playerLevel,403);
+      const name=String(input.playerName||input.PlayerName||profile.username||'بازیکن').trim().slice(0,40);
+      const avatar=String(input.avatarRef||input.avatarFileId||profile.avatar_ref||'').trim().slice(0,120);
       await client.query(
         `INSERT INTO mafiaman.game_room_players(roomcode,user_id,player_name,avatar_ref)
          VALUES($1,$2,$3,$4)`,
-        [roomcode,userId,name,profile.avatar_ref || null]
+        [roomcode,userId,name,avatar||null]
       );
       await addEvent(client,roomcode,userId,'player_joined',{playerName:name});
       return { success:true };
