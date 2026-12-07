@@ -1,7 +1,6 @@
 // Flutter's stable Material library remains the supported cross-platform UI API.
 // ignore_for_file: deprecated_member_use
 
-import 'package:appwrite/appwrite.dart';
 import 'package:flutter/material.dart';
 
 import 'services/auth_service.dart';
@@ -97,10 +96,8 @@ class _SignInScreenState extends State<SignInScreen> {
           ),
         ),
       );
-    } on AppwriteException catch (e) {
-      if (mounted) setState(() => _error = e.message ?? 'ارتباط با سرور ناموفق بود.');
     } catch (e) {
-      if (mounted) setState(() => _error = 'خطا: $e');
+      if (mounted) setState(() => _error = 'ارتباط با سرور ناموفق بود: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
