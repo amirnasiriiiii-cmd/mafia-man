@@ -75,7 +75,7 @@ function startGamePool(){
       calls.push({q,params});
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
-      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 ORDER BY joined_at,user_id')return {rows:players,rowCount:players.length};
+      if(q.startsWith('SELECT p.* FROM mafiaman.game_room_players p JOIN mafiaman.game_rooms')){const seated=players.filter(p=>p.user_id!=='host');return {rows:seated,rowCount:seated.length};}
       if(q.startsWith('DELETE FROM mafiaman.game_player_roles'))return {rows:[],rowCount:0};
       if(q.startsWith('INSERT INTO mafiaman.game_player_roles'))return {rows:[],rowCount:1};
       if(q.startsWith('UPDATE mafiaman.game_room_players'))return {rows:[],rowCount:4};
@@ -141,7 +141,7 @@ test('ensureRoomPlayer returns legacy-compatible room and player rows after acti
       const q=String(sql).replace(/\\s+/g,' ').trim();
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
-      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 ORDER BY joined_at,user_id')return {rows:[player],rowCount:1};
+      if(q.startsWith('SELECT p.* FROM mafiaman.game_room_players p JOIN mafiaman.game_rooms'))return {rows:[player],rowCount:1};
       throw new Error('Unexpected SQL in ensure fake: '+q);
     },
     release(){}
