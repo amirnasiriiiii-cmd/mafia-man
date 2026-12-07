@@ -227,7 +227,7 @@ export function resolveNight({ players, roles, actions, history = [] }) {
     const target = attack.targetId;
     if (!aliveIds.has(target) || protectedIds.has(target) || eliminated.has(target)) continue;
     const victimRole = roleById.get(target);
-    if (victimRole === 'armored' && !history.some(h => h.voterId === target && h.voteType === 'armor_broken')) {
+    if (victimRole === 'armored' && !armorBroken.has(target) && !history.some(h => h.voterId === target && h.voteType === 'armor_broken')) {
       armorBroken.add(target);
       events.push({ type: 'armor_broken', targetId: target });
       continue;
