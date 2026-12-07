@@ -225,3 +225,24 @@ test('new account without a profile defaults to level one for friendly rooms',as
   assert.equal(out.room.roomType,'friendly');
   assert.equal(out.room.maxPlayers,12);
 });
+
+test('a player cannot join two active rooms concurrently',async()=>{
+  const room={roomcode:'F-NEW01',host_id:'other-host',status:'waiting',room_type:'friendly',
+    scenario:'classic',max_players:12,settings:{}};
+  const client={
+    async query(sql){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[{}],rowCount:1};
+      if(q.startsWith('SELECT r.roomcode FROM mafiaman.game_rooms r'))return {rows:[{roomcode:'F-OLD01'}],rowCount:1};
+      throw new Error('Unexpected SQL in multi-room guard test: '+q);
+    },
+    release(){}
+  };
+  const game=createGameService({connect:async()=>client});
+  await assert.rejects(
+    ()=>game.dispatch('player-1','joinRoom',{roomcode:'F-NEW01'}),
+    error=>error.status===409&&/اتاق فعال قبلی/.test(error.message)
+  );
+});
