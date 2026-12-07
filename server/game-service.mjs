@@ -836,14 +836,15 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
             phase:'abilityHistory',roundKey:'game',voteType:'nato_guess_processed'
           });
         }
-        if(firstNightOpen&&nostradamus&&isAlive(players,nostradamus.userId)&&
-           !result.eliminated.includes(nostradamus.userId)&&!natoResult.eliminated.includes(nostradamus.userId)){
-          if(result.blocked.includes(nostradamus.userId)){
+        if(firstNightOpen&&nostradamus){
+          const nostradamusUnavailable=result.blocked.includes(nostradamus.userId)||
+            result.eliminated.includes(nostradamus.userId)||natoResult.eliminated.includes(nostradamus.userId);
+          if(nostradamusUnavailable){
             await client.query(
               "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND (vote_type LIKE 'nostradamus_check_%' OR vote_type='nostradamus_alignment')",
               [roomcode,nostradamus.userId]
             );
-          }else{
+          }else if(isAlive(players,nostradamus.userId)){
             const checks=history.filter(h=>h.voterId===nostradamus.userId&&String(h.voteType).startsWith('nostradamus_check_'));
             if(checks.length!==3) throw fail('نوستراداموس باید هر سه استعلام شب اول را کامل کند.');
             if(!history.some(h=>h.voterId===nostradamus.userId&&h.voteType==='nostradamus_alignment')){
