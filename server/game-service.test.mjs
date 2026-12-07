@@ -68,7 +68,7 @@ test('room capacity must be an integer',async()=>{
 function startGamePool(){
   const calls=[];
   const room={roomcode:'F-START1',host_id:'host',assistant_moderator_id:'assistant',status:'waiting',scenario:'classic',phase_started_at:null};
-  const players=Array.from({length:4},(_,i)=>({user_id:'u'+i,is_ready:true,is_alive:true,is_silenced:false,can_vote:true,joined_at:new Date(i)}));
+  const players=[{user_id:'host',is_ready:false,is_alive:false,is_silenced:false,can_vote:false,is_moderator:true,joined_at:new Date(0)},...Array.from({length:4},(_,i)=>({user_id:'u'+i,is_ready:true,is_alive:true,is_silenced:false,can_vote:true,joined_at:new Date(i+1)}))];
   const client={
     async query(sql,params=[]){
       const q=String(sql).replace(/\\s+/g,' ').trim();
