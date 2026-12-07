@@ -147,6 +147,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   }
 
   async function listRooms(userId, type = 'friendly') {
+    await pool.query("UPDATE mafiaman.game_rooms SET status='closed' WHERE status IN ('waiting','lobby') AND created_at < now() - interval '30 minutes'");
     if(['private','invite'].includes(type)) return {rooms:[]};
     const { rows } = await pool.query(
       `SELECT r.roomcode,r.host_id AS "hostId",r.room_type AS "roomType",r.scenario,
@@ -245,6 +246,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           roomcode:room.roomcode,status:room.status,roomType:room.room_type,
           scenario:room.scenario,currentphase:room.current_phase,
           currentSpeakerId:room.current_speaker_id || '',
+          assistantModeratorId:room.assistant_moderator_id || '',
           isPaused:room.is_paused,phaseDuration:room.phase_duration,
           phaseStartedAt:room.phase_started_at,winner:room.winner,
           defenseTargetId:defense.rows[0]?.target_id || null
@@ -259,6 +261,40 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         }:null,
         messages:messages.rows.reverse()
       };
+    });
+  }
+
+  async function setAssistantModerator(userId,roomcode,targetUserId) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      if(room.host_id!==userId) throw fail('فقط میزبان اصلی می‌تواند کمک‌گرداننده تعیین کند.',403);
+      if(!['waiting','lobby'].includes(room.status)) throw fail('تغییر کمک‌گرداننده پس از شروع بازی مجاز نیست.',409);
+      const target=String(targetUserId||'').trim();
+      if(target){
+        const {rows}=await client.query('SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,target]);
+        if(!rows.length) throw fail('کمک‌گرداننده باید عضو همین اتاق باشد.');
+      }
+      await client.query('UPDATE mafiaman.game_rooms SET assistant_moderator_id=$2 WHERE roomcode=$1',[roomcode,target||null]);
+      await addEvent(client,roomcode,userId,'assistant_moderator_changed',{targetUserId:target||null});
+      return {success:true,assistantModeratorId:target||null};
+    });
+  }
+
+  async function sendMessage(userId,roomcode,input={}) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      await assertRoomAccess(client,room,userId);
+      if(!['waiting','lobby'].includes(room.status)) throw fail('گفت‌وگوی متنی بازیکنان پس از شروع بازی غیرفعال است.',403);
+      const content=String(input.content||'').trim();
+      if(!content||content.length>500) throw fail('متن پیام باید بین ۱ تا ۵۰۰ نویسه باشد.');
+      const {rows:profile}=await client.query('SELECT username FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]);
+      const name=String(profile[0]?.username||'بازیکن').slice(0,40);
+      const {rows}=await client.query(
+        `INSERT INTO mafiaman.game_messages(roomcode,user_id,display_name,message_type,content)
+         VALUES($1,$2,$3,'chat',$4) RETURNING id,created_at`,
+        [roomcode,userId,name,content]
+      );
+      return {success:true,message:{id:rows[0].id,userId,displayName:name,messageType:'chat',content,createdAt:rows[0].created_at}};
     });
   }
 
@@ -571,6 +607,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       case 'joinRoom': if(!roomcode) throw fail('کد اتاق الزامی است.'); return joinRoom(userId,roomcode,body);
       case 'leaveRoom': return leaveRoom(userId,roomcode);
       case 'setReady': return setReady(userId,roomcode,body.isReady);
+      case 'setAssistantModerator': return setAssistantModerator(userId,roomcode,body.targetUserId);
+      case 'sendMessage': return sendMessage(userId,roomcode,body);
       case 'getState': return getState(userId,roomcode);
       case 'startGame': return startGame(userId,roomcode);
       case 'nightAction': return nightAction(userId,roomcode,body);
@@ -581,5 +619,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, setAssistantModerator, sendMessage, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
 }
