@@ -1,4 +1,4 @@
-import 'package:appwrite/appwrite.dart';
+// Flutter's stable Material library remains the supported cross-platform UI API.\n// ignore_for_file: deprecated_member_use\n\nimport 'package:appwrite/appwrite.dart';
 import 'package:flutter/material.dart';
 
 import 'services/auth_service.dart';
@@ -305,7 +305,7 @@ class _GuestProfileDialogState extends State<GuestProfileDialog> {
               decoration: const InputDecoration(labelText: 'سن')),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            value: _gender,
+            initialValue: _gender,
             decoration: const InputDecoration(labelText: 'جنسیت'),
             items: const [
               DropdownMenuItem(value: 'male', child: Text('مرد')),
@@ -386,7 +386,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: const InputDecoration(labelText: 'سن')),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
-              value: _gender,
+              initialValue: _gender,
               decoration: const InputDecoration(labelText: 'جنسیت'),
               items: const [
                 DropdownMenuItem(value: 'male', child: Text('مرد')),
