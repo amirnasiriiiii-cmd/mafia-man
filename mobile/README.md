@@ -21,3 +21,6 @@ flutter build apk --debug
 ```
 
 برای نسخه انتشار، امضای APK باید با کلید امن خارج از مخزن تنظیم شود.
+
+
+Latest build pipeline includes the Appwrite-backed native sign-in flow and Android platform registration.
