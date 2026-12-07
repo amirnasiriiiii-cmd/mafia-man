@@ -57,6 +57,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
         _state=data;
         _room=Map<String,dynamic>.from(data['room'] as Map? ?? {});
         _players=data['players'] as List? ?? [];
+        if(_assistantTarget.isEmpty&&_room['assistantModeratorId']!=null)_assistantTarget=_room['assistantModeratorId'].toString();
         _myRole=data['myRole']?.toString();
         _error=null;
         _calculateTime();
