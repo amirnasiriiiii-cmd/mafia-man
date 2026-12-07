@@ -35,6 +35,13 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   String get _assistantId=>(_room['assistantModeratorId']??'').toString();
   bool get _isHost=>_hostId.isNotEmpty&&_hostId==widget.userId;
   bool get _isModerator=>_isHost||(_assistantId.isNotEmpty&&_assistantId==widget.userId);
+  String get _currentSpeakerName {
+    final id=(_room['currentSpeakerId']??'').toString();
+    for(final player in _players.whereType<Map>()){
+      if(player['userId']?.toString()==id)return (player['PlayerName']??player['playerName']??'بازیکن').toString();
+    }
+    return 'در حال تعیین';
+  }
 
   @override
   void initState(){
@@ -188,7 +195,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
           ]),
         ]else if(_room['status']=='active')...[
           Text('بازیکنان زنده: ${alive.length}'),
-          if(_phase=='discussion')Text('گوینده فعلی: ${_players.whereType<Map>().where((p)=>p['userId']==_room['currentSpeakerId']).map((p)=>p['PlayerName']??p['playerName']??'بازیکن').firstOrNull??'در حال تعیین'}',style:const TextStyle(color:Color(0xFFE6C875))),
+          if(_phase=='discussion')Text('گوینده فعلی: $_currentSpeakerName',style:const TextStyle(color:Color(0xFFE6C875))),
           for(final p in _players.whereType<Map>())
             ListTile(
               selected:_target==p['userId'],
