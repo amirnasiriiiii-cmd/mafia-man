@@ -2,7 +2,7 @@
 
 import { randomBytes, createHash, pbkdf2Sync, timingSafeEqual } from 'node:crypto';
 import {
-  MAFIA_ROLES, KNOWN_ROLES, assignRoles, countVotes, determineWinner,
+  MAFIA_ROLES, KNOWN_ROLES, SCENARIOS, assignRoles, countVotes, determineWinner,
   resolveNight, transitionPhase, finalVoteThreshold
 } from './game-domain.mjs';
 
@@ -113,6 +113,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     const type = String(input.roomType || 'friendly').toLowerCase();
     if (!['private','invite','friendly','professional'].includes(type)) throw fail('نوع اتاق معتبر نیست.');
     const scenario = String(input.scenario || 'classic').toLowerCase();
+    if(!SCENARIOS.includes(scenario)) throw fail('سناریوی انتخاب‌شده معتبر نیست.');
     const requestedMax = Number(input.maxPlayers || (scenario==='classic'?12:10));
     if(scenario!=='classic'&&requestedMax!==10) throw fail('ظرفیت تمام سناریوهای ویژه دقیقاً ۱۰ نفر است.');
     const maxPlayers = scenario==='classic' ? Math.trunc(Math.max(4,Math.min(12,requestedMax))) : 10;
@@ -136,7 +137,14 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       }
       if (!roomcode) throw fail('ساخت کد اتاق ممکن نشد؛ دوباره تلاش کن.',503);
       const settings={privacy:type==='private'?'private':'public',allowSpectators:true,autoCloseMinutes:30};
-      if(salt){settings.passwordSalt=salt.toString('hex');settings.passwordHash=passwordHash;}
+      if(type==='private'){
+        const password=String(input.password||'');
+        if(password.length<4||password.length>64) throw fail('رمز اتاق خصوصی باید بین ۴ تا ۶۴ نویسه باشد.');
+        const salt=randomBytes(16);
+        const passwordHash=pbkdf2Sync(password,salt,150000,32,'sha256').toString('hex');
+        settings.passwordSalt=salt.toString('hex');
+        settings.passwordHash=passwordHash;
+      }
       const { rows } = await client.query(
         `INSERT INTO mafiaman.game_rooms(roomcode,host_id,status,room_type,scenario,max_players,settings)
          VALUES($1,$2,'waiting',$3,$4,$5,$6::jsonb) RETURNING *`,
