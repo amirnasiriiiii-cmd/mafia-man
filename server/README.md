@@ -22,6 +22,7 @@ This is the domain foundation only; it is not yet a production-ready game API or
 - `migrations/002_game_core.sql` creates additive `game_*` tables. It does not delete or rewrite the imported legacy tables.
 - `game-service.mjs` contains transactional room/lobby/game operations. Each state-changing room operation locks the room row with `SELECT ... FOR UPDATE`, serializing concurrent votes and phase transitions.
 - `iran-api-http.mjs` mounts both game and social routes in the authenticated Iran API before the 404 fallback.
+- `iran-api-server.mjs` is the standalone Node HTTP entry point. It validates SHA-256 bearer-token hashes against active, unexpired PostgreSQL sessions and binds to `127.0.0.1:3103` by default for isolated staging. It never trusts a client-supplied user ID.
 
 Example integration (adapt the existing auth function to return the verified database ID):
 
@@ -49,6 +50,8 @@ Social/economy actions include profile read/write and official-moderator checks;
 The browser transport is in `web/iran-api-client.mjs`. It sends the Iran-auth bearer token, strips any client-supplied `userId`, and has separate game/social methods. It is not yet wired into the production `index.html` login/session flow.
 
 The handler accepts identity only from the verified authentication callback. It never trusts a `userId` in the request body.
+
+For an isolated staging run, configure `DATABASE_URL` (or the standard `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` variables), install dependencies, and run `npm start` from this directory. The process binds only to loopback; do not expose port 3103 publicly. Do not start it on a port already used by the current V2 test service.
 
 Install runtime dependencies from the `server` directory with `npm install --omit=dev`. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` only in the server's protected environment file.
 
