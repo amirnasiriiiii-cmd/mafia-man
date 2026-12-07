@@ -18,7 +18,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
   String? _error;
   int _coins=0;
   String get _displayName => (widget.user['display_name']??widget.user['name']??widget.user['username']??'بازیکن').toString();
-  String get _userId => (widget.user['id']??widget.user['$id']??widget.user['userId']??'').toString();
+  String get _userId => (widget.user['id']??widget.user['\$id']??widget.user['userId']??'').toString();
 
   @override
   void initState(){super.initState();_refresh();}
