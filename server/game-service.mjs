@@ -270,6 +270,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       );
       await client.query('DELETE FROM mafiaman.game_votes WHERE roomcode=$1',[roomcode]);
       const started=clock();
+      const nostradamus=assignments.find(a=>a.role==='nostradamus');
+      const jack=assignments.find(a=>a.role==='jack');
+      if(nostradamus) await insertVote(client,{roomcode,voterId:nostradamus.userId,targetId:nowIso(started),phase:'abilityHistory',roundKey:'game',voteType:'nostradamus_first_night_started'});
+      if(jack) await insertVote(client,{roomcode,voterId:jack.userId,targetId:nowIso(started),phase:'abilityHistory',roundKey:'game',voteType:'jack_round:'+nowIso(started)});
       await client.query(
         `UPDATE mafiaman.game_rooms SET status='active',current_phase='night',
          phase_duration=$2,phase_started_at=$3,is_paused=false,winner=NULL,current_speaker_id=NULL
@@ -342,14 +346,16 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:'game',voteType:'negotiator_recruit'});
         await client.query('UPDATE mafiaman.game_player_roles SET role=$3 WHERE roomcode=$1 AND user_id=$2',[roomcode,targetId,'recruited_mafia']);
         await addEvent(client,roomcode,userId,'player_recruited',{targetId});
-        return {success:true,message:'جذب بازیکن انجام شد.'};
+        const winner=determineWinner({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles:await roomRoles(client,roomcode),history:await getHistory(client,roomcode)});
+        if(winner) await client.query("UPDATE mafiaman.game_rooms SET status='finished',current_phase='finished',winner=$2,is_paused=false WHERE roomcode=$1",[roomcode,winner]);
+        return {success:true,winner:winner||null,message:'جذب بازیکن انجام شد.'};
       }
       else if(role==='hostage_taker'){
         if(hasActed('hostage_taker_block')) throw fail('امشب عملیات گروگان‌گیری را انجام داده‌اید.');
         const previous=history.filter(h=>h.voterId===userId&&h.voteType==='hostage_taker_block').at(-1);
         if(previous?.targetId===targetId) throw fail('نمی‌توانید در دو شب متوالی یک بازیکن را هدف بگیرید.');
         voteType='hostage_taker_block';
-        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:'game',voteType:'hostage_taker_block'});
+        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:round,voteType:'hostage_taker_block'});
       }
       else if(role==='jack'){
         const curseType='jack_curse:'+round;
@@ -359,7 +365,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           const previousCurse=history.find(h=>h.voterId===userId&&h.voteType==='jack_curse:'+previousRound.voteType.slice('jack_round:'.length));
           if(previousCurse?.targetId===targetId) throw fail('نمی‌توانی یک بازیکن را در دو شب متوالی طلسم کنی.');
         }
-        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:'game',voteType:curseType});
+        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:round,voteType:curseType});
         return {success:true,message:'طلسم ثبت شد.'};
       }
       else if(role==='gunner'){
@@ -400,15 +406,17 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if(room.status!=='active'||room.is_paused) throw fail('بازی فعال نیست یا متوقف شده است.',409);
       const players=await roomPlayers(client,roomcode);
       if(!isAlive(players,userId)) throw fail('بازیکن حذف‌شده اجازه رأی ندارد.',403);
+      const voterRow=players.find(p=>p.user_id===userId);
+      if(!voterRow?.can_vote) throw fail('حق رأی این بازیکن غیرفعال است.',403);
       const targetId=String(input.targetUserId||'').trim();
       const phase=room.current_phase;
-      if(!['voting','defense','finalVoting'].includes(phase)) throw fail('اکنون زمان رأی‌گیری نیست.',409);
+      if(!['voting','finalVoting'].includes(phase)) throw fail('اکنون زمان ثبت رأی نیست.',409);
       if(!isAlive(players,targetId)) throw fail('هدف رأی معتبر نیست.');
       if(targetId===userId) throw fail('نمی‌توانی به خودت رأی بدهی.');
       const round=phaseRound(room);
       let voteType='nomination';
       if(phase==='defense') voteType='defense_vote';
-      if(phase==='finalVoting') voteType=String(input.voteType||'final_vote');
+      if(phase==='finalVoting') voteType='final_elimination';
       await insertVote(client,{roomcode,voterId:userId,targetId,phase,roundKey:round,voteType});
       await addEvent(client,roomcode,userId,'vote_submitted',{phase,targetId,voteType});
       return {success:true};
@@ -431,6 +439,17 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const votes=await getRoundVotes(client,room);
       let next='';
       if(room.current_phase==='night'){
+        const nostradamus=roles.find(r=>r.role==='nostradamus');
+        const firstNightOpen=history.some(h=>h.voteType==='nostradamus_first_night_started')&&!history.some(h=>h.voteType==='nostradamus_first_night_closed');
+        if(firstNightOpen&&nostradamus&&isAlive(players,nostradamus.userId)){
+          const checks=history.filter(h=>h.voterId===nostradamus.userId&&String(h.voteType).startsWith('nostradamus_check_'));
+          if(checks.length!==3) throw fail('نوستراداموس باید هر سه استعلام شب اول را کامل کند.');
+          if(!history.some(h=>h.voterId===nostradamus.userId&&h.voteType==='nostradamus_alignment')){
+            const mafiaResults=checks.filter(h=>String(h.voteType).endsWith('_mafia')).length;
+            const team=mafiaResults>checks.length-mafiaResults?'mafia':'citizens';
+            await insertVote(client,{roomcode,voterId:nostradamus.userId,targetId:team,phase:'abilityHistory',roundKey:'game',voteType:'nostradamus_alignment'});
+          }
+        }
         const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:votes,history});
         for(const targetId of result.eliminated) await client.query(
           'UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false,is_silenced=false WHERE roomcode=$1 AND user_id=$2',[roomcode,targetId]
@@ -440,7 +459,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         if(jack&&result.blocked.includes(jack.userId)) {
           await client.query(
             "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type LIKE 'jack_curse:%' AND round_key=$3",
-            [roomcode,jack.userId,'game']
+            [roomcode,jack.userId,phaseRound(room)]
           );
         }
         await addEvent(client,roomcode,userId,'night_resolved',{eliminated:result.eliminated,events:result.events});
@@ -450,6 +469,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           await client.query("UPDATE mafiaman.game_rooms SET status='finished',current_phase='finished',winner=$2,is_paused=false WHERE roomcode=$1",[roomcode,winner]);
           return {success:true,phase:'finished',winner,eliminated:result.eliminated};
         }
+        if(firstNightOpen&&nostradamus) await insertVote(client,{roomcode,voterId:nostradamus.userId,targetId:nostradamus.userId,phase:'abilityHistory',roundKey:'game',voteType:'nostradamus_first_night_closed'});
         next='discussion';
         const alive=updatedPlayers.filter(p=>p.isAlive);
         const prev=alive.findIndex(p=>p.UserId===room.current_speaker_id);
@@ -491,10 +511,15 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       } else throw fail('مرحله فعلی قابل انتقال نیست.',409);
 
       const duration=PHASE_SECONDS[next]||60;
+      const nextStarted=clock();
       await client.query(
         'UPDATE mafiaman.game_rooms SET current_phase=$2,phase_duration=$3,phase_started_at=$4,is_paused=false WHERE roomcode=$1',
-        [roomcode,next,duration,clock()]
+        [roomcode,next,duration,nextStarted]
       );
+      if(next==='night'){
+        const jack=roles.find(r=>r.role==='jack');
+        if(jack&&isAlive((await roomPlayers(client,roomcode)),jack.userId)) await insertVote(client,{roomcode,voterId:jack.userId,targetId:nowIso(nextStarted),phase:'abilityHistory',roundKey:'game',voteType:'jack_round:'+nowIso(nextStarted)});
+      }
       await addEvent(client,roomcode,userId,'phase_changed',{phase:next,duration});
       return {success:true,phase:next,duration};
     });
