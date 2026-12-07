@@ -203,14 +203,16 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
 
   async function createChallenge(userId,roomcode,b){
     const targetId=clean(b.targetId,100),title=clean(b.title,100),description=clean(b.description,500);
-    if(!title||targetId===userId) throw bad('عنوان یا هدف چالش معتبر نیست.');
+    if(!title||!description||targetId===userId) throw bad('عنوان، متن یا هدف چالش معتبر نیست.');
     return tx(pool,async c=>{
       const room=await roomForUpdate(c,roomcode);
-      if(!['waiting','lobby','active'].includes(room.status)) throw bad('این اتاق امکان ایجاد چالش ندارد.');
-      if(!await roomMember(c,roomcode,userId)||!await roomMember(c,roomcode,targetId)) throw bad('هر دو بازیکن باید عضو همین اتاق باشند.');
+      if(room.status!=='active'||room.current_phase!=='discussion'||room.is_paused) throw bad('چالش فقط در مرحله بحث فعال امکان‌پذیر است.');
+      if(room.current_speaker_id!==userId) throw bad('فقط گوینده فعلی اجازه ارسال چالش دارد.',403);
+      if(room.host_id===userId||room.assistant_moderator_id===userId) throw bad('گرداننده اجازه ارسال چالش ندارد.',403);
+      const sender=await roomMember(c,roomcode,userId),target=await roomMember(c,roomcode,targetId);
+      if(!sender?.is_alive||!target?.is_alive) throw bad('هر دو بازیکن باید زنده و عضو همین اتاق باشند.');
       const {rows}=await c.query(
-        `INSERT INTO mafiaman.game_challenges(roomcode,creator_id,target_id,title,description)
-         VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at`,
+        'INSERT INTO mafiaman.game_challenges(roomcode,creator_id,target_id,title,description) VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at',
         [roomcode,userId,targetId,title,description]
       );
       return {success:true,challenge:rows[0]};
