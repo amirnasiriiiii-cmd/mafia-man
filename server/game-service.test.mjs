@@ -150,8 +150,10 @@ test('ensureRoomPlayer returns legacy-compatible room and player rows after acti
     connect:async()=>client,
     async query(sql){
       const q=String(sql).replace(/\\s+/g,' ').trim();
+      if(q==='SELECT host_id,status FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[{host_id:'host',status:'active'}],rowCount:1};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[room],rowCount:1};
       if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[player],rowCount:1};
+      if(q==='SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1')return {rows:[{username:'Player One',avatar_ref:'preset:masked'}],rowCount:1};
       throw new Error('Unexpected pool SQL in ensure fake: '+q);
     }
   };
