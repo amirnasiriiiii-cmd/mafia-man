@@ -122,6 +122,7 @@ test('host receives a hidden technical row but never a living or voting seat',as
       if(q==='SELECT host_id,status FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[{host_id:'user-1',status:'waiting'}],rowCount:1};
       if(q.startsWith('SELECT * FROM mafiaman.game_rooms'))return {rows:[room],rowCount:1};
       if(q.startsWith('SELECT * FROM mafiaman.game_room_players'))return {rows:[hostRow],rowCount:1};
+      if(q.startsWith('SELECT username,avatar_ref FROM mafiaman.profiles'))return {rows:[{username:'host',avatar_ref:null}],rowCount:1};
       throw new Error('Unexpected pool SQL: '+q);
     }
   };
