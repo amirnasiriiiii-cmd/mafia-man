@@ -33,7 +33,7 @@ jobs:
 
       - name: Generate Android platform
         working-directory: mobile
-        run: flutter create . --org com.mafiaman --project-name game --platforms android
+        run: flutter create . --org com.mafiaman --project-name mafia_man_app --platforms android
 
       - name: Resolve packages
         working-directory: mobile
