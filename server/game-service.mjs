@@ -685,7 +685,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           voterId:h.voterId,targetId:h.targetId,guessRole:h.payload?.guess
         }));
         const natoResult=resolveNatoGuesses({
-          players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),
+          players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive&&!result.eliminated.includes(p.user_id)})),
           roles,guesses:natoGuesses
         });
         for(const targetId of natoResult.eliminated){
