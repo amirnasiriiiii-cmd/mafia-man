@@ -157,6 +157,32 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     });
   }
 
+  async function verifyRoomAccess(userId,roomcode,password='') {
+    const {rows}=await pool.query('SELECT room_type,settings FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
+    const room=rows[0];
+    if(!room) throw fail('اتاق پیدا نشد.',404);
+    if(room.room_type!=='private') return {success:true,allowed:true};
+    const settings=room.settings||{};
+    const supplied=String(password||'');
+    if(!supplied||!settings.passwordSalt||!settings.passwordHash) throw fail('رمز اتاق خصوصی را وارد کن.',403);
+    const actual=pbkdf2Sync(supplied,Buffer.from(settings.passwordSalt,'hex'),150000,32,'sha256');
+    const expected=Buffer.from(settings.passwordHash,'hex');
+    if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) throw fail('رمز اتاق خصوصی اشتباه است.',403);
+    return {success:true,allowed:true};
+  }
+
+  async function listLiveGames() {
+    const {rows}=await pool.query(
+      `SELECT r.roomcode,r.scenario,r.room_type AS "roomType",r.current_phase AS "currentPhase",
+       r.current_speaker_id AS "currentSpeakerId",r.is_paused AS "isPaused",
+       r.created_at AS "createdAt",count(p.user_id)::int AS "playerCount"
+       FROM mafiaman.game_rooms r LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
+       WHERE r.status='active' AND r.room_type NOT IN ('private','invite')
+       GROUP BY r.roomcode ORDER BY r.updated_at DESC LIMIT 50`
+    );
+    return {success:true,games:rows};
+  }
+
   async function listRooms(userId, type = 'friendly') {
     await pool.query("UPDATE mafiaman.game_rooms SET status='closed' WHERE status IN ('waiting','lobby') AND created_at < now() - interval '30 minutes'");
     if(['private','invite'].includes(type)) return {rooms:[]};
@@ -762,7 +788,13 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     const roomcode=String(body.roomcode||'').trim().toUpperCase();
     switch(action){
       case 'createRoom': return createRoom(userId,body);
+      case 'createFriendlyRoom': return createRoom(userId,{...body,roomType:'friendly'});
+      case 'createProfessionalRoom': return createRoom(userId,{...body,roomType:'professional'});
       case 'listRooms': return listRooms(userId,String(body.roomType||'friendly'));
+      case 'getPublicRooms': return listRooms(userId,String(body.mode||body.roomType||'friendly'));
+      case 'listLiveGames': return listLiveGames();
+      case 'getSpectatorSnapshot': return spectate(userId,roomcode,body);
+      case 'verifyRoomAccess': return verifyRoomAccess(userId,roomcode,body.password);
       case 'joinRoom': if(!roomcode) throw fail('کد اتاق الزامی است.'); return joinRoom(userId,roomcode,body);
       case 'leaveRoom': return leaveRoom(userId,roomcode);
       case 'setReady': return setReady(userId,roomcode,body.isReady);
@@ -790,5 +822,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
 }
