@@ -44,6 +44,7 @@ jobs:
           node --check server/migration-integration.test.mjs
           node --check server/migrate-legacy-game-data.mjs
           node --check server/run-migrations.mjs
+          node --check server/export-appwrite.mjs
           node --check web/iran-api-client.mjs
       - name: Install backend test dependencies
         run: npm install --prefix server --no-audit --no-fund
