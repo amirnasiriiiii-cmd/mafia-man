@@ -41,7 +41,7 @@ async function collect(path,keyName){
 }
 async function saveJson(path,value){
   await mkdir(join(out,path,'..'),{recursive:true,mode:0o700});
-  await writeFile(join(out,path),JSON.stringify(value,null,2)+'\\n',{mode:0o600,flag:'wx'});
+  await writeFile(join(out,path),JSON.stringify(value,null,2)+'\n',{mode:0o600,flag:'wx'});
 }
 async function main(){
   await mkdir(out,{recursive:true,mode:0o700});
@@ -94,9 +94,9 @@ async function main(){
     note:'Read-only export. Appwrite records are not modified or deleted. User passwords are not available through the Users API; legacy email accounts may require password reset.'
   };
   await saveJson('manifest.json',manifest);
-  process.stdout.write(JSON.stringify({success:true,outputDirectory:out,counts:manifest.counts,tables:tableSummary},null,2)+'\\n');
+  process.stdout.write(JSON.stringify({success:true,outputDirectory:out,counts:manifest.counts,tables:tableSummary},null,2)+'\n');
 }
 main().catch(error=>{
-  process.stderr.write('Appwrite export failed: '+(error.message||String(error))+'\\n');
+  process.stderr.write('Appwrite export failed: '+(error.message||String(error))+'\n');
   process.exitCode=1;
 });
