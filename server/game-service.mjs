@@ -67,6 +67,22 @@ async function insertVote(client, { roomcode, voterId, targetId, phase, roundKey
   );
   return rows[0];
 }
+async function lockUserMembership(client,userId){
+  await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[String(userId)]);
+}
+async function assertNoOtherActiveMembership(client,userId,roomcode=null){
+  const {rows}=await client.query(
+    `SELECT r.roomcode FROM mafiaman.game_rooms r
+     LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
+     WHERE (r.host_id=$1 OR p.user_id=$1)
+       AND ($2::text IS NULL OR r.roomcode<>$2)
+       AND r.status IN ('waiting','lobby','active')
+       AND NOT (r.status IN ('waiting','lobby') AND r.created_at<now()-interval '30 minutes')
+     LIMIT 1`,
+    [String(userId),roomcode]
+  );
+  if(rows.length) throw fail('ابتدا باید از اتاق فعال قبلی خارج شوی.',409);
+}
 async function addEvent(client, roomcode, actorId, eventType, payload = {}) {
   await client.query(
     'INSERT INTO mafiaman.game_events(roomcode,actor_id,event_type,payload) VALUES($1,$2,$3,$4::jsonb)',
@@ -126,6 +142,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     if(scenario!=='classic'&&requestedMax!==10) throw fail('ظرفیت تمام سناریوهای ویژه دقیقاً ۱۰ نفر است.');
     const maxPlayers = scenario==='classic' ? Math.trunc(Math.max(4,Math.min(12,requestedMax))) : 10;
     return inTransaction(pool, async client => {
+      await lockUserMembership(client,userId);
+      await assertNoOtherActiveMembership(client,userId);
       const { rows: profileRows } = await client.query(
         'SELECT level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
       );
@@ -241,6 +259,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function joinRoom(userId, roomcode, input = {}) {
     return inTransaction(pool, async client => {
       const room=await roomForUpdate(client,roomcode);
+      await lockUserMembership(client,userId);
+      await assertNoOtherActiveMembership(client,userId,roomcode);
       if(room.host_id===userId){
         const {rows:hostProfiles}=await client.query('SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]);
         const hostProfile=hostProfiles[0]||{};
@@ -345,6 +365,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function leaveRoom(userId, roomcode) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
+      await lockUserMembership(client,userId);
       if (room.host_id===userId) throw fail('میزبان باید اتاق را ببندد یا میزبان را منتقل کند.',409);
       if (room.status==='active') throw fail('در زمان بازی امکان خروج عادی وجود ندارد.',409);
       const result=await client.query(
