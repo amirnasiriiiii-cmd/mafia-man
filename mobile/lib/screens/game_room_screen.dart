@@ -101,7 +101,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   }
 
   Future<void> _run(Future<Map<String,dynamic>> Function() action) async {
-    setState(()=>{_busy=true;_error=null;});
+    setState((){_busy=true;_error=null;});
     try{
       final result=await action();
       if(mounted&&result['message']!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(result['message'].toString())));
