@@ -383,7 +383,7 @@ if (!role.includes("const rawBody = req.body.trim()") ||
   fail('Role manager request parsing must safely handle empty and non-object bodies');
 } else pass('Role manager validates request body shape before reading game actions');
 
-const startAuthorization = gameService.match(/async function startGame[\\s\\S]{0,700}/);
+const startAuthorization = gameService.match(/async function startGame[\s\S]{0,700}/);
 if (!startAuthorization ||
     !startAuthorization[0].includes('room.host_id!==userId&&room.assistant_moderator_id!==userId') ||
     !html.includes('const canStartGame=String(currentHost)===String(userId)||String(room.assistantModeratorId||\'\')===String(userId)')) {
