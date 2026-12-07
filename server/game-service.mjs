@@ -146,6 +146,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   }
 
   async function listRooms(userId, type = 'friendly') {
+    if(['private','invite'].includes(type)) return {rooms:[]};
     const { rows } = await pool.query(
       `SELECT r.roomcode,r.host_id AS "hostId",r.room_type AS "roomType",r.scenario,
               r.max_players AS "maxPlayers",r.status,
