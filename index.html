@@ -6549,7 +6549,7 @@ async function refreshPlayers(){
 
   const me=roomPlayers.find(p=>p.UserId===userId);
   // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
-  myPlayerRow=me?.$id||null;
+  myPlayerRow=me?.$id||(String(userId)===String(currentHost)?String(currentRoom)+':'+String(userId):null);
   ready=!!me?.isReady;
   const lobbyOpen=String(snapshot.room?.status||'').toLowerCase()==='waiting' &&
     String(snapshot.room?.currentphase||'').toLowerCase()==='lobby';
