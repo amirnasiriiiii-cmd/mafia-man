@@ -52,6 +52,26 @@ Social/economy actions currently include `getStoreData`, `buyStoreItem`, `equipS
 
 Install runtime dependencies from the `server` directory with `npm install --omit=dev`. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` only in the server's protected environment file.
 
+## Safe schema and data migration
+
+From the repository root, after loading the protected database environment without printing it:
+
+```bash
+set -a
+. /etc/mafiaman/database.env
+set +a
+cd server
+npm install --omit=dev
+npm run check
+npm test
+npm run migrate                 # dry-run: prints checksums only
+npm run migrate -- --apply     # applies tracked SQL migrations
+npm run migrate:legacy         # dry-run: counts legacy rows to import
+npm run migrate:legacy -- --apply # additive import; never deletes source rows
+```
+
+Run the SQL/data steps first on a restored staging backup. The legacy importer uses deterministic IDs and `ON CONFLICT DO NOTHING`; it does not overwrite existing canonical rows or delete source tables. A fresh backup and a comparison report are required before applying to the production database.
+
 ## Migration and deployment safety
 
 Do not run the SQL migration on production until the VPS audit, exact target schema, PostgreSQL backup, and a staging restore have been checked. Do not mount this handler on the live API until the migration is applied and endpoint-level integration tests pass. Appwrite remains active until web, Android, auth, game, social, wallet, and file migration acceptance tests pass.
