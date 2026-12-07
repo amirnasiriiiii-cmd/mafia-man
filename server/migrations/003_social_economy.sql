@@ -174,6 +174,12 @@ CREATE TABLE IF NOT EXISTS mafiaman.game_wallet_audit (
   UNIQUE(user_id,reference_id)
 );
 
+-- Create a zero-balance wallet only where a legacy account has no wallet row.
+-- Existing balances are never overwritten; new-account grants remain in the auth service.
+INSERT INTO mafiaman.wallets(user_id,balance)
+SELECT u.id,0 FROM mafiaman.users u
+ON CONFLICT(user_id) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS mafiaman.game_forum_posts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id text NOT NULL REFERENCES mafiaman.users(id),
