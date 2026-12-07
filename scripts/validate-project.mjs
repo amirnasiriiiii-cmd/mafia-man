@@ -101,7 +101,7 @@ if (errors.length === 0) pass('PWA manifest, icon, responsive styles, navigation
 
 // Execute the actual role-count functions from the backend source.
 function extractFunction(name) {
-  const match = role.match(new RegExp('function ' + name + '\\(n\\)\\s*\\{([\\s\\S]*?)\\n\\}'));
+  const match = role.match(new RegExp('function ' + name + '\\(n\\)\\s*\\{([\s\S]*?)\\n\\}'));
   if (!match) {
     fail('Could not locate backend function ' + name);
     return () => NaN;
