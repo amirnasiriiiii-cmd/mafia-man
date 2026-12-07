@@ -17,6 +17,8 @@ test('role quotas stay within the official player-count rules', () => {
 test('all special scenarios require ten players and produce complete assignments', () => {
   for (const scenario of ['commando','negotiation','shadow_family','blood_contract','blackout','double_agent','jack','nostradamus']) {
     assert.throws(() => buildRoleSet(9, scenario));
+    assert.throws(() => buildRoleSet(11, scenario));
+    assert.throws(() => buildRoleSet(12, scenario));
     const roles = buildRoleSet(10, scenario);
     assert.equal(roles.length, 10);
     assert.equal(roles.filter(r => ['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia'].includes(r)).length, 3);
