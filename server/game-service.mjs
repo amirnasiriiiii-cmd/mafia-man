@@ -437,12 +437,18 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
          WHERE roomcode=$1 AND phase='defense' AND vote_type='defense_target'
          ORDER BY created_at DESC LIMIT 1`,[roomcode]
       );
+      const hostInfo=await client.query(
+        `SELECT COALESCE(NULLIF(trim(concat_ws(' ',p.first_name,p.last_name)),''),p.username,u.display_name,'گرداننده') AS "hostName",
+         p.avatar_ref AS "hostAvatarRef" FROM mafiaman.users u
+         LEFT JOIN mafiaman.profiles p ON p.user_id=u.id WHERE u.id=$1`,[room.host_id]
+      );
       const ownHistory=history.filter(h=>h.voterId===userId);
       const ownNatoGuess=ownHistory.find(h=>h.voteType==='nato_guess');
       return {
         room:{
           $id:room.roomcode,roomcode:room.roomcode,status:room.status,roomType:room.room_type,
-          hostId:room.host_id,$createdAt:room.created_at,
+          hostId:room.host_id,hostName:hostInfo.rows[0]?.hostName||'گرداننده',
+          hostAvatarRef:hostInfo.rows[0]?.hostAvatarRef||'', $createdAt:room.created_at,
           scenario:room.scenario,maxplayers:room.max_players,maxPlayers:room.max_players,currentphase:room.current_phase,
           currentSpeakerId:room.current_speaker_id || '',
           assistantModeratorId:room.assistant_moderator_id || '',
