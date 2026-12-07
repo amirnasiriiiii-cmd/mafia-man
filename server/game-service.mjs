@@ -739,8 +739,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const room=await roomForUpdate(client,roomcode);
       if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw fail('فقط میزبان یا کمک‌گرداننده اجازه توقف بازی را دارد.',403);
       if(room.status!=='active') throw fail('بازی فعال نیست.',409);
-      if(shouldPause===!!room.is_paused) return {success:true,isPaused:!!room.is_paused};
       const shouldPause=paused===true||paused===1||paused==='1'||String(paused).toLowerCase()==='true';
+      if(shouldPause===!!room.is_paused) return {success:true,isPaused:!!room.is_paused};
       if(shouldPause){
         const started=new Date(room.phase_started_at).getTime();
         if(!Number.isFinite(started)) throw fail('زمان مرحله معتبر نیست.');
