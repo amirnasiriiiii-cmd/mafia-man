@@ -96,3 +96,12 @@ test('only host or assistant moderator can start; assistant can start a fully re
   assert.equal(out.playerCount,4);
   assert.ok(pool.calls.some(x=>x.q.startsWith('INSERT INTO mafiaman.game_player_roles')));
 });
+
+test('host remains a moderator and is not forced into a player seat',async()=>{
+  const pool={query:async()=>({rows:[{host_id:'user-1'}],rowCount:1})};
+  const game=createGameService(pool);
+  const out=await game.ensureRoomPlayer('user-1','F-ABC123');
+  assert.equal(out.isHost,true);
+  assert.equal(out.alreadyJoined,true);
+  assert.equal(out.player,null);
+});
