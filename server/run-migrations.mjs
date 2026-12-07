@@ -13,7 +13,7 @@ const sha=value=>createHash('sha256').update(value).digest('hex');
 
 async function main(){
   const files=(await readdir(dir)).filter(name=>/^\d+_[a-z0-9_-]+\.sql$/i.test(name)).sort();
-  const pool=new Pool({max:1,connectionTimeoutMillis:10000});
+  const pool=new Pool({...(process.env.DATABASE_URL?{connectionString:process.env.DATABASE_URL}:{}),max:1,connectionTimeoutMillis:10000});
   const client=await pool.connect();
   try{
     const schema=await client.query("SELECT 1 FROM information_schema.schemata WHERE schema_name='mafiaman'");
