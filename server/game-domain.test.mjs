@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mafiaCount, independentCount, buildRoleSet, assignRoles, countVotes,
-  determineWinner, transitionPhase, finalVoteThreshold, resolveNight, resolveNatoGuesses
+  determineWinner, transitionPhase, finalVoteThreshold, resolveNight, resolveNatoGuess, resolveNatoGuesses
 } from './game-domain.mjs';
 
 test('role quotas stay within the official player-count rules', () => {
@@ -157,4 +157,20 @@ test('NATO guesses cannot eliminate targets already removed by night resolution'
   });
   assert.deepEqual(out.eliminated,[]);
   assert.deepEqual(out.events,[]);
+});
+
+test('NATO guess is resolved at night end and blocked guesses are not consumed',()=>{
+  const players=[{UserId:'n',isAlive:true},{UserId:'t',isAlive:true}];
+  const roles=[{userId:'n',role:'nato'},{userId:'t',role:'citizen'}];
+  const action={voterId:'n',targetId:'t',payload:{guess:'citizen'}};
+  const correct=resolveNatoGuess({players,roles,action});
+  assert.equal(correct.processed,true);
+  assert.equal(correct.correct,true);
+  assert.deepEqual(correct.eliminated,['t']);
+  const wrong=resolveNatoGuess({players,roles,action:{...action,payload:{guess:'doctor'}}});
+  assert.equal(wrong.correct,false);
+  assert.deepEqual(wrong.eliminated,[]);
+  const blocked=resolveNatoGuess({players,roles,action,blocked:['n']});
+  assert.equal(blocked.processed,false);
+  assert.deepEqual(blocked.eliminated,[]);
 });
