@@ -435,7 +435,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       if(firstName.length<2||lastName.length<2) throw bad('نام و نام خانوادگی باید حداقل دو نویسه باشند.');
       const ageValue=b.age===undefined?current.age:(b.age===null||b.age===''?null:Number(b.age));
       if(ageValue!==null&&(!Number.isInteger(ageValue)||ageValue<13||ageValue>100)) throw bad('سن باید عدد صحیح بین ۱۳ تا ۱۰۰ باشد.');
-      const gender=clean(b.gender??current.gender,12).toLowerCase();
+      const gender=clean(b.gender??current.gender,24).toLowerCase();
       if(gender&&!['male','female','prefer_not_to_say'].includes(gender)) throw bad('جنسیت انتخاب‌شده معتبر نیست.');
       const avatarRef=clean(b.avatarRef??b.avatarFileId??current.avatar_ref,120);
       const bio=clean(b.bio??current.bio,500);
