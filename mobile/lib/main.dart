@@ -1,4 +1,7 @@
-// Flutter's stable Material library remains the supported cross-platform UI API.\n// ignore_for_file: deprecated_member_use\n\nimport 'package:appwrite/appwrite.dart';
+// Flutter's stable Material library remains the supported cross-platform UI API.
+// ignore_for_file: deprecated_member_use
+
+import 'package:appwrite/appwrite.dart';
 import 'package:flutter/material.dart';
 
 import 'services/auth_service.dart';
