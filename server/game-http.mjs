@@ -50,7 +50,7 @@ export function createGameHttpHandler({pool,authenticate,logger=console}={}){
     }
     try{
       const body=await readJson(req);
-      const auth=await authenticate(req);
+      const auth=await authenticate(req,res);
       const userId=auth?.userId || auth?.user?.id || auth?.id;
       if(!userId){
         sendJson(res,401,{success:false,message:'ابتدا وارد حساب شو.'});
