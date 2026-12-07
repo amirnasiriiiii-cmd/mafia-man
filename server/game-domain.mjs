@@ -187,7 +187,7 @@ export function resolveNight({ players, roles, actions, history = [] }) {
     const targeted = new Set(blocks.map(a => a.targetId));
     guardProtected = new Set(actions.filter(a => a.voteType === 'guard_save' &&
       aliveIds.has(a.voterId) && !targeted.has(a.voterId)).map(a => a.targetId));
-    const next = blocks.filter(a => !targeted.has(a.voterId) && !guardProtected.has(a.targetId));
+    const next = blocks.filter(a => !targeted.has(a.voterId));
     if (next.length === blocks.length) break;
     blocks = next;
   }
