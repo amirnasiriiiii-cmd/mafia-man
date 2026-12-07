@@ -795,19 +795,26 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if(room.current_phase==='night'){
         const nostradamus=roles.find(r=>r.role==='nostradamus');
         const firstNightOpen=history.some(h=>h.voteType==='nostradamus_first_night_started')&&!history.some(h=>h.voteType==='nostradamus_first_night_closed');
-        if(firstNightOpen&&nostradamus&&isAlive(players,nostradamus.userId)){
-          const checks=history.filter(h=>h.voterId===nostradamus.userId&&String(h.voteType).startsWith('nostradamus_check_'));
-          if(checks.length!==3) throw fail('نوستراداموس باید هر سه استعلام شب اول را کامل کند.');
-          if(!history.some(h=>h.voterId===nostradamus.userId&&h.voteType==='nostradamus_alignment')){
-            const mafiaResults=checks.filter(h=>String(h.voteType).endsWith('_mafia')).length;
-            const team=mafiaResults>checks.length-mafiaResults?'mafia':'citizens';
-            await insertVote(client,{roomcode,voterId:nostradamus.userId,targetId:team,phase:'abilityHistory',roundKey:'game',voteType:'nostradamus_alignment'});
-          }
-        }
         const nightHistoryActions=history.filter(h=>h.roundKey===phaseRound(room)&&(
           h.voteType==='hostage_taker_block'||String(h.voteType||'').startsWith('jack_curse:')
         ));
         const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:[...votes,...nightHistoryActions],history});
+        if(firstNightOpen&&nostradamus&&isAlive(players,nostradamus.userId)){
+          if(result.blocked.includes(nostradamus.userId)){
+            await client.query(
+              "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND (vote_type LIKE 'nostradamus_check_%' OR vote_type='nostradamus_alignment')",
+              [roomcode,nostradamus.userId]
+            );
+          }else{
+            const checks=history.filter(h=>h.voterId===nostradamus.userId&&String(h.voteType).startsWith('nostradamus_check_'));
+            if(checks.length!==3) throw fail('نوستراداموس باید هر سه استعلام شب اول را کامل کند.');
+            if(!history.some(h=>h.voterId===nostradamus.userId&&h.voteType==='nostradamus_alignment')){
+              const mafiaResults=checks.filter(h=>String(h.voteType).endsWith('_mafia')).length;
+              const team=mafiaResults>checks.length-mafiaResults?'mafia':'citizens';
+              await insertVote(client,{roomcode,voterId:nostradamus.userId,targetId:team,phase:'abilityHistory',roundKey:'game',voteType:'nostradamus_alignment'});
+            }
+          }
+        }
         const natoAlreadyProcessed=history.some(h=>h.voteType==='nato_guess_processed');
         const natoRow=natoAlreadyProcessed?null:history.find(h=>h.voteType==='nato_guess');
         const natoResult=resolveNatoGuess({
