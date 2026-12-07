@@ -999,7 +999,9 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const room=await roomForUpdate(client,roomcode);
       if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw fail('فقط میزبان یا کمک‌گرداننده اجازه توقف بازی را دارد.',403);
       if(room.status!=='active') throw fail('بازی فعال نیست.',409);
-      const shouldPause=paused===true||paused===1||paused==='1'||String(paused).toLowerCase()==='true';
+      const shouldPause=paused===undefined||paused===null
+        ? !room.is_paused
+        : paused===true||paused===1||paused==='1'||String(paused).toLowerCase()==='true';
       if(shouldPause===!!room.is_paused) return {success:true,isPaused:!!room.is_paused};
       if(shouldPause){
         const started=new Date(room.phase_started_at).getTime();
@@ -1055,5 +1057,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, ensureRoomPlayer, ensureRoomPlayer, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, ensureRoomPlayer, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
 }
