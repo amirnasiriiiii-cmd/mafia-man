@@ -57,7 +57,7 @@ test('PostgreSQL migrations and legacy importer are additive and repeatable', {
     await db.query('CREATE TABLE mafiaman.legacy_votes(id text,roomcode text,voter_id text,target_id text,phase text,vote_type text,created_at timestamptz)');
     await db.query('CREATE TABLE mafiaman.messages(id text,roomcode text,user_id text,display_name text,message_type text,content text,created_at timestamptz)');
     await db.query(`INSERT INTO mafiaman.rooms VALUES
-      ('F-ABC123','host-1','waiting','friendly','classic',4,'lobby',60,NULL,now(),'{"password":""}'::jsonb)`);
+      ('F-ABC123','host-1','waiting','friendly','classic',4,'lobby',60,NULL,now(),'{"password":"oldsecret"}'::jsonb)`);
     await db.query(`INSERT INTO mafiaman.room_players(roomcode,user_id,player_name,is_ready,is_alive,can_vote)
       VALUES ('F-ABC123','player-1','P1',false,true,true),
       ('F-ABC123','player-2','P2',false,true,true),
