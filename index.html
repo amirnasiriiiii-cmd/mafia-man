@@ -5822,7 +5822,7 @@ async function buyStoreItemUI(itemId, itemName) {
 
     const quantity = Number(answer);
 
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
       throw new Error('تعداد باید عددی بین ۱ تا ۱۰۰ باشد.');
     }
 
@@ -5830,7 +5830,8 @@ async function buyStoreItemUI(itemId, itemName) {
 
     const result = await callSocial('buyStoreItem', {
       itemId,
-      quantity
+      quantity,
+      requestId: crypto.randomUUID()
     });
 
     if (!result || result.success !== true) {
@@ -5875,7 +5876,7 @@ async function equipStoreItemUI(itemId) {
 async function giftStoreItemUI(itemId, itemName) {
   try {
     const targetUserId = prompt(
-      'شناسه کاربری Appwrite بازیکن دریافت‌کننده را وارد کن:'
+      'شناسه کاربری بازیکن در سرور ایران را وارد کن:'
     );
 
     if (!targetUserId) return;
@@ -5898,7 +5899,8 @@ async function giftStoreItemUI(itemId, itemName) {
     const result = await callSocial('giftStoreItem', {
       targetUserId: targetUserId.trim(),
       itemId,
-      quantity
+      quantity,
+      requestId: crypto.randomUUID()
     });
 
     if (!result || result.success !== true) {
