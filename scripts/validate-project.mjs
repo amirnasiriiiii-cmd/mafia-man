@@ -386,8 +386,8 @@ if (!role.includes("const rawBody = req.body.trim()") ||
 const startStart=gameService.indexOf('async function startGame');
 const startEnd=gameService.indexOf('async function nightAction',startStart);
 const startAuthorization=startStart>=0?gameService.slice(startStart,startEnd>startStart?startEnd:undefined):'';
-const backendStartAllowed=/room\\.host_id\\s*!==\\s*userId\\s*&&\\s*room\\.assistant_moderator_id\\s*!==\\s*userId/.test(startAuthorization);
-const uiStartAllowed=/const canStartGame=String\\(currentHost\\)===String\\(userId\\)\\|\\|String\\(room\\.assistantModeratorId\\|\\|'\\'\\)===String\\(userId\\)/.test(html);
+const backendStartAllowed=/room\.host_id\s*!==\s*userId\s*&&\s*room\.assistant_moderator_id\s*!==\s*userId/.test(startAuthorization);
+const uiStartAllowed=/const canStartGame=String\(currentHost\)===String\(userId\)\|\|String\(room\.assistantModeratorId\|\|'\'\)===String\(userId\)/.test(html);
 if (!startAuthorization || !backendStartAllowed || !uiStartAllowed) {
   fail('Only the room host or assigned assistant moderator may see and execute the start-game action');
 } else pass('Room host and assigned assistant moderator can start the game; other players cannot');
