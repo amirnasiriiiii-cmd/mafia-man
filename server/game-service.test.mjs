@@ -55,3 +55,10 @@ test('unknown scenarios are rejected before database access',async()=>{
   await assert.rejects(()=>game.createRoom('user-1',{roomType:'private',scenario:'made_up',password:'secret123'}),/سناریوی انتخاب‌شده معتبر نیست/);
   assert.equal(pool.calls.length,0);
 });
+
+test('room capacity must be an integer',async()=>{
+  const pool=fakePool();
+  const game=createGameService(pool);
+  await assert.rejects(()=>game.createRoom('user-1',{roomType:'private',scenario:'classic',maxPlayers:'not-a-number',password:'secret123'}),/عدد صحیح/);
+  assert.equal(pool.calls.length,0);
+});
