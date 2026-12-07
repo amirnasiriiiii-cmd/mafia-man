@@ -327,8 +327,8 @@ else pass('Host is separate from player seats, capacity, role assignment and rea
 
 const hostDisplayStart = html.indexOf("const host=roomPlayers.find(p=>String(p.UserId)===String(currentHost));");
 const hostDisplay = hostDisplayStart >= 0 ? html.slice(hostDisplayStart, hostDisplayStart + 1800) : '';
-if (!hostDisplay.includes("const hostName=host?.PlayerName||'گرداننده'") ||
-    !hostDisplay.includes("const hostAvatar=host?.avatarFileId||''") ||
+if (!hostDisplay.includes("snapshot.room?.hostName") ||
+    !hostDisplay.includes("snapshot.room?.hostAvatarRef") ||
     hostDisplay.includes('selfAvatar')) {
   fail('Moderator seat must display the actual host identity and avatar, not the current viewer');
 } else pass('Moderator seat displays the host name and host avatar independently of the viewer');
@@ -383,10 +383,12 @@ if (!role.includes("const rawBody = req.body.trim()") ||
   fail('Role manager request parsing must safely handle empty and non-object bodies');
 } else pass('Role manager validates request body shape before reading game actions');
 
-const startAuthorization = gameService.match(/async function startGame[\s\S]{0,700}/);
-if (!startAuthorization ||
-    !startAuthorization[0].includes('room.host_id!==userId&&room.assistant_moderator_id!==userId') ||
-    !html.includes('const canStartGame=String(currentHost)===String(userId)||String(room.assistantModeratorId||\'\')===String(userId)')) {
+const startStart=gameService.indexOf('async function startGame');
+const startEnd=gameService.indexOf('async function nightAction',startStart);
+const startAuthorization=startStart>=0?gameService.slice(startStart,startEnd>startStart?startEnd:undefined):'';
+const backendStartAllowed=/room\\.host_id\\s*!==\\s*userId\\s*&&\\s*room\\.assistant_moderator_id\\s*!==\\s*userId/.test(startAuthorization);
+const uiStartAllowed=/const canStartGame=String\\(currentHost\\)===String\\(userId\\)\\|\\|String\\(room\\.assistantModeratorId\\|\\|'\\'\\)===String\\(userId\\)/.test(html);
+if (!startAuthorization || !backendStartAllowed || !uiStartAllowed) {
   fail('Only the room host or assigned assistant moderator may see and execute the start-game action');
 } else pass('Room host and assigned assistant moderator can start the game; other players cannot');
 
