@@ -59,7 +59,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
   async function getStoreData(userId){
     const [wallet,items,inventory]=await Promise.all([
       pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
-      pool.query('SELECT id,name,description,category,price,image_ref AS "imageUrl",is_active AS "isActive",metadata FROM mafiaman.game_store_items WHERE is_active=true ORDER BY category,price'),
+      pool.query('SELECT id,id AS "$id",name,description,category,price,-1::int AS stock,image_ref AS "imageUrl",is_active AS "isActive",metadata FROM mafiaman.game_store_items WHERE is_active=true ORDER BY category,price'),
       pool.query('SELECT user_id AS "userId",item_id AS "itemId",quantity,is_equipped AS "isEquipped",acquired_at AS "acquiredAt" FROM mafiaman.game_store_inventory WHERE user_id=$1 ORDER BY acquired_at DESC',[userId])
     ]);
     if(!wallet.rows[0]) throw bad('کیف پول این حساب پیدا نشد.',409);
