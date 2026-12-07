@@ -299,7 +299,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           const avatar=String(input.avatarFileId||input.avatarRef||profile[0]?.avatar_ref||'').trim().slice(0,120);
           await client.query(
             `INSERT INTO mafiaman.game_room_players(roomcode,user_id,player_name,avatar_ref,is_ready,is_alive,can_vote,is_moderator)
-             VALUES($1,$2,$3,$4,true,false,false,true)`,
+             VALUES($1,$2,$3,$4,false,false,false,true)`,
             [roomcode,userId,name,avatar||null]
           );
           await addEvent(client,roomcode,userId,'host_joined',{playerName:name});
@@ -319,7 +319,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     if(!player&&!virtualHost) throw fail('عضویت اتاق از سرور دریافت نشد.',409);
     const p=player||{
       user_id:userId,player_name:profileResult.rows[0]?.username||'گرداننده',
-      avatar_ref:profileResult.rows[0]?.avatar_ref||null,is_ready:true,is_alive:false,
+      avatar_ref:profileResult.rows[0]?.avatar_ref||null,is_ready:false,is_alive:false,
       is_silenced:false,can_vote:false,is_moderator:true
     };
     return {
