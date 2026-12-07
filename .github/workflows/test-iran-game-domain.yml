@@ -1,0 +1,22 @@
+name: Iran VPS Game Domain Tests
+
+on:
+  push:
+    branches: [iran-server-migration]
+    paths:
+      - 'server/**'
+      - '.github/workflows/test-iran-game-domain.yml'
+  workflow_dispatch:
+
+jobs:
+  domain-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check
+        run: node --check server/game-domain.mjs
+      - name: Run game rule regression tests
+        run: node --test server/game-domain.test.mjs
