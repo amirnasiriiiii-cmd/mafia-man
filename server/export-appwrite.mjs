@@ -18,7 +18,7 @@ const headers={'X-Appwrite-Project':project,'X-Appwrite-Key':key,'Accept':'appli
 const safeName=value=>String(value||'item').replace(/[^A-Za-z0-9._-]/g,'_').slice(0,100)||'item';
 
 async function request(path,{binary=false}={}){
-  const response=await fetch(endpoint+path,{headers,redirect:'error'});
+  const response=await fetch(endpoint+path,{headers:{...headers,...(binary?{'Accept':'application/octet-stream'}:{})},redirect:'error'});
   if(!response.ok) throw new Error('Appwrite export request failed: HTTP '+response.status+' '+path);
   return binary?Buffer.from(await response.arrayBuffer()):response.json();
 }
