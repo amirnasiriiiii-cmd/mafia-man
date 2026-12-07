@@ -472,7 +472,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       const role=roles[0]?.role;
       if(!role) throw bad('نقش بازیکن پیدا نشد.');
       const mafia=new Set(['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia']);
-      const independent=new Set(['independent','jack']);
+      const independent=new Set(['independent']);
       let alignment='';
       if(role==='nostradamus'){
         const {rows}=await c.query("SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='nostradamus_alignment'",[roomcode,userId]);
