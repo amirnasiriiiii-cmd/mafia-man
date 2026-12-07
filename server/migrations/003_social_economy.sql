@@ -203,6 +203,7 @@ CREATE INDEX IF NOT EXISTS game_notifications_user_idx
 
 -- Runtime reads and updates the existing account/profile/wallet tables.
 GRANT SELECT ON mafiaman.users,mafiaman.official_moderators TO mafiaman_app;
+GRANT SELECT,UPDATE ON mafiaman.auth_sessions TO mafiaman_app;
 GRANT SELECT,INSERT,UPDATE ON mafiaman.profiles,mafiaman.wallets TO mafiaman_app;
 
 GRANT SELECT,INSERT,UPDATE,DELETE ON
