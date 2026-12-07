@@ -20,7 +20,7 @@ const allowedOrigins=new Set(String(process.env.CORS_ORIGINS||'').split(',').map
 
 async function authenticate(req){
   const header=String(req.headers.authorization||'');
-  const match=header.match(/^Bearer\\s+([^\\s]{20,512})$/i);
+  const match=header.match(/^Bearer\s+([^\s]{20,512})$/i);
   if(!match)return null;
   const tokenHash=createHash('sha256').update(match[1]).digest('hex');
   const {rows}=await pool.query(
