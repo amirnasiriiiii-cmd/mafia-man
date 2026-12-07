@@ -52,6 +52,37 @@ The handler accepts identity only from the verified authentication callback. It 
 
 Install runtime dependencies from the `server` directory with `npm install --omit=dev`. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` only in the server's protected environment file.
 
+## Read-only Appwrite export
+
+Create a read-only Appwrite API key with access to users, database tables/rows, buckets and files. Configure it only on the Iran VPS in a root-readable environment file; never paste the key into chat or commit it:
+
+```bash
+install -d -m 700 /etc/mafiaman
+install -m 600 /dev/null /etc/mafiaman/appwrite-export.env
+nano /etc/mafiaman/appwrite-export.env
+```
+
+Set these values in that file:
+
+```ini
+APPWRITE_ENDPOINT=https://fra.cloud.appwrite.io/v1
+APPWRITE_PROJECT_ID=6b07ab18000a7a4b0bcc
+APPWRITE_DATABASE_ID=6b07af6f000798319ab0
+APPWRITE_API_KEY=PUT_READ_ONLY_KEY_HERE
+```
+
+Then run the export without printing the environment or enabling shell tracing:
+
+```bash
+set -a
+. /etc/mafiaman/appwrite-export.env
+set +a
+cd /var/www/mafiaman-v2/server
+npm run export:appwrite
+```
+
+The exporter only reads Appwrite and writes a timestamped, mode-0700 directory under `/var/backups`; JSON and downloaded files are mode 0600. It exports every user, table/row, bucket and file page. It does not change or delete Appwrite data. Appwrite's Users API does not expose account passwords, so accounts without portable password hashes must use a secure password-reset flow after migration.
+
 ## Safe schema and data migration
 
 From the repository root, after loading the protected database environment without printing it:
