@@ -120,3 +120,9 @@ test('hostage blocks prevent doctor and guard saves when the saver is the target
   ]});
   assert.ok(guardBlocked.eliminated.includes('v'));
 });
+
+test('jack does not win as a generic independent before completing three living curses', () => {
+  const players=[{UserId:'j',isAlive:true},{UserId:'c',isAlive:true}];
+  const roles=[{userId:'j',role:'jack'},{userId:'c',role:'citizen'},{userId:'m',role:'godfather'}];
+  assert.equal(determineWinner({players,roles,history:[{voterId:'j',targetId:'c',voteType:'jack_curse:night'}]}),'citizens');
+});
