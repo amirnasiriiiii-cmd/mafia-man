@@ -218,16 +218,17 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   }
 
   async function setReady(userId,roomcode,ready) {
+    const isReady=ready===true||ready===1||ready==='1'||String(ready).toLowerCase()==='true';
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
       if (!['waiting','lobby'].includes(room.status)) throw fail('بازی شروع شده است.',409);
       const result=await client.query(
         'UPDATE mafiaman.game_room_players SET is_ready=$3 WHERE roomcode=$1 AND user_id=$2',
-        [roomcode,userId,(ready===true||ready===1||ready==='1'||String(ready).toLowerCase()==='true')]
+        [roomcode,userId,isReady]
       );
       if (!result.rowCount) throw fail('بازیکن عضو این اتاق نیست.',403);
-      await addEvent(client,roomcode,userId,'player_ready',{ready:!!ready});
-      return {success:true,isReady:(ready===true||ready===1||ready==='1'||String(ready).toLowerCase()==='true')};
+      await addEvent(client,roomcode,userId,'player_ready',{ready:isReady});
+      return {success:true,isReady};
     });
   }
 
@@ -738,11 +739,13 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const room=await roomForUpdate(client,roomcode);
       if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw fail('فقط میزبان یا کمک‌گرداننده اجازه توقف بازی را دارد.',403);
       if(room.status!=='active') throw fail('بازی فعال نیست.',409);
-      if(!!paused===!!room.is_paused) return {success:true,isPaused:!!room.is_paused};
-      if(paused){
+      if(shouldPause===!!room.is_paused) return {success:true,isPaused:!!room.is_paused};
+      const shouldPause=paused===true||paused===1||paused==='1'||String(paused).toLowerCase()==='true';
+      if(shouldPause){
         const started=new Date(room.phase_started_at).getTime();
         if(!Number.isFinite(started)) throw fail('زمان مرحله معتبر نیست.');
-        const remaining=Math.max(0,Number(room.phase_duration)-Math.floor((clock().getTime()-started)/1000));
+        const remaining=Number(room.phase_duration)-Math.floor((clock().getTime()-started)/1000);
+        if(remaining<=0) throw fail('زمان مرحله تمام شده است؛ ابتدا مرحله را منتقل کن.',409);
         await client.query('UPDATE mafiaman.game_rooms SET is_paused=true,phase_duration=$2 WHERE roomcode=$1',[roomcode,remaining]);
         await addEvent(client,roomcode,userId,'game_paused',{remainingSeconds:remaining});
         return {success:true,isPaused:true,remainingSeconds:remaining};
