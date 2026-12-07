@@ -33,8 +33,8 @@ void main() {
   test('surfaces HTTP conflict errors', () async {
     final api = IranApiClient(
       getAccessToken: () async => 'session-token',
-      client: MockClient((_) async => http.Response(
-        jsonEncode({'success': false, 'message': 'ظرفیت تکمیل است.'}),
+      client: MockClient((_) async => http.Response.bytes(
+        utf8.encode(jsonEncode({'success': false, 'message': 'ظرفیت تکمیل است.'})),
         409,
       )),
     );
