@@ -512,7 +512,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         return {success:true,winner:winner||null,message:'جذب بازیکن انجام شد.'};
       }
       else if(role==='hostage_taker'){
-        if(hasActed('hostage_taker_block')) throw fail('امشب عملیات گروگان‌گیری را انجام داده‌اید.');
+        if(history.some(h=>h.voterId===userId&&h.roundKey===round&&h.voteType==='hostage_taker_block')) throw fail('امشب عملیات گروگان‌گیری را انجام داده‌اید.');
         const previous=history.filter(h=>h.voterId===userId&&h.voteType==='hostage_taker_block').at(-1);
         if(previous?.targetId===targetId) throw fail('نمی‌توانید در دو شب متوالی یک بازیکن را هدف بگیرید.');
         voteType='hostage_taker_block';
@@ -650,7 +650,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
             await insertVote(client,{roomcode,voterId:nostradamus.userId,targetId:team,phase:'abilityHistory',roundKey:'game',voteType:'nostradamus_alignment'});
           }
         }
-        const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:votes,history});
+        const nightHistoryActions=history.filter(h=>h.roundKey===phaseRound(room)&&(
+          h.voteType==='hostage_taker_block'||String(h.voteType||'').startsWith('jack_curse:')
+        ));
+        const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:[...votes,...nightHistoryActions],history});
         const blockedHostageActors=result.blockedActors||[];
         if(blockedHostageActors.length) await client.query(
           "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type='hostage_taker_block' AND round_key=$2 AND voter_id=ANY($3::text[])",
