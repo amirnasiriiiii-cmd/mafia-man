@@ -29,8 +29,10 @@ test('private room stores only a salted password hash',async()=>{
   const pool=fakePool();
   const game=createGameService(pool);
   const out=await game.createRoom('user-1',{roomType:'private',scenario:'classic',maxPlayers:4,password:'secret123'});
-  assert.equal(out.success,undefined);
+  assert.equal(out.success,true);
   assert.equal(out.room.roomType,'private');
+  assert.equal(out.roomcode,out.roomId);
+  assert.equal(out.room.$id,out.roomcode);
   const insert=pool.calls.find(x=>x.sql.startsWith('INSERT INTO mafiaman.game_rooms'));
   const settings=JSON.parse(insert.params[5]);
   assert.equal(settings.password,undefined);
@@ -104,4 +106,39 @@ test('host remains a moderator and is not forced into a player seat',async()=>{
   assert.equal(out.isHost,true);
   assert.equal(out.alreadyJoined,true);
   assert.equal(out.player,null);
+});
+
+test('ensureRoomPlayer returns legacy-compatible room and player rows after active-game reconnect',async()=>{
+  const room={roomcode:'F-REJOIN',host_id:'host',assistant_moderator_id:'assistant',status:'active',
+    room_type:'friendly',scenario:'classic',max_players:12,current_phase:'discussion',
+    current_speaker_id:'u1',phase_duration:60,phase_started_at:new Date('2026-12-07T08:00:00Z'),
+    created_at:new Date('2026-12-07T07:55:00Z'),settings:{allowSpectators:true}};
+  const player={roomcode:'F-REJOIN',user_id:'u1',player_name:'Player One',avatar_ref:'preset:masked',
+    is_ready:true,is_alive:true,is_silenced:false,can_vote:true,is_moderator:false};
+  const client={
+    async query(sql){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 ORDER BY joined_at,user_id')return {rows:[player],rowCount:1};
+      throw new Error('Unexpected SQL in ensure fake: '+q);
+    },
+    release(){}
+  };
+  const pool={
+    connect:async()=>client,
+    async query(sql){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[player],rowCount:1};
+      throw new Error('Unexpected pool SQL in ensure fake: '+q);
+    }
+  };
+  const game=createGameService(pool);
+  const out=await game.dispatch('u1','ensureRoomPlayer',{roomcode:'F-REJOIN',PlayerName:'Player One'});
+  assert.equal(out.success,true);
+  assert.equal(out.room.$id,'F-REJOIN');
+  assert.equal(out.room.currentphase,'discussion');
+  assert.equal(out.playerRow.$id,'F-REJOIN:u1');
+  assert.equal(out.playerRow.isReady,true);
 });
