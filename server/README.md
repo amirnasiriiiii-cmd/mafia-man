@@ -84,7 +84,7 @@ npm run migrate:legacy           # dry-run: reports legacy row counts
 npm run migrate:legacy -- --apply # additive import; never deletes source rows
 ```
 
-Run these commands first against a restored staging backup. The SQL runner checks migration checksums; the legacy importer uses deterministic IDs and `ON CONFLICT DO NOTHING`, does not overwrite existing canonical rows, and leaves source tables untouched. Compare row counts, IDs, wallets, roles, room memberships, messages, votes, and file manifests before any cutover.
+Run these commands first against a restored staging backup. The SQL runner checks migration checksums; the legacy importer uses deterministic IDs and `ON CONFLICT DO NOTHING`, does not overwrite existing canonical rows, and leaves source tables untouched. It currently migrates game records from legacy tables already present in PostgreSQL (rooms, room players, roles, votes, and messages); it does not yet ingest the fresh JSON export directory into PostgreSQL or migrate Appwrite users/avatar bytes by itself. That export-ingestion and reconciliation step remains a release blocker. Compare row counts, IDs, wallets, roles, room memberships, messages, votes, and file manifests before any cutover.
 
 ## Release boundary
 
