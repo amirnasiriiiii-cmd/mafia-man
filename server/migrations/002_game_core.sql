@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS mafiaman.game_room_players (
   PRIMARY KEY (roomcode,user_id)
 );
 
+CREATE INDEX IF NOT EXISTS game_rooms_host_status_idx
+  ON mafiaman.game_rooms(host_id,status);
+CREATE INDEX IF NOT EXISTS game_room_players_user_room_idx
+  ON mafiaman.game_room_players(user_id,roomcode);
+
 CREATE TABLE IF NOT EXISTS mafiaman.game_player_roles (
   roomcode text NOT NULL,
   user_id text NOT NULL,
