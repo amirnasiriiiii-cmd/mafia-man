@@ -48,8 +48,8 @@ test('legacy game action sent to social endpoint is routed to game service',asyn
     async query(sql,params=[]){
       const q=String(sql).replace(/\s+/g,' ').trim();
       calls.push({q,params});
-      if(q.startsWith('UPDATE mafiaman.game_rooms'))return {rows:[],rowCount:0};
-      if(q.includes('FROM mafiaman.game_rooms r LEFT JOIN'))return {rows:[{roomcode:'F-ABC123'}],rowCount:1};
+      if(q.startsWith('WITH expired AS'))return {rows:[],rowCount:0};
+      if(q.includes('FROM mafiaman.game_rooms r')&&q.includes('JOIN mafiaman.users u'))return {rows:[{roomcode:'F-ABC123',hostId:'host',roomType:'friendly',scenario:'classic',maxPlayers:12,status:'waiting',currentPhase:'lobby',phaseDuration:60,phaseStartedAt:null,createdAt:new Date(),expiresAt:Date.now()+60000,playerCount:0,hostName:'Host'}],rowCount:1};
       throw new Error('Unexpected SQL: '+q);
     },
     async connect(){throw new Error('No transaction expected');}
@@ -59,6 +59,6 @@ test('legacy game action sent to social endpoint is routed to game service',asyn
   await handler(request({action:'getPublicRooms',mode:'friendly',userId:'attacker-user'}),res);
   const out=JSON.parse(res.body);
   assert.equal(res.statusCode,200);
-  assert.equal(out.rooms[0].roomcode,'F-ABC123');
+  assert.equal(out.rooms[0].room.roomcode,'F-ABC123');
   assert.ok(calls.some(call=>call.params[0]==='friendly'));
 });
