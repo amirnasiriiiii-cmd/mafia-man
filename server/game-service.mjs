@@ -443,7 +443,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function startGame(userId,roomcode) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
-      if(room.host_id!==userId) throw fail('فقط میزبان اصلی اجازه شروع بازی دارد.',403);
+      if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw fail('فقط میزبان یا کمک‌گرداننده اجازه شروع بازی دارد.',403);
       if(!['waiting','lobby'].includes(room.status)) throw fail('بازی قبلاً شروع شده است.',409);
       const players=await roomPlayers(client,roomcode);
       if(players.length<4 || players.length>12) throw fail('تعداد بازیکنان باید بین ۴ تا ۱۲ نفر باشد.');
@@ -720,7 +720,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         const latest=new Map();
         for(const v of valid){const prev=latest.get(v.voterId);if(!prev||new Date(v.created_at)>=new Date(prev.created_at))latest.set(v.voterId,v);}
         const candidate=countVotes([...latest.values()]).winner;
-        if(!candidate) next='night';
+        if(!candidate){
+          await client.query("DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='voting' AND round_key=$2",[roomcode,phaseRound(room)]);
+          next='night';
+        }
         else{
           await insertVote(client,{roomcode,voterId:userId,targetId:candidate,phase:'defense',roundKey:phaseRound(room),voteType:'defense_target',payload:{system:true}});
           next='defense';
