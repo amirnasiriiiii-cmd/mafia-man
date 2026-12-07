@@ -242,6 +242,26 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     });
   }
 
+  async function moderatorRoles(userId,roomcode) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw fail('فقط میزبان یا کمک‌گرداننده اجازه مشاهده نقش‌ها را دارد.',403);
+      if(room.status!=='active'&&room.status!=='finished') throw fail('نقش‌ها هنوز تخصیص داده نشده‌اند.',409);
+      const roles=await roomRoles(client,roomcode);
+      return {success:true,roles:roles.map(r=>({userId:r.userId,role:r.role,isRevealed:r.isRevealed}))};
+    });
+  }
+  async function myRole(userId,roomcode) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      await assertRoomAccess(client,room,userId);
+      const roles=await roomRoles(client,roomcode);
+      const own=roles.find(r=>r.userId===userId);
+      if(!own) throw fail('نقش شما در این بازی پیدا نشد.',404);
+      return {success:true,role:own.role,isRevealed:own.isRevealed};
+    });
+  }
+
   async function getState(userId,roomcode) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
@@ -708,6 +728,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       case 'setAssistantModerator': return setAssistantModerator(userId,roomcode,body.targetUserId);
       case 'sendMessage': return sendMessage(userId,roomcode,body);
       case 'getState': return getState(userId,roomcode);
+      case 'myRole': return myRole(userId,roomcode);
+      case 'moderatorRoles': return moderatorRoles(userId,roomcode);
       case 'spectate': return spectate(userId,roomcode,body);
       case 'startGame': return startGame(userId,roomcode);
       case 'nightAction': return nightAction(userId,roomcode,body);
@@ -718,5 +740,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
 }
