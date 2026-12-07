@@ -113,7 +113,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     const type = String(input.roomType || 'friendly').toLowerCase();
     if (!['private','invite','friendly','professional'].includes(type)) throw fail('نوع اتاق معتبر نیست.');
     const scenario = String(input.scenario || 'classic').toLowerCase();
-    const maxPlayers = Math.max(4,Math.min(12,Number(input.maxPlayers) || 12));
+    const maxPlayers = Math.trunc(Math.max(4,Math.min(12,Number(input.maxPlayers) || 12)));
     return inTransaction(pool, async client => {
       const { rows: profileRows } = await client.query(
         'SELECT level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
@@ -213,11 +213,11 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if (!['waiting','lobby'].includes(room.status)) throw fail('بازی شروع شده است.',409);
       const result=await client.query(
         'UPDATE mafiaman.game_room_players SET is_ready=$3 WHERE roomcode=$1 AND user_id=$2',
-        [roomcode,userId,!!ready]
+        [roomcode,userId,(ready===true||ready===1||ready==='1'||String(ready).toLowerCase()==='true')]
       );
       if (!result.rowCount) throw fail('بازیکن عضو این اتاق نیست.',403);
       await addEvent(client,roomcode,userId,'player_ready',{ready:!!ready});
-      return {success:true,isReady:!!ready};
+      return {success:true,isReady:(ready===true||ready===1||ready==='1'||String(ready).toLowerCase()==='true')};
     });
   }
 
