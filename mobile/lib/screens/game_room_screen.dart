@@ -44,7 +44,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   void dispose(){_timer?.cancel();super.dispose();}
 
   Future<void> _refresh({bool force=false}) async {
-    if(_busy&&!force)return;
+    if(!mounted||(_busy&&!force))return;
     try{
       final data=await widget.api.getState(widget.roomcode);
       if(!mounted)return;
@@ -57,8 +57,8 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
         _calculateTime();
       });
       if(_target.isEmpty&&_players.isNotEmpty){
-        final candidate=_players.whereType<Map>().where((p)=>p['userId']!=widget.userId&&p['isAlive']==true).firstOrNull;
-        if(candidate!=null)setState(()=>_target=candidate['userId'].toString());
+        final candidates=_players.whereType<Map>().where((p)=>p['userId']!=widget.userId&&p['isAlive']==true).toList();
+        if(candidates.isNotEmpty)setState(()=>_target=candidates.first['userId'].toString());
       }
     }catch(e){if(mounted)setState(()=>_error=e.toString());}
   }
