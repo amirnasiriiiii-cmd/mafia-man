@@ -4,6 +4,12 @@ import { createGameService } from './game-service.mjs';
 import { createSocialService } from './social-service.mjs';
 
 const MAX_BODY_BYTES=24*1024;
+const GAME_ACTIONS=new Set([
+  'createRoom','createFriendlyRoom','createProfessionalRoom','listRooms','getPublicRooms','listLiveGames','getSpectatorSnapshot','verifyRoomAccess',
+  'joinRoom','leaveRoom','setReady','updatePlayerDetails','closeExpiredWaitingRoom','discardUnjoinedRoom','ensureRoomPlayer',
+  'setAssistantModerator','sendMessage','publishNarration','listNarration','getRoomSnapshot','spectate','getState','myRole','moderatorRoles',
+  'startGame','nightAction','submitVote','submitFinalVote','listVotes','advancePhase','pauseGame'
+]);
 const send=(res,status,data)=>{
   if(res.headersSent)return;
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
@@ -44,7 +50,7 @@ export function createIranApiHttpHandler({pool,authenticate,logger=console}={}){
       if(!userId){send(res,401,{success:false,message:'ابتدا وارد حساب شو.'});return true;}
       const action=String(body.action||'').trim();
       if(!action){send(res,400,{success:false,message:'action الزامی است.'});return true;}
-      const result=isGame
+      const result=(isGame||GAME_ACTIONS.has(action))
         ? await game.dispatch(String(userId),action,body)
         : await social.dispatch(String(userId),action,body);
       send(res,200,{success:true,...result});
