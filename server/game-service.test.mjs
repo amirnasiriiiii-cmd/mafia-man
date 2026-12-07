@@ -217,3 +217,11 @@ test('ensureRoomPlayer creates a non-playing host moderator row',async()=>{
   assert.equal(out.playerRow.canVote,false);
   assert.equal(out.playerRow.isReady,false);
 });
+
+test('new account without a profile defaults to level one for friendly rooms',async()=>{
+  const game=createGameService(fakePool({level:0}));
+  const out=await game.createRoom('new-user',{roomType:'friendly',scenario:'classic',maxplayers:12});
+  assert.equal(out.success,true);
+  assert.equal(out.room.roomType,'friendly');
+  assert.equal(out.room.maxPlayers,12);
+});
