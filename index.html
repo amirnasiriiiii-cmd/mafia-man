@@ -6683,7 +6683,7 @@ async function refreshPlayers(){
 
   if(moderatorAvatar){
    const hostName=host?.PlayerName||'گرداننده';
-   const hostAvatar=host?.avatarFileId||'';
+   const hostAvatar=host?.avatarFileId||snapshot.room?.hostAvatarRef||'';
    renderPlayerAvatar(
     moderatorAvatar,
     hostAvatar,
