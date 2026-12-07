@@ -241,7 +241,11 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     return tx(pool,async c=>{
       const room=await roomForUpdate(c,roomcode);
       if(room.status!=='active'||room.current_phase!=='discussion'||room.is_paused) throw bad('درخواست صحبت فقط در مرحله گفت‌وگو امکان‌پذیر است.');
-      if(!await roomMember(c,roomcode,userId)||!await roomMember(c,roomcode,targetId)) throw bad('هر دو بازیکن باید عضو اتاق باشند.');
+      if(room.current_speaker_id!==targetId||targetId===userId) throw bad('درخواست باید برای گوینده فعلی ارسال شود.');
+      const requester=await roomMember(c,roomcode,userId),speaker=await roomMember(c,roomcode,targetId);
+      if(!requester||!speaker||!requester.is_alive||!speaker.is_alive) throw bad('هر دو بازیکن باید زنده و عضو همین اتاق باشند.');
+      const duplicate=await c.query("SELECT 1 FROM mafiaman.game_speech_requests WHERE roomcode=$1 AND requester_id=$2 AND target_id=$3 AND status='pending'",[roomcode,userId,targetId]);
+      if(duplicate.rows.length) throw bad('درخواست شما قبلاً ارسال شده و هنوز در انتظار است.');
       const {rows}=await c.query(
         `INSERT INTO mafiaman.game_speech_requests(roomcode,requester_id,target_id)
          VALUES($1,$2,$3) RETURNING id,status,created_at`,[roomcode,userId,targetId]
@@ -254,6 +258,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     if(!['accepted','rejected'].includes(decision)) throw bad('پاسخ درخواست صحبت معتبر نیست.');
     return tx(pool,async c=>{
       const room=await roomForUpdate(c,roomcode);
+      if(room.current_phase!=='discussion'||room.is_paused) throw bad('مدیریت درخواست صحبت فقط در مرحله بحث فعال است.');
       if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw bad('فقط گرداننده یا کمک‌گرداننده می‌تواند درخواست صحبت را مدیریت کند.',403);
       const {rows}=await c.query('SELECT * FROM mafiaman.game_speech_requests WHERE id=$1 AND roomcode=$2 FOR UPDATE',[id,roomcode]);
       if(!rows[0]||rows[0].status!=='pending') throw bad('درخواست صحبت فعال نیست.',404);
