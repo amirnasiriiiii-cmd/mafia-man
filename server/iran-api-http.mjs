@@ -59,7 +59,7 @@ export function createIranApiHttpHandler({pool,authenticate,logger=console,voice
       const shouldRevokeRoomVoice=!!roomcode&&(
         action==='startGame'||
         (action==='advancePhase'&&result?.phase&&result.phase!=='discussion')||
-        (action==='pauseGame'&&pauseRequested)||
+        (action==='pauseGame'&&result?.isPaused===true)||
         (['discardUnjoinedRoom','closeExpiredWaitingRoom'].includes(action)&&result?.closed===true)
       );
       if(shouldRevokeRoomVoice){
