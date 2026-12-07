@@ -716,6 +716,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type='hostage_taker_block' AND round_key=$2 AND voter_id=ANY($3::text[])",
           [roomcode,phaseRound(room),blockedHostageActors]
         );
+        if(result.blocked.length) await client.query(
+          "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type=ANY($2::text[]) AND voter_id=ANY($3::text[])",
+          [roomcode,['sniper_shot','gunner_shot'],result.blocked]
+        );
         for(const targetId of result.eliminated) await client.query(
           'UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false,is_silenced=false WHERE roomcode=$1 AND user_id=$2',[roomcode,targetId]
         );
