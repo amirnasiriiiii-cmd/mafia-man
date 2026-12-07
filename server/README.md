@@ -26,9 +26,9 @@ This is the domain foundation only; it is not yet a production-ready game API or
 Example integration (adapt the existing auth function to return the verified database ID):
 
 ```js
-import { createGameHttpHandler } from './server/game-http.mjs';
+import { createIranApiHttpHandler } from './server/iran-api-http.mjs';
 
-const handleGame = createGameHttpHandler({
+const handleIranApi = createIranApiHttpHandler({
   pool,
   authenticate: async req => {
     const session = await authenticate(req); // verifies hashed bearer token in auth_sessions
@@ -37,16 +37,20 @@ const handleGame = createGameHttpHandler({
 });
 
 // In the existing HTTP server request callback:
-if (await handleGame(req, res)) return;
+if (await handleIranApi(req, res)) return;
 ```
 
-All game actions are POST requests to `/api/game` with an `action` field and optional `roomcode`. Supported actions currently include:
+Game actions are POST requests to `/api/game`; social/economy actions are POST requests to `/api/social`. Both require an `action` field and optional `roomcode`. Supported game actions currently include:
 
-- `createRoom`, `listRooms`, `joinRoom`, `leaveRoom`, `setReady`
+- `createRoom`, `listRooms`, `joinRoom`, `leaveRoom`, `setReady`, `updatePlayerDetails`, `closeExpiredWaitingRoom`, `discardUnjoinedRoom`
 - `setAssistantModerator`, `sendMessage`, `spectate`, `getState`
 - `startGame`, `nightAction`, `submitVote`, `advancePhase`, `pauseGame`
 
 The handler accepts identity only from the verified authentication callback. It never trusts a `userId` in the request body.
+
+Social/economy actions currently include `getStoreData`, `buyStoreItem`, `equipStoreItem`, `giftStoreItem`, `getStoreTransactions`, `createChallenge`, `listChallenges`, `respondChallenge`, speech requests/reactions, family/alliances, progress/mission rewards, tournament registration/brackets/results, forum posts, chat, and LiveKit token issuance.
+
+Install runtime dependencies from the `server` directory with `npm install --omit=dev`. Configure `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` only in the server's protected environment file.
 
 ## Migration and deployment safety
 
