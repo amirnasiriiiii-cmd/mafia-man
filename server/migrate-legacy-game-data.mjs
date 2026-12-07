@@ -110,7 +110,7 @@ async function main(){
         code,host,await userExists(client,assistant)?assistant:null,status,roomType(code,pick(row,'room_type','roomType')),
         String(pick(row,'scenario')||'classic'),max,phase,
         await userExists(client,speaker)?speaker:null,
-        bool(pick(row,'is_paused','isPaused')),Number(pick(row,'phase_duration','phaseDuration')||60),
+        bool(pick(row,'is_paused','isPaused')),Math.trunc(Math.max(5,Math.min(3600,Number(pick(row,'phase_duration','phaseDuration')||60)))),
         dateValue(pick(row,'phase_started_at','phaseStartedAt')),
         pick(row,'winner'),JSON.stringify(Array.isArray(enabled)?enabled:[]),JSON.stringify(settings),created
       ];
