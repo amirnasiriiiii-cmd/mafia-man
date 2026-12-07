@@ -114,7 +114,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     if (!['private','invite','friendly','professional'].includes(type)) throw fail('نوع اتاق معتبر نیست.');
     const scenario = String(input.scenario || 'classic').toLowerCase();
     if(!SCENARIOS.includes(scenario)) throw fail('سناریوی انتخاب‌شده معتبر نیست.');
-    const requestedMax = input.maxPlayers===undefined||input.maxPlayers===null||input.maxPlayers==='' ? (scenario==='classic'?12:10) : Number(input.maxPlayers);
+    const rawMax=input.maxPlayers??input.maxplayers;
+    const requestedMax = rawMax===undefined||rawMax===null||rawMax==='' ? (scenario==='classic'?12:10) : Number(rawMax);
     if(!Number.isInteger(requestedMax)) throw fail('ظرفیت اتاق باید یک عدد صحیح باشد.');
     if(scenario!=='classic'&&requestedMax!==10) throw fail('ظرفیت تمام سناریوهای ویژه دقیقاً ۱۰ نفر است.');
     const maxPlayers = scenario==='classic' ? Math.trunc(Math.max(4,Math.min(12,requestedMax))) : 10;
@@ -137,7 +138,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         if (!rows.length) { roomcode=candidate; break; }
       }
       if (!roomcode) throw fail('ساخت کد اتاق ممکن نشد؛ دوباره تلاش کن.',503);
-      const settings={privacy:type==='private'?'private':'public',allowSpectators:true,autoCloseMinutes:30};
+      const settings={...(input.roomSettings&&typeof input.roomSettings==='object'?input.roomSettings:{}),privacy:type==='private'?'private':'public',allowSpectators:true,autoCloseMinutes:30};
+      delete settings.password;
       if(type==='private'){
         const password=String(input.password||'');
         if(password.length<4||password.length>64) throw fail('رمز اتاق خصوصی باید بین ۴ تا ۶۴ نویسه باشد.');
@@ -153,7 +155,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       );
       await addEvent(client,roomcode,userId,'room_created',{roomType:type,scenario});
       const created=rows[0];
-      return { room:{roomcode:created.roomcode,status:created.status,roomType:created.room_type,scenario:created.scenario,maxPlayers:created.max_players,hostId:created.host_id} };
+      return {success:true,roomcode:created.roomcode,roomId:created.roomcode,room:{ $id:created.roomcode,roomcode:created.roomcode,status:created.status,roomType:created.room_type,scenario:created.scenario,maxPlayers:created.max_players,hostId:created.host_id,assistantModeratorId:created.assistant_moderator_id||'' },settings};
     });
   }
 
@@ -233,18 +235,17 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function joinRoom(userId, roomcode, input = {}) {
     return inTransaction(pool, async client => {
       const room=await roomForUpdate(client,roomcode);
-      if(room.host_id===userId) throw fail('میزبان از قبل به اتاق دسترسی دارد.',409);
+      const players=await roomPlayers(client,roomcode);
+      if(players.some(p=>p.user_id===userId)) return { success:true,alreadyJoined:true };
       if (!['waiting','lobby'].includes(room.status)) throw fail('این اتاق دیگر امکان ورود ندارد.',409);
       const settings=room.settings||{};
-      if(room.room_type==='private'){
+      if(room.room_type==='private'&&room.host_id!==userId){
         const supplied=String(input.password||'');
         if(!supplied||!settings.passwordSalt||!settings.passwordHash) throw fail('رمز اتاق خصوصی را وارد کن.',403);
         const actual=pbkdf2Sync(supplied,Buffer.from(settings.passwordSalt,'hex'),150000,32,'sha256');
         const expected=Buffer.from(settings.passwordHash,'hex');
         if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) throw fail('رمز اتاق خصوصی اشتباه است.',403);
       }
-      const players=await roomPlayers(client,roomcode);
-      if (players.some(p=>p.user_id===userId)) return { success:true,alreadyJoined:true };
       if (players.length>=room.max_players) throw fail('ظرفیت اتاق تکمیل است.',409);
       const { rows: profiles } = await client.query(
         'SELECT username,avatar_ref,level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
@@ -270,6 +271,34 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     if(!rows[0]) throw fail('اتاق پیدا نشد.',404);
     if(rows[0].host_id===userId) return {success:true,isHost:true,alreadyJoined:true,player:null};
     return joinRoom(userId,roomcode,input);
+  }
+
+  async function ensureRoomPlayer(userId,roomcode,input={}){
+    await joinRoom(userId,roomcode,input);
+    const [roomResult,playerResult]=await Promise.all([
+      pool.query('SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]),
+      pool.query('SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId])
+    ]);
+    const room=roomResult.rows[0],player=playerResult.rows[0];
+    if(!room||!player) throw fail('عضویت یا اطلاعات اتاق از سرور دریافت نشد.',409);
+    return {
+      success:true,
+      room:{
+        $id:room.roomcode,roomcode:room.roomcode,status:room.status,roomType:room.room_type,
+        scenario:room.scenario,maxPlayers:room.max_players,hostId:room.host_id,
+        assistantModeratorId:room.assistant_moderator_id||'',
+        currentphase:room.current_phase,currentSpeakerId:room.current_speaker_id||'',
+        phaseDuration:room.phase_duration,phaseStartedAt:room.phase_started_at,
+        $createdAt:room.created_at
+      },
+      settings:room.settings||{},
+      playerRow:{
+        $id:room.roomcode+':'+player.user_id,userId:player.user_id,UserId:player.user_id,
+        PlayerName:player.player_name,avatarFileId:player.avatar_ref||'',
+        isReady:!!player.is_ready,isAlive:!!player.is_alive,isSilenced:!!player.is_silenced,
+        canVote:!!player.can_vote,isModerator:!!player.is_moderator
+      }
+    };
   }
 
   async function leaveRoom(userId, roomcode) {
@@ -930,5 +959,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, ensureRoomPlayer, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, listLiveGames, verifyRoomAccess, joinRoom, ensureRoomPlayer, ensureRoomPlayer, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
 }
