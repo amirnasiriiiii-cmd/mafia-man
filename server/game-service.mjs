@@ -799,7 +799,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           h.voteType==='hostage_taker_block'||String(h.voteType||'').startsWith('jack_curse:')
         ));
         const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:[...votes,...nightHistoryActions],history});
-        if(firstNightOpen&&nostradamus&&isAlive(players,nostradamus.userId)){
+        if(firstNightOpen&&nostradamus&&isAlive(players,nostradamus.userId)&&!result.eliminated.includes(nostradamus.userId)){
           if(result.blocked.includes(nostradamus.userId)){
             await client.query(
               "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND (vote_type LIKE 'nostradamus_check_%' OR vote_type='nostradamus_alignment')",
