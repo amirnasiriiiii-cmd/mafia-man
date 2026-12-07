@@ -76,7 +76,7 @@ function secureSettings(raw){
   return settings;
 }
 async function main(){
-  const pool=new Pool({max:2,connectionTimeoutMillis:10000});
+  const pool=new Pool({...(process.env.DATABASE_URL?{connectionString:process.env.DATABASE_URL}:{}),max:2,connectionTimeoutMillis:10000});
   const client=await pool.connect();
   const stats={rooms:0,players:0,roles:0,votes:0,messages:0,skipped:0};
   try{
