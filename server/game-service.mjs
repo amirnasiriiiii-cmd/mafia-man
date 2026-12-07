@@ -92,10 +92,16 @@ async function getRoundVotes(client, room) {
 function roleOf(roles, userId) { return roles.find(r => r.userId === userId)?.role || ''; }
 function isAlive(players, userId) { return players.some(p => p.user_id === userId && p.is_alive); }
 function publicPlayer(p) {
+  const id=p.user_id;
+  const name=p.player_name;
+  const avatar=p.avatar_ref||'';
   return {
-    userId:p.user_id, playerName:p.player_name, avatarRef:p.avatar_ref,
-    isReady:p.is_ready, isAlive:p.is_alive, isSilenced:p.is_silenced,
-    canVote:p.can_vote, isModerator:p.is_moderator
+    $id:String(p.roomcode||'')+':'+String(id),
+    userId:id,UserId:id,
+    playerName:name,PlayerName:name,
+    avatarRef:avatar,avatarFileId:avatar,
+    isReady:!!p.is_ready,isAlive:!!p.is_alive,isSilenced:!!p.is_silenced,
+    canVote:!!p.can_vote,isModerator:!!p.is_moderator
   };
 }
 async function assertRoomAccess(client, room, userId) {
@@ -281,29 +287,57 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   }
 
   async function ensureRoomPlayer(userId,roomcode,input={}){
-    await joinRoom(userId,roomcode,input);
-    const [roomResult,playerResult]=await Promise.all([
+    const roomLookup=await pool.query('SELECT host_id,status FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
+    if(!roomLookup.rows[0]) throw fail('اتاق پیدا نشد.',404);
+    if(roomLookup.rows[0].host_id===userId){
+      await inTransaction(pool,async client=>{
+        const room=await roomForUpdate(client,roomcode);
+        const existing=await roomMember(client,roomcode,userId);
+        if(!existing&&['waiting','lobby'].includes(room.status)){
+          const {rows:profile}=await client.query('SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]);
+          const name=String(input.playerName||input.PlayerName||profile[0]?.username||'گرداننده').trim().slice(0,40);
+          const avatar=String(input.avatarFileId||input.avatarRef||profile[0]?.avatar_ref||'').trim().slice(0,120);
+          await client.query(
+            `INSERT INTO mafiaman.game_room_players(roomcode,user_id,player_name,avatar_ref,is_ready,is_alive,can_vote,is_moderator)
+             VALUES($1,$2,$3,$4,true,false,false,true)`,
+            [roomcode,userId,name,avatar||null]
+          );
+          await addEvent(client,roomcode,userId,'host_joined',{playerName:name});
+        }
+      });
+    }else{
+      await joinRoom(userId,roomcode,input);
+    }
+    const [roomResult,playerResult,profileResult]=await Promise.all([
       pool.query('SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]),
-      pool.query('SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId])
+      pool.query('SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]),
+      pool.query('SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId])
     ]);
     const room=roomResult.rows[0],player=playerResult.rows[0];
-    if(!room||!player) throw fail('عضویت یا اطلاعات اتاق از سرور دریافت نشد.',409);
+    if(!room) throw fail('اطلاعات اتاق از سرور دریافت نشد.',409);
+    const virtualHost=room.host_id===userId&&!player;
+    if(!player&&!virtualHost) throw fail('عضویت اتاق از سرور دریافت نشد.',409);
+    const p=player||{
+      user_id:userId,player_name:profileResult.rows[0]?.username||'گرداننده',
+      avatar_ref:profileResult.rows[0]?.avatar_ref||null,is_ready:true,is_alive:false,
+      is_silenced:false,can_vote:false,is_moderator:true
+    };
     return {
       success:true,
       room:{
         $id:room.roomcode,roomcode:room.roomcode,status:room.status,roomType:room.room_type,
-        scenario:room.scenario,maxPlayers:room.max_players,hostId:room.host_id,
-        assistantModeratorId:room.assistant_moderator_id||'',
+        scenario:room.scenario,maxPlayers:room.max_players,maxplayers:room.max_players,
+        hostId:room.host_id,assistantModeratorId:room.assistant_moderator_id||'',
         currentphase:room.current_phase,currentSpeakerId:room.current_speaker_id||'',
         phaseDuration:room.phase_duration,phaseStartedAt:room.phase_started_at,
         $createdAt:room.created_at
       },
       settings:room.settings||{},
       playerRow:{
-        $id:room.roomcode+':'+player.user_id,userId:player.user_id,UserId:player.user_id,
-        PlayerName:player.player_name,avatarFileId:player.avatar_ref||'',
-        isReady:!!player.is_ready,isAlive:!!player.is_alive,isSilenced:!!player.is_silenced,
-        canVote:!!player.can_vote,isModerator:!!player.is_moderator
+        $id:room.roomcode+':'+p.user_id,userId:p.user_id,UserId:p.user_id,
+        PlayerName:p.player_name,avatarFileId:p.avatar_ref||'',
+        isReady:!!p.is_ready,isAlive:!!p.is_alive,isSilenced:!!p.is_silenced,
+        canVote:!!p.can_vote,isModerator:!!p.is_moderator
       }
     };
   }
@@ -405,7 +439,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       return {
         room:{
           roomcode:room.roomcode,status:room.status,roomType:room.room_type,
-          scenario:room.scenario,currentphase:room.current_phase,
+          scenario:room.scenario,maxplayers:room.max_players,maxPlayers:room.max_players,currentphase:room.current_phase,
           currentSpeakerId:room.current_speaker_id || '',
           assistantModeratorId:room.assistant_moderator_id || '',
           isPaused:room.is_paused,phaseDuration:room.phase_duration,
@@ -532,7 +566,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const room=await roomForUpdate(client,roomcode);
       if(room.host_id!==userId&&room.assistant_moderator_id!==userId) throw fail('فقط میزبان یا کمک‌گرداننده اجازه شروع بازی دارد.',403);
       if(!['waiting','lobby'].includes(room.status)) throw fail('بازی قبلاً شروع شده است.',409);
-      const players=await roomPlayers(client,roomcode);
+      const allRows=await roomPlayers(client,roomcode);
+      const players=allRows.filter(p=>p.user_id!==room.host_id);
       if(players.length<4 || players.length>12) throw fail('تعداد بازیکنان باید بین ۴ تا ۱۲ نفر باشد.');
       const ready=players.filter(p=>p.is_ready);
       if(ready.length!==players.length) throw fail(`همه بازیکنان باید آماده باشند. آماده: ${ready.length} از ${players.length}`);
@@ -544,7 +579,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       );
       await client.query(
         `UPDATE mafiaman.game_room_players SET is_alive=true,is_silenced=false,can_vote=true,is_ready=true
-         WHERE roomcode=$1`,[roomcode]
+         WHERE roomcode=$1 AND user_id<>$2`,[roomcode,room.host_id]
       );
       await client.query('DELETE FROM mafiaman.game_votes WHERE roomcode=$1',[roomcode]);
       const started=clock();
