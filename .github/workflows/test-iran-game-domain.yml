@@ -23,10 +23,11 @@ jobs:
           node --check server/social-service.mjs
           node --check server/game-http.mjs
           node --check server/iran-api-http.mjs
+          node --check server/iran-api-http.test.mjs
           node --check server/migrate-legacy-game-data.mjs
           node --check server/run-migrations.mjs
           node --check web/iran-api-client.mjs
       - name: Run game rule regression tests
-        run: node --test server/game-domain.test.mjs server/game-service.test.mjs
+        run: node --test server/game-domain.test.mjs server/game-service.test.mjs server/iran-api-http.test.mjs
       - name: Run browser API client tests
         run: node --test web/iran-api-client.test.mjs
