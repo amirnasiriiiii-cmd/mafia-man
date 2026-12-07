@@ -3,7 +3,7 @@
 import { randomBytes, createHash, pbkdf2Sync, timingSafeEqual } from 'node:crypto';
 import {
   MAFIA_ROLES, KNOWN_ROLES, SCENARIOS, assignRoles, countVotes, determineWinner,
-  resolveNight, resolveNatoGuesses, transitionPhase, finalVoteThreshold
+  resolveNight, resolveNatoGuess, transitionPhase, finalVoteThreshold
 } from './game-domain.mjs';
 
 const PHASE_SECONDS = Object.freeze({ night: 60, discussion: 60, voting: 60, defense: 60, finalVoting: 60 });
@@ -681,26 +681,34 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         ));
         const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:[...votes,...nightHistoryActions],history});
         const natoAlreadyProcessed=history.some(h=>h.voteType==='nato_guess_processed');
-        const natoGuesses=(natoAlreadyProcessed?[]:history.filter(h=>h.voteType==='nato_guess')).map(h=>({
-          voterId:h.voterId,targetId:h.targetId,guessRole:h.payload?.guess
-        }));
-        const natoResult=resolveNatoGuesses({
+        const natoRow=natoAlreadyProcessed?null:history.find(h=>h.voteType==='nato_guess');
+        const natoResult=resolveNatoGuess({
           players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive&&!result.eliminated.includes(p.user_id)})),
-          roles,guesses:natoGuesses
+          roles,
+          action:natoRow?{voterId:natoRow.voterId,targetId:natoRow.targetId,payload:natoRow.payload}:null,
+          blocked:result.blockedActors||[]
         });
-        for(const targetId of natoResult.eliminated){
+        if(natoRow&&!natoResult.processed){
           await client.query(
-            'UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false,is_silenced=false WHERE roomcode=$1 AND user_id=$2',
-            [roomcode,targetId]
+            "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='nato_guess' AND round_key='game'",
+            [roomcode,natoRow.voterId]
           );
         }
-        for(const event of natoResult.events) await addEvent(client,roomcode,event.actorId,event.type,{
-          targetId:event.targetId,guessedRole:event.guessedRole
-        });
-        if(natoGuesses.length&&!natoAlreadyProcessed) await insertVote(client,{
-          roomcode,voterId:natoGuesses[0].voterId,targetId:natoGuesses[0].targetId,
-          phase:'abilityHistory',roundKey:'game',voteType:'nato_guess_processed'
-        });
+        if(natoResult.processed){
+          for(const targetId of natoResult.eliminated){
+            await client.query(
+              'UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false,is_silenced=false WHERE roomcode=$1 AND user_id=$2',
+              [roomcode,targetId]
+            );
+          }
+          await addEvent(client,roomcode,natoRow.voterId,natoResult.correct?'nato_guess_correct':'nato_guess_wrong',{
+            targetId:natoResult.targetId,guessedRole:natoRow.payload?.guess
+          });
+          await insertVote(client,{
+            roomcode,voterId:natoRow.voterId,targetId:natoRow.targetId,
+            phase:'abilityHistory',roundKey:'game',voteType:'nato_guess_processed'
+          });
+        }
         const blockedHostageActors=result.blockedActors||[];
         if(blockedHostageActors.length) await client.query(
           "DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type='hostage_taker_block' AND round_key=$2 AND voter_id=ANY($3::text[])",
@@ -717,7 +725,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
             [roomcode,jack.userId,phaseRound(room)]
           );
         }
-        await addEvent(client,roomcode,userId,'night_resolved',{eliminated:[...new Set([...result.eliminated,...natoResult.eliminated])],events:[...result.events,...natoResult.events]});
+        await addEvent(client,roomcode,userId,'night_resolved',{eliminated:[...new Set([...result.eliminated,...natoResult.eliminated])],events:result.events});
         const updatedPlayers=(await roomPlayers(client,roomcode)).map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive}));
         const winner=determineWinner({players:updatedPlayers,roles,history:await getHistory(client,roomcode)});
         if(winner){
