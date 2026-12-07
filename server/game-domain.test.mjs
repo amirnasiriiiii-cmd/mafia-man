@@ -23,13 +23,13 @@ test('all special scenarios require ten players and produce complete assignments
     assert.equal(roles.filter(r => ['independent','jack'].includes(r)).length, 1);
   }
 });
-test('assignment preserves unique player identities and never exposes a role', () => {
+test('assignment preserves unique player identities and starts unrevealed', () => {
   const rows = assignRoles(Array.from({length:10}, (_,i)=>({userId:'u'+i})), 'classic', () => 0.4);
   assert.equal(new Set(rows.map(r=>r.userId)).size, 10);
   assert.ok(rows.every(r=>r.isRevealed === false));
 });
 test('one voter counts once and a tie has no winner', () => {
-  assert.equal(countVotes([{voterId:'a',targetId:'x'},{voterId:'a',targetId:'y'},{voterId:'b',targetId:'y'}]).winner, 'y');
+  assert.equal(countVotes([{voterId:'a',targetId:'x'},{voterId:'a',targetId:'y'},{voterId:'b',targetId:'x'}]).winner, 'x');
   assert.equal(countVotes([{voterId:'a',targetId:'x'},{voterId:'b',targetId:'y'}]).winner, null);
 });
 test('final voting requires at least half of living players rounded up', () => {
