@@ -316,6 +316,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
          ORDER BY created_at DESC LIMIT 1`,[roomcode]
       );
       const ownHistory=history.filter(h=>h.voterId===userId);
+      const ownNatoGuess=ownHistory.find(h=>h.voteType==='nato_guess');
       return {
         room:{
           roomcode:room.roomcode,status:room.status,roomType:room.room_type,
@@ -329,6 +330,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         players:players.map(publicPlayer),
         myRole:myRole || null,
         roleRevealed:!!roles.find(r=>r.userId===userId)?.isRevealed,
+        nato:myRole==='nato'&&ownNatoGuess?{targetId:ownNatoGuess.targetId,guessRole:ownNatoGuess.payload?.guess||'',resolved:!!ownNatoGuess.payload?.resolved,correct:typeof ownNatoGuess.payload?.correct==='boolean'?ownNatoGuess.payload.correct:null}:null,
         nostradamus:myRole==='nostradamus'?{
           checks:ownHistory.filter(h=>String(h.voteType).startsWith('nostradamus_check_'))
             .map(h=>({targetId:h.targetId,result:String(h.voteType).endsWith('_mafia')?'mafia':'citizens'})),
@@ -686,7 +688,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive&&!result.eliminated.includes(p.user_id)})),
           roles,
           action:natoRow?{voterId:natoRow.voterId,targetId:natoRow.targetId,payload:natoRow.payload}:null,
-          blocked:result.blockedActors||[]
+          blocked:result.blocked||[]
         });
         if(natoRow&&!natoResult.processed){
           await client.query(
@@ -701,6 +703,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
               [roomcode,targetId]
             );
           }
+          await client.query(
+            "UPDATE mafiaman.game_votes SET payload=payload||$3::jsonb WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='nato_guess'",
+            [roomcode,natoRow.voterId,JSON.stringify({resolved:true,correct:natoResult.correct})]
+          );
           await addEvent(client,roomcode,natoRow.voterId,natoResult.correct?'nato_guess_correct':'nato_guess_wrong',{
             targetId:natoResult.targetId,guessedRole:natoRow.payload?.guess
           });
