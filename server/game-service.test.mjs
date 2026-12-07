@@ -246,3 +246,28 @@ test('a player cannot join two active rooms concurrently',async()=>{
     error=>error.status===409&&/اتاق فعال قبلی/.test(error.message)
   );
 });
+
+test('pauseGame toggles when the moderator sends no explicit flag',async()=>{
+  const room={roomcode:'F-PAUSE1',host_id:'host',assistant_moderator_id:'assistant',status:'active',
+    is_paused:false,phase_duration:60,phase_started_at:new Date('2026-12-07T08:00:00Z')};
+  const calls=[];
+  const client={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push(q);
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q.startsWith('UPDATE mafiaman.game_rooms SET is_paused=true')){
+        room.is_paused=true;room.phase_duration=params[1];return {rows:[],rowCount:1};
+      }
+      if(q.startsWith('INSERT INTO mafiaman.game_events'))return {rows:[],rowCount:1};
+      throw new Error('Unexpected pause SQL: '+q);
+    },
+    release(){}
+  };
+  const game=createGameService({connect:async()=>client},{clock:()=>new Date('2026-12-07T08:00:10Z')});
+  const out=await game.dispatch('assistant','pauseGame',{roomcode:'F-PAUSE1'});
+  assert.equal(out.isPaused,true);
+  assert.equal(out.remainingSeconds,50);
+  assert.equal(room.is_paused,true);
+});
