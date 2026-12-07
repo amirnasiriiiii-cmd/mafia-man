@@ -23,10 +23,10 @@ async function request(path,{binary=false}={}){
   return binary?Buffer.from(await response.arrayBuffer()):response.json();
 }
 function pagedUrl(path,offset){
-  const u=new URL(endpoint+path);
-  u.searchParams.append('queries[]',JSON.stringify({method:'limit',values:[100]}));
-  u.searchParams.append('queries[]',JSON.stringify({method:'offset',values:[offset]}));
-  return u.pathname+u.search;
+  const params=new URLSearchParams();
+  params.append('queries[]',JSON.stringify({method:'limit',values:[100]}));
+  params.append('queries[]',JSON.stringify({method:'offset',values:[offset]}));
+  return path+(path.includes('?')?'&':'?')+params.toString();
 }
 async function collect(path,keyName){
   const all=[];
@@ -56,9 +56,16 @@ async function main(){
   for(const table of tables){
     const id=String(table.$id||table.id||'');
     if(!id)continue;
-    const rows=await collect('/tablesdb/'+encodeURIComponent(database)+'/tables/'+encodeURIComponent(id)+'/rows','rows');
+    const base='/tablesdb/'+encodeURIComponent(database)+'/tables/'+encodeURIComponent(id);
+    const [columns,indexes,rows]=await Promise.all([
+      collect(base+'/columns','columns'),
+      collect(base+'/indexes','indexes'),
+      collect(base+'/rows','rows')
+    ]);
+    await saveJson('tables/'+safeName(id)+'-columns.json',columns);
+    await saveJson('tables/'+safeName(id)+'-indexes.json',indexes);
     await saveJson('tables/'+safeName(id)+'.json',rows);
-    tableSummary.push({id,name:table.name||'',rows:rows.length});
+    tableSummary.push({id,name:table.name||'',columns:columns.length,indexes:indexes.length,rows:rows.length});
   }
   const bucketsData=await request('/storage/buckets?queries%5B%5D='+encodeURIComponent(JSON.stringify({method:'limit',values:[100]})));
   const buckets=Array.isArray(bucketsData.buckets)?bucketsData.buckets:[];
