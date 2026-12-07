@@ -347,11 +347,13 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const players=await roomPlayers(client,roomcode);
       const current=players.find(p=>p.user_id===userId);
       if(!current) throw fail('شما عضو این اتاق نیستید.',403);
-      const hasName=typeof input.playerName==='string';
-      const hasAvatar=typeof input.avatarRef==='string';
+      const incomingName=input.playerName??input.PlayerName;
+      const incomingAvatar=input.avatarRef??input.AvatarRef??input.avatarFileId;
+      const hasName=typeof incomingName==='string';
+      const hasAvatar=typeof incomingAvatar==='string';
       if(!hasName&&!hasAvatar) throw fail('اطلاعاتی برای به‌روزرسانی ارسال نشده است.');
-      const name=hasName?input.playerName.trim().slice(0,50):current.player_name;
-      const avatar=hasAvatar?input.avatarRef.trim().slice(0,120):current.avatar_ref;
+      const name=hasName?incomingName.trim().slice(0,50):current.player_name;
+      const avatar=hasAvatar?incomingAvatar.trim().slice(0,120):current.avatar_ref;
       if(!name) throw fail('نام بازیکن معتبر نیست.');
       await client.query('UPDATE mafiaman.game_room_players SET player_name=$3,avatar_ref=$4 WHERE roomcode=$1 AND user_id=$2',[roomcode,userId,name,avatar||null]);
       return {success:true,playerName:name,avatarRef:avatar||''};
