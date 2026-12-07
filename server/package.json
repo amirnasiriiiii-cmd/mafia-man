@@ -12,7 +12,8 @@
     "migrate:legacy": "node migrate-legacy-game-data.mjs",
     "migrate": "node run-migrations.mjs",
     "export:appwrite": "node export-appwrite.mjs",
-    "start": "node iran-api-server.mjs"
+    "start": "node iran-api-server.mjs",
+    "ingest:appwrite": "node ingest-appwrite-export.mjs"
   },
   "dependencies": {
     "livekit-server-sdk": "^2.20.1",
