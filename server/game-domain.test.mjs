@@ -126,3 +126,14 @@ test('jack does not win as a generic independent before completing three living 
   const roles=[{userId:'j',role:'jack'},{userId:'c',role:'citizen'},{userId:'m',role:'godfather'}];
   assert.equal(determineWinner({players,roles,history:[{voterId:'j',targetId:'c',voteType:'jack_curse:night'}]}),'citizens');
 });
+
+test('armored absorbs only the first of multiple attacks in the same night',()=>{
+  const players=['a','b','v'].map(UserId=>({UserId,isAlive:true}));
+  const roles=[{userId:'a',role:'godfather'},{userId:'b',role:'sniper'},{userId:'v',role:'armored'}];
+  const out=resolveNight({players,roles,actions:[
+    {voterId:'a',targetId:'v',voteType:'night_kill'},
+    {voterId:'b',targetId:'v',voteType:'sniper_shot'}
+  ]});
+  assert.deepEqual(out.armorBroken,['v']);
+  assert.deepEqual(out.eliminated,['v']);
+});
