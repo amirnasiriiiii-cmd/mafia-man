@@ -21,7 +21,7 @@ This is the domain foundation only; it is not yet a production-ready game API or
 
 - `migrations/002_game_core.sql` creates additive `game_*` tables. It does not delete or rewrite the imported legacy tables.
 - `game-service.mjs` contains transactional room/lobby/game operations. Each state-changing room operation locks the room row with `SELECT ... FOR UPDATE`, serializing concurrent votes and phase transitions.
-- `game-http.mjs` is an HTTP adapter. Mount it in the authenticated Iran API before the 404 fallback.
+- `iran-api-http.mjs` mounts both game and social routes in the authenticated Iran API before the 404 fallback.
 
 Example integration (adapt the existing auth function to return the verified database ID):
 
