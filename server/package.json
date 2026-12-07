@@ -7,13 +7,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "node --check game-domain.mjs && node --check game-service.mjs && node --check social-service.mjs && node --check game-http.mjs && node --check iran-api-http.mjs && node --check iran-api-http.test.mjs && node --check migration-integration.test.mjs && node --check migrate-legacy-game-data.mjs && node --check run-migrations.mjs",
+    "check": "node --check game-domain.mjs && node --check game-service.mjs && node --check social-service.mjs && node --check game-http.mjs && node --check iran-api-http.mjs && node --check iran-api-http.test.mjs && node --check migration-integration.test.mjs && node --check migrate-legacy-game-data.mjs && node --check run-migrations.mjs && node --check export-appwrite.mjs",
     "test": "node --test game-domain.test.mjs game-service.test.mjs iran-api-http.test.mjs migration-integration.test.mjs",
     "migrate:legacy": "node migrate-legacy-game-data.mjs",
-    "migrate": "node run-migrations.mjs"
+    "migrate": "node run-migrations.mjs",
+    "export:appwrite": "node export-appwrite.mjs"
   },
   "dependencies": {
     "livekit-server-sdk": "^2.20.1",
     "pg": "^8.13.1"
   }
-}
+}\n
