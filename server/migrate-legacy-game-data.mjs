@@ -83,11 +83,11 @@ async function main(){
   const stats={rooms:0,players:0,roles:0,votes:0,messages:0,skipped:0};
   try{
     await client.query('BEGIN');
-    const [rooms,players,roles,votes,messages]=await Promise.all([
-      tableRows(client,'rooms'),tableRows(client,'room_players'),
-      tableRows(client,'player_roles'),tableRows(client,'legacy_votes'),
-      tableRows(client,'messages')
-    ]);
+    const rooms=await tableRows(client,'rooms');
+    const players=await tableRows(client,'room_players');
+    const roles=await tableRows(client,'player_roles');
+    const votes=await tableRows(client,'legacy_votes');
+    const messages=await tableRows(client,'messages');
     const settingsByRoom=new Map();
     for(const row of messages){
       const code=String(pick(row,'roomcode','roomCode')||'').toUpperCase();
