@@ -184,21 +184,21 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     return {success:true,messages:rows.reverse()};
   }
   async function getVoiceToken(userId,roomcode){
-    const roomResult=await pool.query('SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
-    const room=roomResult.rows[0];
-    if(!room) throw bad('اتاق پیدا نشد.',404);
-    const player=await roomMember(pool,roomcode,userId);
-    if(room.host_id!==userId&&!player) throw bad('شما عضو این اتاق نیستید.',403);
-    if(player&&!player.is_alive) throw bad('بازیکن حذف‌شده اجازه ورود به صدا را ندارد.',403);
-    const phase=String(room.current_phase||'lobby').toLowerCase();
-    const lobby=['waiting','lobby'].includes(room.status)&&phase==='lobby';
-    const discussion=room.status==='active'&&phase==='discussion'&&room.current_speaker_id===userId;
-    if(!lobby&&!discussion) throw bad('صدا فقط در لابی و برای گوینده فعلی مرحله بحث فعال است.',403);
-    const key=process.env.LIVEKIT_API_KEY,secret=process.env.LIVEKIT_API_SECRET,serverUrl=process.env.LIVEKIT_URL;
-    if(!key||!secret||!serverUrl) throw bad('تنظیمات سرویس گفت‌وگوی صوتی روی سرور کامل نیست.',503);
-    const token=new AccessToken(key,secret,{identity:userId,ttl:'30m',name:player?.player_name||'MAFIA MAN'});
-    token.addGrant({roomJoin:true,room:roomcode,canPublish:true,canSubscribe:true,canPublishData:true});
-    return {success:true,token:await token.toJwt(),serverUrl,room:roomcode};
+    return tx(pool,async c=>{
+      const room=await roomForUpdate(c,roomcode);
+      const player=await roomMember(c,roomcode,userId);
+      if(room.host_id!==userId&&!player) throw bad('شما عضو این اتاق نیستید.',403);
+      if(player&&!player.is_alive) throw bad('بازیکن حذف‌شده اجازه ورود به صدا را ندارد.',403);
+      const phase=String(room.current_phase||'lobby').toLowerCase();
+      const lobby=['waiting','lobby'].includes(room.status)&&phase==='lobby';
+      const discussion=room.status==='active'&&phase==='discussion'&&room.current_speaker_id===userId;
+      if(!lobby&&!discussion) throw bad('صدا فقط در لابی و برای گوینده فعلی مرحله بحث فعال است.',403);
+      const key=process.env.LIVEKIT_API_KEY,secret=process.env.LIVEKIT_API_SECRET,serverUrl=process.env.LIVEKIT_URL;
+      if(!key||!secret||!serverUrl) throw bad('تنظیمات سرویس گفت‌وگوی صوتی روی سرور کامل نیست.',503);
+      const token=new AccessToken(key,secret,{identity:userId,ttl:discussion?'65s':'30m',name:player?.player_name||'MAFIA MAN'});
+      token.addGrant({roomJoin:true,room:roomcode,canPublish:true,canSubscribe:true,canPublishData:true});
+      return {success:true,token:await token.toJwt(),serverUrl,room:roomcode,expiresInSeconds:discussion?65:1800};
+    });
   }
 
   async function createChallenge(userId,roomcode,b){
