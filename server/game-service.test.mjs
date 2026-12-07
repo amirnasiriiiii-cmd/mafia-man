@@ -11,6 +11,8 @@ function fakePool({level=1}={}){
       const q=String(sql).replace(/\s+/g,' ').trim();
       calls.push({sql:q,params});
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[{}],rowCount:1};
+      if(q.startsWith('SELECT r.roomcode FROM mafiaman.game_rooms r'))return {rows:[],rowCount:0};
       if(q.startsWith('SELECT level FROM mafiaman.profiles'))return {rows:[{level}],rowCount:1};
       if(q.startsWith('SELECT 1 FROM mafiaman.game_rooms'))return {rows:[],rowCount:0};
       if(q.startsWith('INSERT INTO mafiaman.game_rooms'))return {rows:[{
@@ -74,6 +76,8 @@ function startGamePool(){
       const q=String(sql).replace(/\\s+/g,' ').trim();
       calls.push({q,params});
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[{}],rowCount:1};
+      if(q.startsWith('SELECT r.roomcode FROM mafiaman.game_rooms r'))return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
       if(q.startsWith('SELECT p.* FROM mafiaman.game_room_players p JOIN mafiaman.game_rooms')){const seated=players.filter(p=>p.user_id!=='host');return {rows:seated,rowCount:seated.length};}
       if(q.startsWith('DELETE FROM mafiaman.game_player_roles'))return {rows:[],rowCount:0};
@@ -106,6 +110,8 @@ test('host receives a hidden technical row but never a living or voting seat',as
     async query(sql){
       const q=String(sql).replace(/\s+/g,' ').trim();
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[{}],rowCount:1};
+      if(q.startsWith('SELECT r.roomcode FROM mafiaman.game_rooms r'))return {rows:[],rowCount:0};
       if(q.startsWith('SELECT * FROM mafiaman.game_rooms'))return {rows:[room],rowCount:1};
       if(q.startsWith('SELECT 1 FROM mafiaman.game_room_players'))return {rows:[],rowCount:0};
       if(q.startsWith('SELECT username,avatar_ref FROM mafiaman.profiles'))return {rows:[{username:'host',avatar_ref:null}],rowCount:1};
