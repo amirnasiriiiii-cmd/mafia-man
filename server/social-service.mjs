@@ -413,7 +413,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     const [profile,wallet,moderator]=await Promise.all([
       pool.query(
         `SELECT user_id AS "userId",username,first_name AS "firstName",last_name AS "lastName",
-         age,gender,avatar_ref AS "avatarRef",bio,level,xp,games_played AS "gamesPlayed",
+         age,gender,avatar_ref AS "avatarRef",avatar_ref AS "avatarFileId",bio,level,xp,games_played AS "gamesPlayed",
          wins,losses FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1`,[userId]
       ),
       pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
@@ -433,10 +433,10 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       const firstName=clean(b.firstName??current.first_name,60);
       const lastName=clean(b.lastName??current.last_name,60);
       const ageValue=b.age===undefined?current.age:(b.age===null||b.age===''?null:Number(b.age));
-      if(ageValue!==null&&(!Number.isInteger(ageValue)||ageValue<13||ageValue>99)) throw bad('سن باید عدد صحیح بین ۱۳ تا ۹۹ باشد.');
+      if(ageValue!==null&&(!Number.isInteger(ageValue)||ageValue<13||ageValue>100)) throw bad('سن باید عدد صحیح بین ۱۳ تا ۱۰۰ باشد.');
       const gender=clean(b.gender??current.gender,12).toLowerCase();
-      if(gender&&!['male','female','other'].includes(gender)) throw bad('جنسیت انتخاب‌شده معتبر نیست.');
-      const avatarRef=clean(b.avatarRef??current.avatar_ref,120);
+      if(gender&&!['male','female','prefer_not_to_say'].includes(gender)) throw bad('جنسیت انتخاب‌شده معتبر نیست.');
+      const avatarRef=clean(b.avatarRef??b.avatarFileId??current.avatar_ref,120);
       const bio=clean(b.bio??current.bio,500);
       const {rows}=await c.query(
         `INSERT INTO mafiaman.profiles(user_id,username,first_name,last_name,age,gender,avatar_ref,bio)
@@ -445,7 +445,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
          last_name=EXCLUDED.last_name,age=EXCLUDED.age,gender=EXCLUDED.gender,
          avatar_ref=EXCLUDED.avatar_ref,bio=EXCLUDED.bio
          RETURNING user_id AS "userId",username,first_name AS "firstName",last_name AS "lastName",
-         age,gender,avatar_ref AS "avatarRef",bio,level,xp,games_played AS "gamesPlayed",wins,losses`,
+         age,gender,avatar_ref AS "avatarRef",avatar_ref AS "avatarFileId",bio,level,xp,games_played AS "gamesPlayed",wins,losses`,
         [userId,username,firstName,lastName,ageValue,gender||null,avatarRef||null,bio]
       );
       return {success:true,profile:rows[0]};
