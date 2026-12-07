@@ -19,6 +19,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   List<dynamic> _players=[];
   String? _myRole;
   String _target='';
+  String _assistantTarget='';
   String _guessRole='citizen';
   String _gunnerAction='gunner_give';
   String? _error;
@@ -155,6 +156,21 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
           Text('بازیکنان: ${_players.length} / ${_room['maxplayers']??_room['maxPlayers']??12}'),
           for(final p in _players.whereType<Map>())
             ListTile(title:Text((p['PlayerName']??p['playerName']??'بازیکن').toString()),subtitle:Text(p['isReady']==true?'آماده':'در انتظار آمادگی')),
+          if(_isHost&&_players.isNotEmpty)...[
+            DropdownButtonFormField<String>(
+              initialValue:_assistantTarget.isEmpty?null:_assistantTarget,
+              decoration:const InputDecoration(labelText:'انتخاب کمک‌گرداننده'),
+              items:_players.whereType<Map>().map((p)=>DropdownMenuItem<String>(
+                value:p['userId'].toString(),
+                child:Text((p['PlayerName']??p['playerName']??'بازیکن').toString()),
+              )).toList(),
+              onChanged:(v)=>setState(()=>_assistantTarget=v??''),
+            ),
+            FilledButton(
+              onPressed:_busy||_assistantTarget.isEmpty?null:()=>_run(()=>widget.api.game('setAssistantModerator',{'roomcode':widget.roomcode,'targetUserId':_assistantTarget})),
+              child:const Text('ثبت کمک‌گرداننده'),
+            ),
+          ],
           if(!_isHost)FilledButton(onPressed:_busy?null:()=>_run(()=>widget.api.setReady(widget.roomcode,true)),child:const Text('اعلام آمادگی')),
           if(_isModerator)FilledButton(onPressed:_busy||!allReady?null:()=>_run(()=>widget.api.startGame(widget.roomcode)),child:const Text('شروع بازی')),
           const SizedBox(height:12),
