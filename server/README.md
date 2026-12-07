@@ -96,7 +96,8 @@ Run the exporter as root (it writes a private timestamped backup directory under
 set -a
 . /etc/mafiaman/appwrite-export.env
 set +a
-node /var/www/mafiaman-migration/server/export-appwrite.mjs
+cd /path/to/mafia-man/server
+node export-appwrite.mjs
 ```
 
 The exporter reads users, table definitions, columns, indexes, rows, bucket manifests and file bytes. It does not update or delete Appwrite data. Keep the export directory private and make a separate encrypted off-server backup before migration.
