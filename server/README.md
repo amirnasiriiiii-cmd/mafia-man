@@ -86,6 +86,21 @@ npm run export:appwrite
 
 The exporter only reads Appwrite and writes a timestamped, mode-0700 directory under `/var/backups`; JSON and downloaded files are mode 0600. It exports every user, table/row, bucket and file page. It does not change or delete Appwrite data. Appwrite's Users API does not expose account passwords, so accounts without portable password hashes must use a secure password-reset flow after migration.
 
+## Read-only Appwrite export
+
+Create a read-only Appwrite API key with access to Users, Databases/Tables, Columns, Indexes, Rows, Storage Buckets and Files. Configure it only on the Iran VPS in `/etc/mafiaman/appwrite-export.env` with `APPWRITE_ENDPOINT`, `APPWRITE_PROJECT_ID`, `APPWRITE_DATABASE_ID`, and `APPWRITE_API_KEY`. Never paste the key into chat or commit it.
+
+Run the exporter as root (it writes a private timestamped backup directory under `/var/backups` by default):
+
+```bash
+set -a
+. /etc/mafiaman/appwrite-export.env
+set +a
+node /var/www/mafiaman-migration/server/export-appwrite.mjs
+```
+
+The exporter reads users, table definitions, columns, indexes, rows, bucket manifests and file bytes. It does not update or delete Appwrite data. Keep the export directory private and make a separate encrypted off-server backup before migration.
+
 ## Safe schema and data migration
 
 From the repository root, after loading the protected database environment without printing it:
