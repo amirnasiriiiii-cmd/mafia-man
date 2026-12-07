@@ -237,8 +237,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           currentphase:room.current_phase,isPaused:room.is_paused,
           phaseDuration:room.phase_duration,phaseStartedAt:room.phase_started_at,
           winner:room.winner},
-        players:players.map(publicPlayer),
-        events:events.reverse()
+        players:players.map(publicPlayer)
       };
     });
   }
