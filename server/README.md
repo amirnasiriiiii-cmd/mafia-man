@@ -84,7 +84,14 @@ npm run migrate:legacy           # dry-run: reports legacy row counts
 npm run migrate:legacy -- --apply # additive import; never deletes source rows
 ```
 
-Run these commands first against a restored staging backup. The SQL runner checks migration checksums; the legacy importer uses deterministic IDs and `ON CONFLICT DO NOTHING`, does not overwrite existing canonical rows, and leaves source tables untouched. It currently migrates game records from legacy tables already present in PostgreSQL (rooms, room players, roles, votes, and messages); it does not yet ingest the fresh JSON export directory into PostgreSQL or migrate Appwrite users/avatar bytes by itself. That export-ingestion and reconciliation step remains a release blocker. Compare row counts, IDs, wallets, roles, room memberships, messages, votes, and file manifests before any cutover.
+Run these commands first against a restored staging backup. The SQL runner checks migration checksums. After a fresh export, ingest it into the immutable staging tables with dry-run first:
+
+\`\`\`bash
+npm run ingest:appwrite -- /var/backups/mafiaman-appwrite-EXPORT_TIMESTAMP
+npm run ingest:appwrite -- /var/backups/mafiaman-appwrite-EXPORT_TIMESTAMP --apply
+\`\`\`
+
+The ingestion command verifies every JSON count and every file's byte size/SHA-256 before inserting anything. It is idempotent and stores users, table definitions, columns, indexes, rows, buckets, and file metadata/path references in `appwrite_export_*` staging tables; it does not overwrite canonical rows or delete Appwrite data. The separate legacy game importer uses deterministic IDs and `ON CONFLICT DO NOTHING` to migrate game records from legacy tables already present in PostgreSQL (rooms, room players, roles, votes, and messages). Mapping staged live Appwrite users/profiles/wallets and moving avatar/file bytes into canonical Iran storage are still release blockers. Compare row counts, IDs, wallets, roles, room memberships, messages, votes, and file manifests before any cutover.
 
 ## Release boundary
 
