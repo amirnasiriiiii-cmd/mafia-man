@@ -1,7 +1,7 @@
 'use strict';
 
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
-import { AccessToken } from 'livekit-server-sdk';
+import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 
 const bad=(message,status=400)=>Object.assign(new Error(message),{status});
 const hash=s=>createHash('sha256').update(String(s)).digest('hex');
@@ -53,8 +53,39 @@ async function roomForUpdate(c,roomcode){
   return rows[0];
 }
 
-export function createSocialService(pool,{clock=()=>new Date()}={}){
+export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}={}){
   if(!pool||typeof pool.connect!=='function') throw new TypeError('PostgreSQL pool is required');
+
+  let livekitAdmin=voiceAdmin;
+  function getLivekitAdmin(){
+    if(livekitAdmin)return livekitAdmin;
+    const key=process.env.LIVEKIT_API_KEY,secret=process.env.LIVEKIT_API_SECRET,url=process.env.LIVEKIT_URL;
+    if(!key||!secret||!url)return null;
+    livekitAdmin=new RoomServiceClient(url,key,secret);
+    return livekitAdmin;
+  }
+  async function revokeRoomVoice(roomcode){
+    const admin=getLivekitAdmin();
+    if(!admin)return {success:false,skipped:true,removed:0};
+    try{
+      const participants=await admin.listParticipants(roomcode);
+      const results=await Promise.allSettled((participants||[]).map(p=>admin.removeParticipant(roomcode,p.identity)));
+      const removed=results.filter(r=>r.status==='fulfilled').length;
+      return {success:results.every(r=>r.status==='fulfilled'),removed};
+    }catch(error){
+      return {success:false,removed:0,message:error?.message||'LiveKit room revocation failed'};
+    }
+  }
+  async function revokeVoiceParticipant(roomcode,userId){
+    const admin=getLivekitAdmin();
+    if(!admin)return {success:false,skipped:true};
+    try{
+      await admin.removeParticipant(roomcode,String(userId));
+      return {success:true};
+    }catch(error){
+      return {success:false,message:error?.message||'LiveKit participant revocation failed'};
+    }
+  }
 
   async function getStoreData(userId){
     const [wallet,items,inventory]=await Promise.all([
@@ -195,9 +226,9 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       if(!lobby&&!discussion) throw bad('صدا فقط در لابی و برای گوینده فعلی مرحله بحث فعال است.',403);
       const key=process.env.LIVEKIT_API_KEY,secret=process.env.LIVEKIT_API_SECRET,serverUrl=process.env.LIVEKIT_URL;
       if(!key||!secret||!serverUrl) throw bad('تنظیمات سرویس گفت‌وگوی صوتی روی سرور کامل نیست.',503);
-      const token=new AccessToken(key,secret,{identity:userId,ttl:discussion?'65s':'30m',name:player?.player_name||'MAFIA MAN'});
+      const token=new AccessToken(key,secret,{identity:userId,ttl:discussion?'60s':'30s',name:player?.player_name||'MAFIA MAN'});
       token.addGrant({roomJoin:true,room:roomcode,canPublish:true,canSubscribe:true,canPublishData:true});
-      return {success:true,token:await token.toJwt(),serverUrl,room:roomcode,expiresInSeconds:discussion?65:1800};
+      return {success:true,token:await token.toJwt(),url:serverUrl,serverUrl,room:roomcode,expiresInSeconds:discussion?60:30};
     });
   }
 
