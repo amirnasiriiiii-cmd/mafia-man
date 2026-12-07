@@ -71,13 +71,13 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     if(!/^[A-Za-z0-9_-]{8,100}$/.test(requestId)) throw bad('برای خرید، شناسه یکتای درخواست معتبر لازم است.');
     const referenceId='purchase:'+userId+':'+requestId;
     return tx(pool,async c=>{
+      const wallet=await walletForUpdate(c,userId);
       const prior=await c.query('SELECT id FROM mafiaman.game_wallet_transactions WHERE reference_id=$1',[referenceId]);
-      if(prior.rows.length) return {success:true,duplicate:true,message:'این خرید قبلاً ثبت شده است.'};
+      if(prior.rows.length) return {success:true,duplicate:true,message:'این خرید قبلاً ثبت شده است.',balance:wallet.balance};
       const {rows:items}=await c.query('SELECT * FROM mafiaman.game_store_items WHERE id=$1 AND is_active=true FOR UPDATE',[itemId]);
       if(!items[0]) throw bad('این کالا در فروشگاه موجود نیست.',404);
       const item=items[0],cost=Number(item.price)*quantity;
       if(!Number.isSafeInteger(cost)||cost<0) throw bad('قیمت کالا معتبر نیست.',500);
-      const wallet=await walletForUpdate(c,userId);
       if(wallet.balance<cost) throw bad('موجودی سکه برای خرید کافی نیست.',409);
       const after=wallet.balance-cost;
       await c.query('UPDATE mafiaman.wallets SET balance=$2 WHERE user_id=$1',[userId,after]);
@@ -120,13 +120,13 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     if(!/^[A-Za-z0-9_-]{8,100}$/.test(requestId)) throw bad('برای هدیه، شناسه یکتای درخواست معتبر لازم است.');
     const referenceId='gift:'+userId+':'+requestId;
     return tx(pool,async c=>{
+      const {rows:source}=await c.query(
+        'SELECT quantity FROM mafiaman.game_store_inventory WHERE user_id=$1 AND item_id=$2 FOR UPDATE',[userId,itemId]
+      );
       const prior=await c.query('SELECT id FROM mafiaman.game_wallet_transactions WHERE reference_id=$1',[referenceId]);
       if(prior.rows.length) return {success:true,duplicate:true};
       const {rows:target}=await c.query('SELECT id FROM mafiaman.users WHERE id=$1 AND is_active=true',[targetId]);
       if(!target.length) throw bad('حساب گیرنده پیدا نشد.',404);
-      const {rows:source}=await c.query(
-        'SELECT quantity FROM mafiaman.game_store_inventory WHERE user_id=$1 AND item_id=$2 FOR UPDATE',[userId,itemId]
-      );
       if(!source[0]||Number(source[0].quantity)<quantity) throw bad('تعداد کالای موجود برای هدیه کافی نیست.',409);
       const {rows:item}=await c.query('SELECT name FROM mafiaman.game_store_items WHERE id=$1',[itemId]);
       if(!item[0]) throw bad('کالا پیدا نشد.',404);
@@ -385,6 +385,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     if(!mission) throw bad('مأموریت معتبر نیست.');
     const referenceId='mission:'+userId+':'+missionId+':'+today;
     return tx(pool,async c=>{
+      const wallet=await walletForUpdate(c,userId);
       const prior=await c.query('SELECT id FROM mafiaman.game_mission_claims WHERE user_id=$1 AND mission_id=$2 AND date_key=$3 FOR UPDATE',[userId,missionId,today]);
       if(prior.rows.length) throw bad('پاداش این مأموریت امروز دریافت شده است.',409);
       const progress=await c.query(
@@ -392,7 +393,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
         [userId,mission.type,today]
       );
       if(progress.rows[0].count<mission.target) throw bad('هنوز شرایط دریافت این پاداش کامل نشده است.');
-      const wallet=await walletForUpdate(c,userId),after=wallet.balance+mission.reward;
+      const after=wallet.balance+mission.reward;
       await c.query('UPDATE mafiaman.wallets SET balance=$2 WHERE user_id=$1',[userId,after]);
       await c.query('INSERT INTO mafiaman.game_mission_claims(user_id,mission_id,date_key,reward) VALUES($1,$2,$3,$4)',[userId,missionId,today,mission.reward]);
       await walletTransaction(c,{userId,type:'mission_reward',amount:mission.reward,before:wallet.balance,after,description:'پاداش مأموریت روزانه '+missionId,referenceId});
