@@ -201,6 +201,10 @@ CREATE TABLE IF NOT EXISTS mafiaman.game_notifications (
 CREATE INDEX IF NOT EXISTS game_notifications_user_idx
   ON mafiaman.game_notifications(user_id,is_read,created_at DESC);
 
+-- Runtime reads and updates the existing account/profile/wallet tables.
+GRANT SELECT ON mafiaman.users,mafiaman.official_moderators TO mafiaman_app;
+GRANT SELECT,INSERT,UPDATE ON mafiaman.profiles,mafiaman.wallets TO mafiaman_app;
+
 GRANT SELECT,INSERT,UPDATE,DELETE ON
   mafiaman.game_speech_requests,mafiaman.game_speech_reactions,
   mafiaman.game_challenges,mafiaman.game_families,mafiaman.game_family_members,
