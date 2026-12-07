@@ -5,7 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const endpoint=String(process.env.APPWRITE_ENDPOINT||'').replace(/\\/+$/,'');
+const endpoint=String(process.env.APPWRITE_ENDPOINT||'').replace(/\/+$/,'');
 const project=String(process.env.APPWRITE_PROJECT_ID||'');
 const key=String(process.env.APPWRITE_API_KEY||'');
 const database=String(process.env.APPWRITE_DATABASE_ID||'');
