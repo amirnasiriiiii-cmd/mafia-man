@@ -151,13 +151,13 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
             ),
           if(_phase=='night'&&_myRole!=null&&!_isHost)...[
             if(special)DropdownButtonFormField<String>(
-              value:_guessRole,decoration:const InputDecoration(labelText:'نقشی که حدس می‌زنی'),
+              initialValue:_guessRole,decoration:const InputDecoration(labelText:'نقشی که حدس می‌زنی'),
               items:const ['godfather','mafia','independent','citizen','doctor','detective','negotiator','sniper','journalist','armored','nato','hostage_taker','commando','guard','gunner','recruited_mafia','jack','nostradamus']
                   .map((r)=>DropdownMenuItem(value:r,child:Text(r))).toList(),
               onChanged:(v)=>setState(()=>_guessRole=v??'citizen'),
             ),
             if(_myRole=='gunner')DropdownButtonFormField<String>(
-              value:_gunnerAction,decoration:const InputDecoration(labelText:'عملیات تفنگدار'),
+              initialValue:_gunnerAction,decoration:const InputDecoration(labelText:'عملیات تفنگدار'),
               items:const [DropdownMenuItem(value:'gunner_give',child:Text('دادن اسلحه')),DropdownMenuItem(value:'gunner_shoot',child:Text('شلیک'))],
               onChanged:(v)=>setState(()=>_gunnerAction=v??'gunner_give'),
             ),
