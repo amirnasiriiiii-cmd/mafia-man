@@ -48,14 +48,14 @@ class _LobbyScreenState extends State<LobbyScreen> {
         title:const Text('ساخت اتاق',style:TextStyle(color:Color(0xFFE6C875))),
         content:Column(mainAxisSize:MainAxisSize.min,children:[
           DropdownButtonFormField<String>(
-            value:roomType,
+            initialValue:roomType,
             decoration:const InputDecoration(labelText:'نوع لابی'),
             items:const [DropdownMenuItem(value:'friendly',child:Text('دوستانه')),DropdownMenuItem(value:'professional',child:Text('حرفه‌ای'))],
             onChanged:(v)=>setDialog(()=>roomType=v??'friendly'),
           ),
           const SizedBox(height:12),
           DropdownButtonFormField<String>(
-            value:scenario,
+            initialValue:scenario,
             decoration:const InputDecoration(labelText:'سناریو'),
             items:const [
               DropdownMenuItem(value:'classic',child:Text('کلاسیک')),
