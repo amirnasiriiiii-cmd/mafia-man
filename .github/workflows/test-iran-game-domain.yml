@@ -27,6 +27,8 @@ jobs:
           node --check server/migrate-legacy-game-data.mjs
           node --check server/run-migrations.mjs
           node --check web/iran-api-client.mjs
+      - name: Install backend test dependencies
+        run: npm install --prefix server --no-audit --no-fund
       - name: Run game rule regression tests
         run: node --test server/game-domain.test.mjs server/game-service.test.mjs server/iran-api-http.test.mjs
       - name: Run browser API client tests
