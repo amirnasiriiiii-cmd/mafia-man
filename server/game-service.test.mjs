@@ -62,3 +62,37 @@ test('room capacity must be an integer',async()=>{
   await assert.rejects(()=>game.createRoom('user-1',{roomType:'private',scenario:'classic',maxPlayers:'not-a-number',password:'secret123'}),/عدد صحیح/);
   assert.equal(pool.calls.length,0);
 });
+
+function startGamePool(){
+  const calls=[];
+  const room={roomcode:'F-START1',host_id:'host',assistant_moderator_id:'assistant',status:'waiting',scenario:'classic',phase_started_at:null};
+  const players=Array.from({length:4},(_,i)=>({user_id:'u'+i,is_ready:true,is_alive:true,is_silenced:false,can_vote:true,joined_at:new Date(i)}));
+  const client={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 ORDER BY joined_at,user_id')return {rows:players,rowCount:players.length};
+      if(q.startsWith('DELETE FROM mafiaman.game_player_roles'))return {rows:[],rowCount:0};
+      if(q.startsWith('INSERT INTO mafiaman.game_player_roles'))return {rows:[],rowCount:1};
+      if(q.startsWith('UPDATE mafiaman.game_room_players'))return {rows:[],rowCount:4};
+      if(q.startsWith('DELETE FROM mafiaman.game_votes'))return {rows:[],rowCount:0};
+      if(q.startsWith('UPDATE mafiaman.game_rooms SET status=')||q.startsWith('UPDATE mafiaman.game_rooms SET status'))return {rows:[],rowCount:1};
+      if(q.startsWith('INSERT INTO mafiaman.game_events'))return {rows:[],rowCount:1};
+      throw new Error('Unexpected SQL in start-game fake: '+q);
+    },
+    release(){}
+  };
+  return {connect:async()=>client,calls};
+}
+
+test('only host or assistant moderator can start; assistant can start a fully ready room',async()=>{
+  const pool=startGamePool();
+  const game=createGameService(pool,{clock:()=>new Date('2026-12-07T08:00:00Z')});
+  await assert.rejects(()=>game.dispatch('stranger','startGame',{roomcode:'F-START1'}),/میزبان یا کمک‌گرداننده/);
+  const out=await game.dispatch('assistant','startGame',{roomcode:'F-START1'});
+  assert.equal(out.phase,'night');
+  assert.equal(out.playerCount,4);
+  assert.ok(pool.calls.some(x=>x.q.startsWith('INSERT INTO mafiaman.game_player_roles')));
+});
