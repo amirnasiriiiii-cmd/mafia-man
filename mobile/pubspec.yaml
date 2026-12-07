@@ -4,11 +4,12 @@ publish_to: "none"
 version: 0.1.0+1
 
 environment:
-  sdk: ">=3.4.0 <4.0.0"
+  sdk: ">=3.10.0 <4.0.0"
 
 dependencies:
   flutter:
     sdk: flutter
+  appwrite: ^28.6.1
 
 dev_dependencies:
   flutter_test:
