@@ -161,26 +161,33 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     const {rows}=await pool.query('SELECT room_type,settings FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
     const room=rows[0];
     if(!room) throw fail('اتاق پیدا نشد.',404);
-    if(room.room_type!=='private') return {success:true,allowed:true};
+    if(room.room_type!=='private') return {success:true,allowed:true,requiresPassword:false};
     const settings=room.settings||{};
     const supplied=String(password||'');
     if(!supplied||!settings.passwordSalt||!settings.passwordHash) throw fail('رمز اتاق خصوصی را وارد کن.',403);
     const actual=pbkdf2Sync(supplied,Buffer.from(settings.passwordSalt,'hex'),150000,32,'sha256');
     const expected=Buffer.from(settings.passwordHash,'hex');
     if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) throw fail('رمز اتاق خصوصی اشتباه است.',403);
-    return {success:true,allowed:true};
+    return {success:true,allowed:true,requiresPassword:true};
   }
 
   async function listLiveGames() {
     const {rows}=await pool.query(
-      `SELECT r.roomcode,r.scenario,r.room_type AS "roomType",r.current_phase AS "currentPhase",
-       r.current_speaker_id AS "currentSpeakerId",r.is_paused AS "isPaused",
-       r.created_at AS "createdAt",count(p.user_id)::int AS "playerCount"
-       FROM mafiaman.game_rooms r LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
+      `SELECT r.roomcode,r.current_phase AS phase,r.status,
+       count(p.user_id)::int AS "playerCount",r.max_players AS "maxPlayers",
+       COALESCE(NULLIF(trim(concat_ws(' ',pr.first_name,pr.last_name)),''),u.display_name,'گرداننده') AS "hostName",
+       r.updated_at AS "updatedAt"
+       FROM mafiaman.game_rooms r
+       JOIN mafiaman.users u ON u.id=r.host_id
+       LEFT JOIN mafiaman.profiles pr ON pr.user_id=r.host_id
+       LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
        WHERE r.status='active' AND r.room_type NOT IN ('private','invite')
-       GROUP BY r.roomcode ORDER BY r.updated_at DESC LIMIT 50`
+         AND r.current_phase NOT IN ('finished','ended','closed','lobby')
+       GROUP BY r.roomcode,u.display_name,pr.first_name,pr.last_name
+       HAVING count(p.user_id)>0
+       ORDER BY r.updated_at DESC LIMIT 30`
     );
-    return {success:true,games:rows};
+    return {success:true,rooms:rows};
   }
 
   async function listRooms(userId, type = 'friendly') {
@@ -265,12 +272,18 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const settings=room.settings||{};
       if(settings.allowSpectators!==true) throw fail('تماشای این اتاق فعال نیست.',403);
       if(['private','invite'].includes(room.room_type)) throw fail('اتاق خصوصی یا دعوتی برای تماشای عمومی قابل دسترسی نیست.',403);
+      if(room.status!=='active'||['finished','ended','closed','lobby'].includes(String(room.current_phase||'').toLowerCase())) throw fail('این اتاق در حال حاضر بازی فعالی برای تماشا ندارد.',409);
       const players=await roomPlayers(client,roomcode);
+      const host=await client.query(
+        `SELECT COALESCE(NULLIF(trim(concat_ws(' ',p.first_name,p.last_name)),''),u.display_name,'گرداننده') AS name
+         FROM mafiaman.users u LEFT JOIN mafiaman.profiles p ON p.user_id=u.id WHERE u.id=$1`,[room.host_id]
+      );
       return {
         room:{roomcode:room.roomcode,status:room.status,scenario:room.scenario,
-          currentphase:room.current_phase,isPaused:room.is_paused,
+          phase:room.current_phase,currentphase:room.current_phase,isPaused:room.is_paused,
           phaseDuration:room.phase_duration,phaseStartedAt:room.phase_started_at,
-          winner:room.winner},
+          maxPlayers:room.max_players,playerCount:players.length,hostName:host.rows[0]?.name||'گرداننده',
+          updatedAt:room.updated_at,winner:room.winner},
         players:players.map(publicPlayer)
       };
     });
