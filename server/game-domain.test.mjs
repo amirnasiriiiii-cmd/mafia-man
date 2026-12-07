@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mafiaCount, independentCount, buildRoleSet, assignRoles, countVotes,
-  determineWinner, transitionPhase, finalVoteThreshold, resolveNight, resolveNatoGuess, resolveNatoGuesses
+  determineWinner, transitionPhase, finalVoteThreshold, resolveNight, resolveNatoGuess
 } from './game-domain.mjs';
 
 test('role quotas stay within the official player-count rules', () => {
