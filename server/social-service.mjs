@@ -281,7 +281,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     if(!member.rows.length) throw bad('شما عضو این اتاق نیستید.',403);
     const {rows}=await pool.query(
       `SELECT id,requester_id AS "requesterId",target_id AS "targetId",status,created_at AS "createdAt"
-       FROM mafiaman.game_speech_requests WHERE roomcode=$1 AND status='pending' ORDER BY created_at`,[roomcode]
+       FROM mafiaman.game_speech_requests WHERE roomcode=$1 AND target_id=(SELECT current_speaker_id FROM mafiaman.game_rooms WHERE roomcode=$1) AND status='pending' ORDER BY created_at`,[roomcode]
     );
     return {success:true,requests:rows};
   }
