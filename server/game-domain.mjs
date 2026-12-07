@@ -151,7 +151,7 @@ export function determineWinner({ players, roles, history = [] }) {
     ? history.find(r => r.voterId === nostradamus.userId && r.voteType === 'nostradamus_alignment')?.targetId
     : null;
   const mafia = new Set(roles.filter(r => MAFIA_ROLES.includes(r.role)).map(r => r.userId));
-  const independent = new Set(roles.filter(r => INDEPENDENT_ROLES.includes(r.role)).map(r => r.userId));
+  const independent = new Set(roles.filter(r => r.role === 'independent').map(r => r.userId));
   if (nostradamus && alignment === 'mafia') mafia.add(nostradamus.userId);
   const mafiaAlive = alive.filter(p => mafia.has(p.UserId ?? p.userId)).length;
   const independentAlive = alive.filter(p => independent.has(p.UserId ?? p.userId)).length;
