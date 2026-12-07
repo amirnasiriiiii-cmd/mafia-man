@@ -409,6 +409,54 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     });
   }
 
+  async function getMyProfile(userId){
+    const [profile,wallet,moderator]=await Promise.all([
+      pool.query(
+        `SELECT user_id AS "userId",username,first_name AS "firstName",last_name AS "lastName",
+         age,gender,avatar_ref AS "avatarRef",bio,level,xp,games_played AS "gamesPlayed",
+         wins,losses FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1`,[userId]
+      ),
+      pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
+      pool.query('SELECT 1 FROM mafiaman.official_moderators WHERE user_id=$1 AND is_active=true LIMIT 1',[userId])
+    ]);
+    return {success:true,profile:profile.rows[0]||null,wallet:{balance:Number(wallet.rows[0]?.balance||0)},isOfficialModerator:moderator.rows.length>0};
+  }
+
+  async function saveMyProfile(userId,b){
+    return tx(pool,async c=>{
+      const {rows:currentRows}=await c.query('SELECT * FROM mafiaman.profiles WHERE user_id=$1 FOR UPDATE',[userId]);
+      const current=currentRows[0]||{};
+      const {rows:userRows}=await c.query('SELECT display_name FROM mafiaman.users WHERE id=$1 AND is_active=true',[userId]);
+      if(!userRows[0]) throw bad('حساب کاربری فعال پیدا نشد.',404);
+      const username=clean(b.username??current.username??userRows[0].display_name??'بازیکن',40);
+      if(username.length<2) throw bad('نام نمایشی باید حداقل دو نویسه داشته باشد.');
+      const firstName=clean(b.firstName??current.first_name,60);
+      const lastName=clean(b.lastName??current.last_name,60);
+      const ageValue=b.age===undefined?current.age:(b.age===null||b.age===''?null:Number(b.age));
+      if(ageValue!==null&&(!Number.isInteger(ageValue)||ageValue<13||ageValue>99)) throw bad('سن باید عدد صحیح بین ۱۳ تا ۹۹ باشد.');
+      const gender=clean(b.gender??current.gender,12).toLowerCase();
+      if(gender&&!['male','female','other'].includes(gender)) throw bad('جنسیت انتخاب‌شده معتبر نیست.');
+      const avatarRef=clean(b.avatarRef??current.avatar_ref,120);
+      const bio=clean(b.bio??current.bio,500);
+      const {rows}=await c.query(
+        `INSERT INTO mafiaman.profiles(user_id,username,first_name,last_name,age,gender,avatar_ref,bio)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT(user_id) DO UPDATE SET username=EXCLUDED.username,first_name=EXCLUDED.first_name,
+         last_name=EXCLUDED.last_name,age=EXCLUDED.age,gender=EXCLUDED.gender,
+         avatar_ref=EXCLUDED.avatar_ref,bio=EXCLUDED.bio
+         RETURNING user_id AS "userId",username,first_name AS "firstName",last_name AS "lastName",
+         age,gender,avatar_ref AS "avatarRef",bio,level,xp,games_played AS "gamesPlayed",wins,losses`,
+        [userId,username,firstName,lastName,ageValue,gender||null,avatarRef||null,bio]
+      );
+      return {success:true,profile:rows[0]};
+    });
+  }
+
+  async function checkOfficialModerator(userId){
+    const {rows}=await pool.query('SELECT 1 FROM mafiaman.official_moderators WHERE user_id=$1 AND is_active=true LIMIT 1',[userId]);
+    return {success:true,isOfficialModerator:rows.length>0};
+  }
+
   async function getProgressHub(userId){
     const [profiles,activities,tournaments,members,wallet,dailyProgress]=await Promise.all([
       pool.query('SELECT user_id AS "userId",username,level,xp,wins,losses,games_played AS "gamesPlayed" FROM mafiaman.profiles ORDER BY xp DESC,wins DESC LIMIT 100'),
@@ -635,6 +683,12 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       case 'getFamilyDetails': return getFamilyDetails(userId,body);
       case 'requestFamilyAlliance': return requestFamilyAlliance(userId,body);
       case 'respondFamilyAlliance': return respondFamilyAlliance(userId,body);
+      case 'getMyProfile': return getMyProfile(userId);
+      case 'saveMyProfile': return saveMyProfile(userId,body);
+      case 'checkOfficialModerator': return checkOfficialModerator(userId);
+      case 'adminDashboard': throw bad('پنل مدیریت فعلاً غیرفعال است.',403);
+      case 'adminGrantModerator': throw bad('مدیریت گرداننده‌ها از پنل بسته است.',403);
+      case 'adminRevokeModerator': throw bad('مدیریت گرداننده‌ها از پنل بسته است.',403);
       case 'getProgressHub': return getProgressHub(userId);
       case 'claimHubMission': return claimHubMission(userId,body);
       case 'recordHubEvent': return recordGameResult(userId,body);
@@ -650,7 +704,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
   }
   return {dispatch,getStoreData,buyStoreItem,equipStoreItem,giftStoreItem,getStoreTransactions,
     sendChat,listChat,getVoiceToken,createChallenge,listChallenges,respondChallenge,requestSpeak,respondSpeak,listSpeakRequests,
-    skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,listFamilies,createFamily,
+    skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,getMyProfile,saveMyProfile,checkOfficialModerator,listFamilies,createFamily,
     joinFamily,getFamilyDetails,requestFamilyAlliance,respondFamilyAlliance,getProgressHub,
     claimHubMission,recordGameResult,createTournament,joinTournament,listTournamentMembers,
     startTournament,reportTournamentMatch,listForumPosts,createForumPost};
