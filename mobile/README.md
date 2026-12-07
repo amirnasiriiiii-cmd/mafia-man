@@ -24,3 +24,5 @@ flutter build apk --debug
 
 
 Latest build pipeline includes the Appwrite-backed native sign-in flow and Android platform registration.
+
+Build validation refresh.
