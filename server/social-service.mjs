@@ -428,10 +428,11 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       const current=currentRows[0]||{};
       const {rows:userRows}=await c.query('SELECT display_name FROM mafiaman.users WHERE id=$1 AND is_active=true',[userId]);
       if(!userRows[0]) throw bad('حساب کاربری فعال پیدا نشد.',404);
-      const username=clean(b.username??current.username??userRows[0].display_name??'بازیکن',40);
-      if(username.length<2) throw bad('نام نمایشی باید حداقل دو نویسه داشته باشد.');
+      const username=clean(b.username??current.username??userRows[0].display_name??'بازیکن',20).toLowerCase();
+      if(!/^[a-z0-9_]{3,20}$/.test(username)) throw bad('نام کاربری باید ۳ تا ۲۰ کاراکتر و شامل حروف انگلیسی کوچک، عدد یا _ باشد.');
       const firstName=clean(b.firstName??current.first_name,60);
       const lastName=clean(b.lastName??current.last_name,60);
+      if(firstName.length<2||lastName.length<2) throw bad('نام و نام خانوادگی باید حداقل دو نویسه باشند.');
       const ageValue=b.age===undefined?current.age:(b.age===null||b.age===''?null:Number(b.age));
       if(ageValue!==null&&(!Number.isInteger(ageValue)||ageValue<13||ageValue>100)) throw bad('سن باید عدد صحیح بین ۱۳ تا ۱۰۰ باشد.');
       const gender=clean(b.gender??current.gender,12).toLowerCase();
