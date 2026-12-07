@@ -23,6 +23,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   String _gunnerAction='gunner_give';
   String? _error;
   bool _busy=false;
+  bool _refreshing=false;
   Timer? _timer;
   int _secondsLeft=60;
 
@@ -44,7 +45,8 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   void dispose(){_timer?.cancel();super.dispose();}
 
   Future<void> _refresh({bool force=false}) async {
-    if(!mounted||(_busy&&!force))return;
+    if(!mounted||_refreshing||(_busy&&!force))return;
+    _refreshing=true;
     try{
       final data=await widget.api.getState(widget.roomcode);
       if(!mounted)return;
@@ -61,6 +63,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
         if(candidates.isNotEmpty)setState(()=>_target=candidates.first['userId'].toString());
       }
     }catch(e){if(mounted)setState(()=>_error=e.toString());}
+    finally{_refreshing=false;}
   }
 
   void _calculateTime(){
