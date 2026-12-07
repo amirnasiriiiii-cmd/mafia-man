@@ -1,6 +1,6 @@
 'use strict';
 
-import { randomBytes, createHash, randomUUID } from 'node:crypto';
+import { randomBytes, createHash, pbkdf2Sync, timingSafeEqual } from 'node:crypto';
 import {
   MAFIA_ROLES, KNOWN_ROLES, assignRoles, countVotes, determineWinner,
   resolveNight, transitionPhase, finalVoteThreshold
@@ -133,10 +133,12 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         if (!rows.length) { roomcode=candidate; break; }
       }
       if (!roomcode) throw fail('ساخت کد اتاق ممکن نشد؛ دوباره تلاش کن.',503);
+      const settings={privacy:type==='private'?'private':'public',allowSpectators:true,autoCloseMinutes:30};
+      if(salt){settings.passwordSalt=salt.toString('hex');settings.passwordHash=passwordHash;}
       const { rows } = await client.query(
         `INSERT INTO mafiaman.game_rooms(roomcode,host_id,status,room_type,scenario,max_players,settings)
          VALUES($1,$2,'waiting',$3,$4,$5,$6::jsonb) RETURNING *`,
-        [roomcode,userId,type,scenario,maxPlayers,JSON.stringify({privacy:type==='private'?'private':'public'})]
+        [roomcode,userId,type,scenario,maxPlayers,JSON.stringify(settings)]
       );
       await addEvent(client,roomcode,userId,'room_created',{roomType:type,scenario});
       return { room:rows[0] };
@@ -161,6 +163,14 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     return inTransaction(pool, async client => {
       const room=await roomForUpdate(client,roomcode);
       if (!['waiting','lobby'].includes(room.status)) throw fail('این اتاق دیگر امکان ورود ندارد.',409);
+      const settings=room.settings||{};
+      if(room.room_type==='private'){
+        const supplied=String(input.password||'');
+        if(!supplied||!settings.passwordSalt||!settings.passwordHash) throw fail('رمز اتاق خصوصی را وارد کن.',403);
+        const actual=pbkdf2Sync(supplied,Buffer.from(settings.passwordSalt,'hex'),150000,32,'sha256');
+        const expected=Buffer.from(settings.passwordHash,'hex');
+        if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) throw fail('رمز اتاق خصوصی اشتباه است.',403);
+      }
       const players=await roomPlayers(client,roomcode);
       if (players.some(p=>p.user_id===userId)) return { success:true,alreadyJoined:true };
       if (players.length>=room.max_players) throw fail('ظرفیت اتاق تکمیل است.',409);
@@ -360,7 +370,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       else if(role==='jack'){
         const curseType='jack_curse:'+round;
         if(history.some(h=>h.voterId===userId&&h.voteType===curseType)) throw fail('طلسم این شب را قبلاً ثبت کرده‌ای.');
-        const previousRound=history.filter(h=>h.voterId===userId&&String(h.voteType).startsWith('jack_round:')).at(-1);
+        const previousRound=history.filter(h=>h.voterId===userId&&String(h.voteType).startsWith('jack_round:')&&h.voteType!=='jack_round:'+round).at(-1);
         if(previousRound){
           const previousCurse=history.find(h=>h.voterId===userId&&h.voteType==='jack_curse:'+previousRound.voteType.slice('jack_round:'.length));
           if(previousCurse?.targetId===targetId) throw fail('نمی‌توانی یک بازیکن را در دو شب متوالی طلسم کنی.');
@@ -416,7 +426,11 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const round=phaseRound(room);
       let voteType='nomination';
       if(phase==='defense') voteType='defense_vote';
-      if(phase==='finalVoting') voteType='final_elimination';
+      if(phase==='finalVoting'){
+        voteType='final_elimination';
+        const marker=await client.query("SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='defense' AND vote_type='defense_target' ORDER BY created_at DESC LIMIT 1",[roomcode]);
+        if(!marker.rows[0]||marker.rows[0].target_id!==targetId) throw fail('رأی نهایی فقط برای نامزد دفاعیه ثبت می‌شود.');
+      }
       await insertVote(client,{roomcode,voterId:userId,targetId,phase,roundKey:round,voteType});
       await addEvent(client,roomcode,userId,'vote_submitted',{phase,targetId,voteType});
       return {success:true};
@@ -494,7 +508,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           "SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='defense' AND vote_type='defense_target' ORDER BY created_at DESC LIMIT 1",[roomcode]
         );
         const candidate=candidateResult.rows[0]?.target_id;
-        const finalVotes=votes.filter(v=>v.phase==='finalVoting'&&v.targetId===candidate&&v.voteType==='guilty'&&living.some(p=>p.user_id===v.voterId&&p.can_vote));
+        const finalVotes=votes.filter(v=>v.phase==='finalVoting'&&v.targetId===candidate&&v.voteType==='final_elimination'&&living.some(p=>p.user_id===v.voterId&&p.can_vote));
         const required=finalVoteThreshold(living.length);
         if(candidate&&finalVotes.length>=required){
           await client.query('UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false WHERE roomcode=$1 AND user_id=$2',[roomcode,candidate]);
