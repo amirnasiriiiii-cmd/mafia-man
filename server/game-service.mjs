@@ -732,8 +732,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
               await client.query('UPDATE mafiaman.game_player_roles SET role=$3 WHERE roomcode=$1 AND user_id=$2',[roomcode,pendingRecruit.targetId,'recruited_mafia']);
               recruitRole.role='recruited_mafia';
               await client.query(
-                "UPDATE mafiaman.game_votes SET payload=payload||'{"resolved":true}'::jsonb WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='negotiator_recruit'",
-                [roomcode,negotiator.userId]
+                "UPDATE mafiaman.game_votes SET payload=payload||$3::jsonb WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='negotiator_recruit'",
+                [roomcode,negotiator.userId,JSON.stringify({resolved:true})]
               );
               await addEvent(client,roomcode,negotiator.userId,'player_recruited',{targetId:pendingRecruit.targetId});
             }
