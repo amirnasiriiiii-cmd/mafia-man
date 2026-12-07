@@ -1,6 +1,7 @@
 'use strict';
 
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
+import { AccessToken } from 'livekit-server-sdk';
 
 const bad=(message,status=400)=>Object.assign(new Error(message),{status});
 const hash=s=>createHash('sha256').update(String(s)).digest('hex');
@@ -152,6 +153,54 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     return rows;
   }
 
+  async function sendChat(userId,roomcode,rawContent){
+    const content=clean(rawContent,1000);
+    if(!content) throw bad('متن پیام خالی است.');
+    return tx(pool,async c=>{
+      const room=await roomForUpdate(c,roomcode);
+      if(!['waiting','lobby'].includes(room.status)||!['lobby'].includes(room.current_phase)) throw bad('گفت‌وگوی متنی بازیکنان پس از شروع بازی غیرفعال است.',403);
+      const player=await roomMember(c,roomcode,userId);
+      if(room.host_id!==userId&&!player) throw bad('شما عضو این اتاق نیستید.',403);
+      if(player&&(!player.is_alive||player.is_silenced)) throw bad('بازیکن حذف‌شده یا ساکت‌شده اجازه ارسال پیام ندارد.',403);
+      const {rows:profile}=await c.query('SELECT username FROM mafiaman.profiles WHERE user_id=$1',[userId]);
+      const name=clean(profile[0]?.username||'بازیکن',60);
+      const {rows}=await c.query(
+        `INSERT INTO mafiaman.game_messages(roomcode,user_id,display_name,message_type,content)
+         VALUES($1,$2,$3,'chat',$4) RETURNING id,created_at`,
+        [roomcode,userId,name,content]
+      );
+      return {success:true,messageId:rows[0].id};
+    });
+  }
+  async function listChat(userId,roomcode){
+    const room=await pool.query('SELECT host_id FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
+    if(!room.rows[0]) throw bad('اتاق پیدا نشد.',404);
+    if(room.rows[0].host_id!==userId&&!await roomMember(pool,roomcode,userId)) throw bad('شما عضو این اتاق نیستید.',403);
+    const {rows}=await pool.query(
+      `SELECT id,user_id AS "userId",display_name AS "PlayerName",content,
+       created_at AS "createdAt" FROM mafiaman.game_messages
+       WHERE roomcode=$1 AND message_type='chat' ORDER BY created_at DESC LIMIT 100`,[roomcode]
+    );
+    return {success:true,messages:rows.reverse()};
+  }
+  async function getVoiceToken(userId,roomcode){
+    const roomResult=await pool.query('SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1',[roomcode]);
+    const room=roomResult.rows[0];
+    if(!room) throw bad('اتاق پیدا نشد.',404);
+    const player=await roomMember(pool,roomcode,userId);
+    if(room.host_id!==userId&&!player) throw bad('شما عضو این اتاق نیستید.',403);
+    if(player&&!player.is_alive) throw bad('بازیکن حذف‌شده اجازه ورود به صدا را ندارد.',403);
+    const phase=String(room.current_phase||'lobby').toLowerCase();
+    const lobby=['waiting','lobby'].includes(room.status)&&phase==='lobby';
+    const discussion=room.status==='active'&&phase==='discussion'&&room.current_speaker_id===userId;
+    if(!lobby&&!discussion) throw bad('صدا فقط در لابی و برای گوینده فعلی مرحله بحث فعال است.',403);
+    const key=process.env.LIVEKIT_API_KEY,secret=process.env.LIVEKIT_API_SECRET,serverUrl=process.env.LIVEKIT_URL;
+    if(!key||!secret||!serverUrl) throw bad('تنظیمات سرویس گفت‌وگوی صوتی روی سرور کامل نیست.',503);
+    const token=new AccessToken(key,secret,{identity:userId,ttl:'30m',name:player?.player_name||'MAFIA MAN'});
+    token.addGrant({roomJoin:true,room:roomcode,canPublish:true,canSubscribe:true,canPublishData:true});
+    return {success:true,token:await token.toJwt(),serverUrl,room:roomcode};
+  }
+
   async function createChallenge(userId,roomcode,b){
     const targetId=clean(b.targetId,100),title=clean(b.title,100),description=clean(b.description,500);
     if(!title||targetId===userId) throw bad('عنوان یا هدف چالش معتبر نیست.');
@@ -209,7 +258,11 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       const {rows}=await c.query('SELECT * FROM mafiaman.game_speech_requests WHERE id=$1 AND roomcode=$2 FOR UPDATE',[id,roomcode]);
       if(!rows[0]||rows[0].status!=='pending') throw bad('درخواست صحبت فعال نیست.',404);
       await c.query('UPDATE mafiaman.game_speech_requests SET status=$2,responded_by=$3,responded_at=now() WHERE id=$1',[id,decision,userId]);
-      if(decision==='accepted') await c.query('UPDATE mafiaman.game_rooms SET current_speaker_id=$2 WHERE roomcode=$1',[roomcode,rows[0].target_id]);
+      if(decision==='accepted'){
+        await c.query('UPDATE mafiaman.game_rooms SET current_speaker_id=$2 WHERE roomcode=$1',[roomcode,rows[0].target_id]);
+        const dateKey=clock().toISOString().slice(0,10);
+        await addActivity(c,rows[0].target_id,'speech','مشارکت در گفت‌وگو',{roomcode,dateKey},'speech:'+rows[0].target_id+':'+dateKey);
+      }
       return {success:true,decision};
     });
   }
@@ -558,6 +611,9 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       case 'equipStoreItem': return equipStoreItem(userId,body);
       case 'giftStoreItem': return giftStoreItem(userId,body);
       case 'getStoreTransactions': return {success:true,transactions:await getStoreTransactions(userId)};
+      case 'sendChat': return sendChat(userId,roomcode,body.content);
+      case 'listChat': return listChat(userId,roomcode);
+      case 'getVoiceToken': return getVoiceToken(userId,roomcode);
       case 'createChallenge': return createChallenge(userId,roomcode,body);
       case 'listChallenges': return listChallenges(userId,roomcode);
       case 'respondChallenge': return respondChallenge(userId,roomcode,body);
@@ -588,7 +644,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
     }
   }
   return {dispatch,getStoreData,buyStoreItem,equipStoreItem,giftStoreItem,getStoreTransactions,
-    createChallenge,listChallenges,respondChallenge,requestSpeak,respondSpeak,listSpeakRequests,
+    sendChat,listChat,getVoiceToken,createChallenge,listChallenges,respondChallenge,requestSpeak,respondSpeak,listSpeakRequests,
     skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,listFamilies,createFamily,
     joinFamily,getFamilyDetails,requestFamilyAlliance,respondFamilyAlliance,getProgressHub,
     claimHubMission,recordGameResult,createTournament,joinTournament,listTournamentMembers,
