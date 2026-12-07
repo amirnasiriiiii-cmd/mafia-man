@@ -92,3 +92,14 @@ test('guard save protects a target but cannot cancel a hostage block', () => {
   assert.ok(out.protected.includes('v'));
   assert.deepEqual(out.eliminated,[]);
 });
+
+test('mutually blocked hostage takers do not consume their actions', () => {
+  const players=['a','b'].map(UserId=>({UserId,isAlive:true}));
+  const roles=[{userId:'a',role:'hostage_taker'},{userId:'b',role:'hostage_taker'}];
+  const out=resolveNight({players,roles,actions:[
+    {voterId:'a',targetId:'b',voteType:'hostage_taker_block'},
+    {voterId:'b',targetId:'a',voteType:'hostage_taker_block'}
+  ]});
+  assert.deepEqual(new Set(out.blockedActors),new Set(['a','b']));
+  assert.deepEqual(out.blocked,[]);
+});
