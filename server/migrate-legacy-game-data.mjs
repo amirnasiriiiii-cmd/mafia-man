@@ -5,7 +5,9 @@
 
 import { createHash, pbkdf2Sync, randomBytes } from 'node:crypto';
 import pg from 'pg';
+import { KNOWN_ROLES, SCENARIOS } from './game-domain.mjs';
 const {Pool}=pg;
+const hash=value=>createHash('sha256').update(String(value)).digest('hex');
 const APPLY=process.argv.includes('--apply');
 const pick=(row,...keys)=>{
   for(const key of keys) if(row?.[key]!==undefined&&row[key]!==null&&row[key]!=='') return row[key];
@@ -103,12 +105,15 @@ async function main(){
       const settings=secureSettings(sourceSettings);
       const status=statusName(pick(row,'status'));
       const phase=phaseName(pick(row,'current_phase','currentphase','currentPhase'));
-      const max=Math.trunc(Math.max(4,Math.min(12,Number(pick(row,'max_players','maxplayers','maxPlayers')||12))));
+      const scenario=String(pick(row,'scenario')||'classic').toLowerCase();
+      if(!SCENARIOS.includes(scenario)){stats.skipped++;continue;}
+      const requestedMax=Math.trunc(Math.max(4,Math.min(12,Number(pick(row,'max_players','maxplayers','maxPlayers')||12))));
+      const max=scenario==='classic'?requestedMax:10;
       const enabled=parseJson(pick(row,'enabled_roles','enabledRoles'));
       const created=dateValue(pick(row,'created_at','$createdAt'))||new Date();
       const values=[
         code,host,await userExists(client,assistant)?assistant:null,status,roomType(code,pick(row,'room_type','roomType')),
-        String(pick(row,'scenario')||'classic'),max,phase,
+        scenario,max,phase,
         await userExists(client,speaker)?speaker:null,
         bool(pick(row,'is_paused','isPaused')),Math.trunc(Math.max(5,Math.min(3600,Number(pick(row,'phase_duration','phaseDuration')||60)))),
         dateValue(pick(row,'phase_started_at','phaseStartedAt')),
@@ -144,7 +149,7 @@ async function main(){
       const code=String(pick(row,'roomcode','roomCode')||'').toUpperCase();
       const uid=String(pick(row,'user_id','userId','userid')||'');
       const role=String(pick(row,'role')||'');
-      if(!code||!uid||!role){stats.skipped++;continue;}
+      if(!code||!uid||!KNOWN_ROLES.has(role)){stats.skipped++;continue;}
       const {rows:member}=await client.query('SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[code,uid]);
       if(!member.length){stats.skipped++;continue;}
       if(APPLY)await client.query(
