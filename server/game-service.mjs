@@ -438,7 +438,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const ownNatoGuess=ownHistory.find(h=>h.voteType==='nato_guess');
       return {
         room:{
-          roomcode:room.roomcode,status:room.status,roomType:room.room_type,
+          $id:room.roomcode,roomcode:room.roomcode,status:room.status,roomType:room.room_type,
+          hostId:room.host_id,$createdAt:room.created_at,
           scenario:room.scenario,maxplayers:room.max_players,maxPlayers:room.max_players,currentphase:room.current_phase,
           currentSpeakerId:room.current_speaker_id || '',
           assistantModeratorId:room.assistant_moderator_id || '',
@@ -831,6 +832,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           await addEvent(client,roomcode,natoRow.voterId,natoResult.correct?'nato_guess_correct':'nato_guess_wrong',{
             targetId:natoResult.targetId,guessedRole:natoRow.payload?.guess
           });
+          await client.query(
+            "UPDATE mafiaman.game_votes SET payload=payload || jsonb_build_object('resolved',true,'correct',$3::boolean) WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='nato_guess' AND round_key='game'",
+            [roomcode,natoRow.voterId,natoResult.correct===true]
+          );
           await insertVote(client,{
             roomcode,voterId:natoRow.voterId,targetId:natoRow.targetId,
             phase:'abilityHistory',roundKey:'game',voteType:'nato_guess_processed'
