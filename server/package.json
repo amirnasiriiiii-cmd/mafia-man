@@ -7,8 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "check": "node --check game-domain.mjs && node --check game-service.mjs && node --check social-service.mjs && node --check game-http.mjs && node --check iran-api-http.mjs && node --check iran-api-http.test.mjs && node --check migrate-legacy-game-data.mjs && node --check run-migrations.mjs",
-    "test": "node --test game-domain.test.mjs game-service.test.mjs iran-api-http.test.mjs",
+    "check": "node --check game-domain.mjs && node --check game-service.mjs && node --check social-service.mjs && node --check game-http.mjs && node --check iran-api-http.mjs && node --check iran-api-http.test.mjs && node --check migration-integration.test.mjs && node --check migrate-legacy-game-data.mjs && node --check run-migrations.mjs",
+    "test": "node --test game-domain.test.mjs game-service.test.mjs iran-api-http.test.mjs migration-integration.test.mjs",
     "migrate:legacy": "node migrate-legacy-game-data.mjs",
     "migrate": "node run-migrations.mjs"
   },
