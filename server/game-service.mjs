@@ -114,7 +114,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     if (!['private','invite','friendly','professional'].includes(type)) throw fail('نوع اتاق معتبر نیست.');
     const scenario = String(input.scenario || 'classic').toLowerCase();
     if(!SCENARIOS.includes(scenario)) throw fail('سناریوی انتخاب‌شده معتبر نیست.');
-    const requestedMax = Number(input.maxPlayers || (scenario==='classic'?12:10));
+    const requestedMax = input.maxPlayers===undefined||input.maxPlayers===null||input.maxPlayers==='' ? (scenario==='classic'?12:10) : Number(input.maxPlayers);
+    if(!Number.isInteger(requestedMax)) throw fail('ظرفیت اتاق باید یک عدد صحیح باشد.');
     if(scenario!=='classic'&&requestedMax!==10) throw fail('ظرفیت تمام سناریوهای ویژه دقیقاً ۱۰ نفر است.');
     const maxPlayers = scenario==='classic' ? Math.trunc(Math.max(4,Math.min(12,requestedMax))) : 10;
     return inTransaction(pool, async client => {
