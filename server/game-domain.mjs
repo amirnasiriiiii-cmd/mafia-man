@@ -237,5 +237,7 @@ export function resolveNight({ players, roles, actions, history = [] }) {
       events.push({ type: 'jack_curse_cancelled', targetId: a.targetId });
     }
   }
-  return { eliminated: [...eliminated], armorBroken: [...armorBroken], blocked: [...blocked], protected: [...protectedIds], events };
+  const effectiveBlockVoters = new Set(blocks.map(a => a.voterId));
+  const blockedActors = submittedBlocks.filter(a => !effectiveBlockVoters.has(a.voterId)).map(a => a.voterId);
+  return { eliminated: [...eliminated], armorBroken: [...armorBroken], blocked: [...blocked], blockedActors, protected: [...protectedIds], events };
 }
