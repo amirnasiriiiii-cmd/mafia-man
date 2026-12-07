@@ -141,7 +141,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         [roomcode,userId,type,scenario,maxPlayers,JSON.stringify(settings)]
       );
       await addEvent(client,roomcode,userId,'room_created',{roomType:type,scenario});
-      return { room:rows[0] };
+      const created=rows[0];
+      return { room:{roomcode:created.roomcode,status:created.status,roomType:created.room_type,scenario:created.scenario,maxPlayers:created.max_players,hostId:created.host_id} };
     });
   }
 
@@ -163,6 +164,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function joinRoom(userId, roomcode, input = {}) {
     return inTransaction(pool, async client => {
       const room=await roomForUpdate(client,roomcode);
+      if(room.host_id===userId) throw fail('میزبان از قبل به اتاق دسترسی دارد.',409);
       if (!['waiting','lobby'].includes(room.status)) throw fail('این اتاق دیگر امکان ورود ندارد.',409);
       const settings=room.settings||{};
       if(room.room_type==='private'){
