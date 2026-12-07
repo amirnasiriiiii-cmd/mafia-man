@@ -107,6 +107,7 @@ test('host receives a hidden technical row but never a living or voting seat',as
       const q=String(sql).replace(/\s+/g,' ').trim();
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
       if(q.startsWith('SELECT * FROM mafiaman.game_rooms'))return {rows:[room],rowCount:1};
+      if(q.startsWith('SELECT 1 FROM mafiaman.game_room_players'))return {rows:[],rowCount:0};
       if(q.startsWith('SELECT username,avatar_ref FROM mafiaman.profiles'))return {rows:[{username:'host',avatar_ref:null}],rowCount:1};
       if(q.startsWith('INSERT INTO mafiaman.game_room_players'))return {rows:[],rowCount:1};
       throw new Error('Unexpected client SQL: '+q);
@@ -117,6 +118,7 @@ test('host receives a hidden technical row but never a living or voting seat',as
     connect:async()=>client,
     async query(sql){
       const q=String(sql).replace(/\s+/g,' ').trim();
+      if(q==='SELECT host_id,status FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[{host_id:'user-1',status:'waiting'}],rowCount:1};
       if(q.startsWith('SELECT * FROM mafiaman.game_rooms'))return {rows:[room],rowCount:1};
       if(q.startsWith('SELECT * FROM mafiaman.game_room_players'))return {rows:[hostRow],rowCount:1};
       throw new Error('Unexpected pool SQL: '+q);
@@ -177,7 +179,7 @@ test('ensureRoomPlayer creates a non-playing host moderator row',async()=>{
       const q=String(sql).replace(/\\s+/g,' ').trim();
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
-      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[],rowCount:0};
+      if(q==='SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[],rowCount:0};
       if(q==='SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1')return {rows:[{username:'Host',avatar_ref:'preset:masked'}],rowCount:1};
       if(q.startsWith('INSERT INTO mafiaman.game_room_players'))return {rows:[],rowCount:1};
       if(q.startsWith('INSERT INTO mafiaman.game_events'))return {rows:[],rowCount:1};
