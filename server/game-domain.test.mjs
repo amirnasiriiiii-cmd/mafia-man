@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mafiaCount, independentCount, buildRoleSet, assignRoles, countVotes,
-  determineWinner, transitionPhase, finalVoteThreshold, resolveNight
+  determineWinner, transitionPhase, finalVoteThreshold, resolveNight, resolveNatoGuesses
 } from './game-domain.mjs';
 
 test('role quotas stay within the official player-count rules', () => {
@@ -136,4 +136,25 @@ test('armored absorbs only the first of multiple attacks in the same night',()=>
   ]});
   assert.deepEqual(out.armorBroken,['v']);
   assert.deepEqual(out.eliminated,['v']);
+});
+
+test('NATO guesses are resolved once at end of night and only correct guesses eliminate',()=>{
+  const players=['n','a','b'].map(UserId=>({UserId,isAlive:true}));
+  const roles=[{userId:'n',role:'nato'},{userId:'a',role:'doctor'},{userId:'b',role:'citizen'}];
+  const out=resolveNatoGuesses({players,roles,guesses:[
+    {voterId:'n',targetId:'a',guessRole:'doctor'},
+    {voterId:'n',targetId:'b',guessRole:'doctor'}
+  ]});
+  assert.deepEqual(out.eliminated,['a']);
+  assert.deepEqual(out.events.map(e=>e.type),['nato_guess_correct','nato_guess_wrong']);
+});
+
+test('NATO guesses cannot eliminate targets already removed by night resolution',()=>{
+  const out=resolveNatoGuesses({
+    players:[{UserId:'n',isAlive:true},{UserId:'a',isAlive:false}],
+    roles:[{userId:'n',role:'nato'},{userId:'a',role:'doctor'}],
+    guesses:[{voterId:'n',targetId:'a',guessRole:'doctor'}]
+  });
+  assert.deepEqual(out.eliminated,[]);
+  assert.deepEqual(out.events,[]);
 });
