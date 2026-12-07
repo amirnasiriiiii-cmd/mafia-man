@@ -351,6 +351,9 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         'DELETE FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]
       );
       if (!result.rowCount) throw fail('عضویت اتاق پیدا نشد.',404);
+      if(room.assistant_moderator_id===userId){
+        await client.query('UPDATE mafiaman.game_rooms SET assistant_moderator_id=NULL WHERE roomcode=$1',[roomcode]);
+      }
       await addEvent(client,roomcode,userId,'player_left');
       return {success:true};
     });
