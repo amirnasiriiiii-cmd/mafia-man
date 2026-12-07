@@ -1,0 +1,96 @@
+'use strict';
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+
+const {Pool}=pg;
+const here=dirname(fileURLToPath(import.meta.url));
+
+test('PostgreSQL migrations and legacy importer are additive and repeatable', {
+  skip:process.env.MAFIA_TEST_DATABASE!=='1'
+},async()=>{
+  const connectionString=process.env.DATABASE_URL||'';
+  const parsed=new URL(connectionString);
+  const database=parsed.pathname.replace(/^\//,'');
+  assert.match(database,/_test$/,'Integration tests require a database name ending in _test');
+  const pool=new Pool({connectionString,max:2});
+  try{
+    await pool.query('DROP SCHEMA IF EXISTS mafiaman CASCADE');
+    await pool.query('CREATE SCHEMA mafiaman');
+    await pool.query(`DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='mafiaman_app') THEN
+        CREATE ROLE mafiaman_app NOLOGIN;
+      END IF;
+    END $$`);
+    await pool.query(`CREATE TABLE mafiaman.users(
+      id text PRIMARY KEY,display_name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true
+    )`);
+    await pool.query(`CREATE TABLE mafiaman.profiles(
+      user_id text PRIMARY KEY REFERENCES mafiaman.users(id),username text UNIQUE,
+      first_name text,last_name text,age integer,gender text,avatar_ref text,bio text,
+      level integer NOT NULL DEFAULT 1,xp integer NOT NULL DEFAULT 0,
+      games_played integer NOT NULL DEFAULT 0,wins integer NOT NULL DEFAULT 0,losses integer NOT NULL DEFAULT 0
+    )`);
+    await pool.query('CREATE TABLE mafiaman.wallets(user_id text PRIMARY KEY REFERENCES mafiaman.users(id),balance bigint NOT NULL DEFAULT 1000)');
+    await pool.query('CREATE TABLE mafiaman.official_moderators(user_id text PRIMARY KEY REFERENCES mafiaman.users(id),is_active boolean NOT NULL DEFAULT true)');
+  }finally{await pool.end();}
+
+  execFileSync(process.execPath,['run-migrations.mjs','--apply'],{cwd:here,env:process.env,encoding:'utf8'});
+  const db=new Pool({connectionString,max:2});
+  try{
+    await db.query(`INSERT INTO mafiaman.users(id,display_name) VALUES
+      ('host-1','Host'),('player-1','Player One'),('player-2','Player Two'),
+      ('player-3','Player Three'),('player-4','Player Four')`);
+    await db.query(`CREATE TABLE mafiaman.rooms(
+      roomcode text,host_id text,status text,room_type text,scenario text,max_players integer,
+      current_phase text,phase_duration integer,phase_started_at timestamptz,created_at timestamptz,settings jsonb
+    )`);
+    await db.query(`CREATE TABLE mafiaman.room_players(
+      roomcode text,user_id text,player_name text,avatar_ref text,is_ready boolean,is_alive boolean,
+      is_silenced boolean,can_vote boolean,is_moderator boolean,joined_at timestamptz
+    )`);
+    await db.query('CREATE TABLE mafiaman.player_roles(roomcode text,user_id text,role text,is_revealed boolean)');
+    await db.query('CREATE TABLE mafiaman.legacy_votes(id text,roomcode text,voter_id text,target_id text,phase text,vote_type text,created_at timestamptz)');
+    await db.query('CREATE TABLE mafiaman.messages(id text,roomcode text,user_id text,display_name text,message_type text,content text,created_at timestamptz)');
+    await db.query(`INSERT INTO mafiaman.rooms VALUES
+      ('F-ABC123','host-1','waiting','friendly','classic',4,'lobby',60,NULL,now(),'{"password":""}'::jsonb)`);
+    await db.query(`INSERT INTO mafiaman.room_players(roomcode,user_id,player_name,is_ready,is_alive,can_vote)
+      VALUES ('F-ABC123','player-1','P1',false,true,true),
+      ('F-ABC123','player-2','P2',false,true,true),
+      ('F-ABC123','player-3','P3',false,true,true),
+      ('F-ABC123','player-4','P4',false,true,true)`);
+    await db.query(`INSERT INTO mafiaman.player_roles VALUES
+      ('F-ABC123','player-1','godfather',false),
+      ('F-ABC123','player-2','doctor',false),
+      ('F-ABC123','player-3','detective',false),
+      ('F-ABC123','player-4','citizen',false)`);
+    await db.query(`INSERT INTO mafiaman.legacy_votes VALUES
+      ('vote-1','F-ABC123','player-1','player-4','night_1','night_kill',now())`);
+    await db.query(`INSERT INTO mafiaman.messages VALUES
+      ('message-1','F-ABC123','player-1','P1','chat','سلام',now())`);
+  }finally{await db.end();}
+
+  execFileSync(process.execPath,['migrate-legacy-game-data.mjs','--apply'],{cwd:here,env:process.env,encoding:'utf8'});
+  execFileSync(process.execPath,['run-migrations.mjs','--apply'],{cwd:here,env:process.env,encoding:'utf8'});
+  execFileSync(process.execPath,['migrate-legacy-game-data.mjs','--apply'],{cwd:here,env:process.env,encoding:'utf8'});
+  const verify=new Pool({connectionString,max:2});
+  try{
+    const counts=await verify.query(`SELECT
+      (SELECT count(*)::int FROM mafiaman.game_rooms) rooms,
+      (SELECT count(*)::int FROM mafiaman.game_room_players) players,
+      (SELECT count(*)::int FROM mafiaman.game_player_roles) roles,
+      (SELECT count(*)::int FROM mafiaman.game_votes) votes,
+      (SELECT count(*)::int FROM mafiaman.game_messages) messages`);
+    assert.deepEqual(counts.rows[0],{rooms:1,players:4,roles:4,votes:1,messages:1});
+    const vote=await verify.query('SELECT phase,round_key FROM mafiaman.game_votes WHERE roomcode=$1',['F-ABC123']);
+    assert.deepEqual(vote.rows[0],{phase:'night',round_key:'night_1'});
+    const migrationCount=await verify.query('SELECT count(*)::int AS count FROM mafiaman.schema_migrations');
+    assert.equal(migrationCount.rows[0].count,2);
+    const source=await verify.query('SELECT count(*)::int AS count FROM mafiaman.rooms');
+    assert.equal(source.rows[0].count,1,'legacy source data must remain untouched');
+  }finally{await verify.end();}
+});
