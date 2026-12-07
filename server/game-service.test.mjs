@@ -163,3 +163,41 @@ test('ensureRoomPlayer returns legacy-compatible room and player rows after acti
   assert.equal(out.playerRow.$id,'F-REJOIN:u1');
   assert.equal(out.playerRow.isReady,true);
 });
+
+test('ensureRoomPlayer creates a non-playing host moderator row',async()=>{
+  const room={roomcode:'F-HOST01',host_id:'host',status:'waiting',room_type:'friendly',scenario:'classic',
+    max_players:12,current_phase:'lobby',assistant_moderator_id:null,is_paused:false,
+    phase_duration:60,phase_started_at:null,created_at:new Date('2026-12-07T08:00:00Z'),settings:{allowSpectators:true}};
+  const player={roomcode:'F-HOST01',user_id:'host',player_name:'Host',avatar_ref:'preset:masked',
+    is_ready:true,is_alive:false,is_silenced:false,can_vote:false,is_moderator:true};
+  const client={
+    async query(sql){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[],rowCount:0};
+      if(q==='SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1')return {rows:[{username:'Host',avatar_ref:'preset:masked'}],rowCount:1};
+      if(q.startsWith('INSERT INTO mafiaman.game_room_players'))return {rows:[],rowCount:1};
+      if(q.startsWith('INSERT INTO mafiaman.game_events'))return {rows:[],rowCount:1};
+      throw new Error('Unexpected host transaction SQL: '+q);
+    },
+    release(){}
+  };
+  const pool={
+    connect:async()=>client,
+    async query(sql){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      if(q==='SELECT host_id,status FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[{host_id:'host',status:'waiting'}],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[player],rowCount:1};
+      if(q==='SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1')return {rows:[{username:'Host',avatar_ref:'preset:masked'}],rowCount:1};
+      throw new Error('Unexpected host pool SQL: '+q);
+    }
+  };
+  const game=createGameService(pool);
+  const out=await game.dispatch('host','ensureRoomPlayer',{roomcode:'F-HOST01',PlayerName:'Host'});
+  assert.equal(out.playerRow.isModerator,true);
+  assert.equal(out.playerRow.isAlive,false);
+  assert.equal(out.playerRow.canVote,false);
+  assert.equal(out.playerRow.isReady,true);
+});
