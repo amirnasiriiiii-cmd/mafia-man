@@ -176,23 +176,12 @@ export function resolveNatoGuesses({ players, roles, guesses = [] }) {
   for (const guess of guesses) {
     const targetId = String(guess.targetId || '');
     const guessedRole = String(guess.guessRole || guess.payload?.guess || '');
-    if (!targetId || !alive.has(targetId) || !KNOWN_ROLES.has(guessedRole)) continue;
+    if (!targetId || !KNOWN_ROLES.has(guessedRole)) continue;
     const correct = roleById.get(targetId) === guessedRole;
-    events.push({ type: correct ? 'nato_guess_correct' : 'nato_guess_wrong', actorId: guess.voterId, targetId, guessedRole });
-    if (correct) eliminated.add(targetId);
+    events.push({ type: correct ? 'nato_guess_correct' : 'nato_guess_wrong', actorId: guess.voterId, targetId, guessedRole, correct });
+    if (correct && alive.has(targetId)) eliminated.add(targetId);
   }
   return { eliminated: [...eliminated], events };
-}
-
-export function resolveNatoGuess({ players, roles, action, blocked = [] }) {
-  if (!action || blocked.includes(action.voterId)) {
-    return { processed:false, correct:null, targetId:action?.targetId||null, eliminated:[] };
-  }
-  const roleById=new Map(roles.map(row=>[row.userId,row.role]));
-  const targetId=action.targetId;
-  const targetAlive=players.some(player=>(player.UserId??player.userId)===targetId&&player.isAlive!==false);
-  const correct=!!targetId&&roleById.get(targetId)===action.payload?.guess;
-  return { processed:true,correct,targetId,eliminated:correct&&targetAlive?[targetId]:[] };
 }
 
 export function transitionPhase(current) {
