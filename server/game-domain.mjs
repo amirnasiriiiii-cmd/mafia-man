@@ -184,6 +184,17 @@ export function resolveNatoGuesses({ players, roles, guesses = [] }) {
   return { eliminated: [...eliminated], events };
 }
 
+export function resolveNatoGuess({players,roles,action,blocked=[]}){
+  if(!action||blocked.includes(action.voterId)){
+    return {processed:false,correct:null,targetId:action?.targetId||null,eliminated:[]};
+  }
+  const roleById=new Map(roles.map(row=>[row.userId,row.role]));
+  const targetId=action.targetId;
+  const targetAlive=players.some(player=>(player.UserId??player.userId)===targetId&&player.isAlive!==false);
+  const correct=!!targetId&&KNOWN_ROLES.has(action.payload?.guess)&&roleById.get(targetId)===action.payload.guess;
+  return {processed:true,correct,targetId,eliminated:correct&&targetAlive?[targetId]:[]};
+}
+
 export function transitionPhase(current) {
   const map = { night: 'discussion', discussion: 'voting', voting: 'defense', defense: 'finalVoting', finalVoting: 'night' };
   if (!map[current]) throw new Error('مرحله فعلی قابل انتقال نیست.');
