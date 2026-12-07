@@ -113,7 +113,9 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     const type = String(input.roomType || 'friendly').toLowerCase();
     if (!['private','invite','friendly','professional'].includes(type)) throw fail('نوع اتاق معتبر نیست.');
     const scenario = String(input.scenario || 'classic').toLowerCase();
-    const maxPlayers = Math.trunc(Math.max(4,Math.min(12,Number(input.maxPlayers) || 12)));
+    const requestedMax = Number(input.maxPlayers || (scenario==='classic'?12:10));
+    if(scenario!=='classic'&&requestedMax!==10) throw fail('ظرفیت تمام سناریوهای ویژه دقیقاً ۱۰ نفر است.');
+    const maxPlayers = scenario==='classic' ? Math.trunc(Math.max(4,Math.min(12,requestedMax))) : 10;
     return inTransaction(pool, async client => {
       const { rows: profileRows } = await client.query(
         'SELECT level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
