@@ -182,7 +182,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function listLiveGames() {
     const {rows}=await pool.query(
       `SELECT r.roomcode,r.current_phase AS phase,r.status,
-       count(p.user_id)::int AS "playerCount",r.max_players AS "maxPlayers",
+       count(p.user_id) FILTER (WHERE p.user_id<>r.host_id)::int AS "playerCount",r.max_players AS "maxPlayers",
        COALESCE(NULLIF(trim(concat_ws(' ',pr.first_name,pr.last_name)),''),u.display_name,'گرداننده') AS "hostName",
        r.updated_at AS "updatedAt"
        FROM mafiaman.game_rooms r
@@ -266,7 +266,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         const expected=Buffer.from(settings.passwordHash,'hex');
         if(actual.length!==expected.length||!timingSafeEqual(actual,expected)) throw fail('رمز اتاق خصوصی اشتباه است.',403);
       }
-      if (players.length>=room.max_players) throw fail('ظرفیت اتاق تکمیل است.',409);
+      if (players.filter(p=>p.user_id!==room.host_id).length>=room.max_players) throw fail('ظرفیت اتاق تکمیل است.',409);
       const { rows: profiles } = await client.query(
         'SELECT username,avatar_ref,level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
       );
