@@ -491,6 +491,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       if(room.host_id!==userId) throw fail('فقط میزبان اصلی می‌تواند کمک‌گرداننده تعیین کند.',403);
       if(!['waiting','lobby'].includes(room.status)) throw fail('تغییر کمک‌گرداننده پس از شروع بازی مجاز نیست.',409);
       const target=String(targetUserId||'').trim();
+      if(target===room.host_id) throw fail('میزبان اصلی نمی‌تواند کمک‌گرداننده خودش باشد.');
       if(target){
         const players=await roomPlayers(client,roomcode);
         if(!players.some(p=>p.user_id===target)) throw fail('کمک‌گرداننده باید عضو همین اتاق باشد.');
