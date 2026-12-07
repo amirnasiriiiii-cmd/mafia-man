@@ -32,6 +32,11 @@ test('PostgreSQL migrations and legacy importer are additive and repeatable', {
     await pool.query(`CREATE TABLE mafiaman.users(
       id text PRIMARY KEY,display_name text NOT NULL DEFAULT '',is_active boolean NOT NULL DEFAULT true
     )`);
+    await pool.query(`CREATE TABLE mafiaman.auth_sessions(
+      id text PRIMARY KEY,user_id text NOT NULL REFERENCES mafiaman.users(id),
+      token_hash text NOT NULL UNIQUE,expires_at timestamptz NOT NULL,
+      revoked_at timestamptz,last_seen_at timestamptz
+    )`);
     await pool.query(`CREATE TABLE mafiaman.profiles(
       user_id text PRIMARY KEY REFERENCES mafiaman.users(id),username text UNIQUE,
       first_name text,last_name text,age integer,gender text,avatar_ref text,bio text,
