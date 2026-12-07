@@ -96,7 +96,7 @@ test('PostgreSQL migrations and legacy importer are additive and repeatable', {
     const vote=await verify.query('SELECT phase,round_key FROM mafiaman.game_votes WHERE roomcode=$1',['F-ABC123']);
     assert.deepEqual(vote.rows[0],{phase:'night',round_key:'night_1'});
     const migrationCount=await verify.query('SELECT count(*)::int AS count FROM mafiaman.schema_migrations');
-    assert.equal(migrationCount.rows[0].count,2);
+    assert.equal(migrationCount.rows[0].count,3);
     const source=await verify.query('SELECT count(*)::int AS count FROM mafiaman.rooms');
     assert.equal(source.rows[0].count,1,'legacy source data must remain untouched');
 
