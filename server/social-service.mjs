@@ -739,5 +739,5 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
     skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,getMyProfile,saveMyProfile,checkOfficialModerator,listFamilies,createFamily,
     joinFamily,getFamilyDetails,requestFamilyAlliance,respondFamilyAlliance,getProgressHub,
     claimHubMission,recordGameResult,createTournament,joinTournament,listTournamentMembers,
-    startTournament,reportTournamentMatch,listForumPosts,createForumPost};
+    startTournament,reportTournamentMatch,listForumPosts,createForumPost,revokeRoomVoice,revokeVoiceParticipant};
 }
