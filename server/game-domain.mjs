@@ -63,8 +63,8 @@ export function buildRoleSet(playerCount, scenario = 'classic') {
   mafiaCount(playerCount);
   scenario = String(scenario || 'classic').toLowerCase();
   if (!SCENARIOS.includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
-  if (scenario !== 'classic' && playerCount < 10) {
-    throw new Error('تمام سناریوهای ویژه به حداقل ۱۰ بازیکن نیاز دارند.');
+  if (scenario !== 'classic' && playerCount !== 10) {
+    throw new Error('سناریوهای ویژه دقیقاً به ۱۰ بازیکن نیاز دارند.');
   }
   let roles = SPECIAL_ROLES[scenario] ? [...SPECIAL_ROLES[scenario]] : ['godfather'];
   if (scenario === 'classic') {
