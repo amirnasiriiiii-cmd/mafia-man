@@ -536,12 +536,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         if(!['citizen','armored'].includes(targetRole)) throw fail('فقط شهروند یا زره‌پوش واجد شرایط جذب است.');
         const deadMafia=roles.some(r=>MAFIA_ROLES.includes(r.role)&&players.some(p=>p.user_id===r.userId&&!p.is_alive));
         if(!deadMafia) throw fail('جذب پس از حذف یکی از اعضای مافیا فعال می‌شود.');
-        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:'game',voteType:'negotiator_recruit'});
-        await client.query('UPDATE mafiaman.game_player_roles SET role=$3 WHERE roomcode=$1 AND user_id=$2',[roomcode,targetId,'recruited_mafia']);
-        await addEvent(client,roomcode,userId,'player_recruited',{targetId});
-        const winner=determineWinner({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles:await roomRoles(client,roomcode),history:await getHistory(client,roomcode)});
-        if(winner) await client.query("UPDATE mafiaman.game_rooms SET status='finished',current_phase='finished',winner=$2,is_paused=false WHERE roomcode=$1",[roomcode,winner]);
-        return {success:true,winner:winner||null,message:'جذب بازیکن انجام شد.'};
+        await insertVote(client,{roomcode,voterId:userId,targetId,phase:'abilityHistory',roundKey:'game',voteType:'negotiator_recruit',payload:{nightRound:round}});
+        return {success:true,pending:true,message:'درخواست جذب ثبت شد و در پایان شب بررسی می‌شود.'};
       }
       else if(role==='hostage_taker'){
         if(history.some(h=>h.voterId===userId&&h.roundKey===round&&h.voteType==='hostage_taker_block')) throw fail('امشب عملیات گروگان‌گیری را انجام داده‌اید.');
@@ -724,6 +720,25 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           'UPDATE mafiaman.game_room_players SET is_alive=false,can_vote=false,is_silenced=false WHERE roomcode=$1 AND user_id=$2',[roomcode,targetId]
         );
         for(const targetId of result.armorBroken) await insertVote(client,{roomcode,voterId:targetId,targetId,phase:'abilityHistory',roundKey:'game',voteType:'armor_broken'});
+        const negotiator=roles.find(r=>r.role==='negotiator');
+        const pendingRecruit=negotiator&&history.find(h=>h.voterId===negotiator.userId&&h.voteType==='negotiator_recruit'&&h.payload?.nightRound===phaseRound(room));
+        if(pendingRecruit){
+          if(result.blocked.includes(negotiator.userId)){
+            await client.query("DELETE FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='negotiator_recruit' AND round_key='game'",[roomcode,negotiator.userId]);
+          }else{
+            const recruitTarget=players.find(p=>p.user_id===pendingRecruit.targetId);
+            const recruitRole=roles.find(r=>r.userId===pendingRecruit.targetId);
+            if(recruitTarget?.is_alive&&!result.eliminated.includes(pendingRecruit.targetId)&&!natoResult.eliminated.includes(pendingRecruit.targetId)&&recruitRole&&['citizen','armored'].includes(recruitRole.role)){
+              await client.query('UPDATE mafiaman.game_player_roles SET role=$3 WHERE roomcode=$1 AND user_id=$2',[roomcode,pendingRecruit.targetId,'recruited_mafia']);
+              recruitRole.role='recruited_mafia';
+              await client.query(
+                "UPDATE mafiaman.game_votes SET payload=payload||'{"resolved":true}'::jsonb WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='negotiator_recruit'",
+                [roomcode,negotiator.userId]
+              );
+              await addEvent(client,roomcode,negotiator.userId,'player_recruited',{targetId:pendingRecruit.targetId});
+            }
+          }
+        }
         const jack=roles.find(r=>r.role==='jack');
         if(jack&&result.blocked.includes(jack.userId)) {
           await client.query(
