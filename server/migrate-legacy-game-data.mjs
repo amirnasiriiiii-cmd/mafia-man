@@ -187,7 +187,7 @@ async function main(){
       const type=String(pick(row,'message_type','messageType')||'');
       if(!code||type==='room_settings'||!['chat','narrator'].includes(type)){stats.skipped++;continue;}
       const {rows:room}=await client.query('SELECT 1 FROM mafiaman.game_rooms WHERE roomcode=$1',[code]);
-      if(!room.length){stats.skipped++;continue;}
+      if(!room.length&&!importedRooms.has(code)){stats.skipped++;continue;}
       const user=String(pick(row,'user_id','userId')||'');
       const validUser=await userExists(client,user);
       const created=dateValue(pick(row,'created_at','createdAt','$createdAt'))||new Date();
