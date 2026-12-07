@@ -408,10 +408,10 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
   }
 
   async function getProgressHub(userId){
-    const [profiles,activities,tournaments,members,wallet]=await Promise.all([
+    const [profiles,activities,tournaments,members,wallet,dailyProgress]=await Promise.all([
       pool.query('SELECT user_id AS "userId",username,level,xp,wins,losses,games_played AS "gamesPlayed" FROM mafiaman.profiles ORDER BY xp DESC,wins DESC LIMIT 100'),
       pool.query('SELECT event_type AS type,title,payload,created_at AS "createdAt" FROM mafiaman.game_activity_events WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[userId]),
-      pool.query("SELECT id,name,description,status,starts_at AS "startsAt",max_players AS "maxPlayers",created_at AS "createdAt" FROM mafiaman.game_tournaments WHERE status<>'cancelled' ORDER BY created_at DESC LIMIT 50"),
+      pool.query(`SELECT id,name,description,status,starts_at AS "startsAt",max_players AS "maxPlayers",created_at AS "createdAt" FROM mafiaman.game_tournaments WHERE status<>'cancelled' ORDER BY created_at DESC LIMIT 50`),
       pool.query('SELECT tournament_id AS "tournamentId" FROM mafiaman.game_tournament_members WHERE user_id=$1',[userId]),
       pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
       pool.query('SELECT event_type AS type,count(*)::int AS count FROM mafiaman.game_activity_events WHERE user_id=$1 AND created_at::date=$2 GROUP BY event_type',[userId,clock().toISOString().slice(0,10)])
