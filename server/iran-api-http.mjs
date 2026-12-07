@@ -54,10 +54,12 @@ export function createIranApiHttpHandler({pool,authenticate,logger=console,voice
         ? await game.dispatch(String(userId),action,body)
         : await social.dispatch(String(userId),action,body);
       const roomcode=String(body.roomcode||'');
+      const pauseValue=body.paused??body.isPaused;
+      const pauseRequested=pauseValue===true||pauseValue===1||pauseValue==='1'||String(pauseValue).toLowerCase()==='true';
       const shouldRevokeRoomVoice=!!roomcode&&(
         action==='startGame'||
         (action==='advancePhase'&&result?.phase&&result.phase!=='discussion')||
-        (action==='pauseGame'&&(body.paused??body.isPaused)===true)||
+        (action==='pauseGame'&&pauseRequested)||
         (['discardUnjoinedRoom','closeExpiredWaitingRoom'].includes(action)&&result?.closed===true)
       );
       if(shouldRevokeRoomVoice){
