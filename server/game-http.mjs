@@ -43,7 +43,7 @@ export function createGameHttpHandler({pool,authenticate,logger=console}={}){
 
   return async function handleGameHttp(req,res){
     const url=new URL(req.url,'http://127.0.0.1');
-    if(!url.pathname.startsWith('/api/game')) return false;
+    if(url.pathname!=='/api/game'&&!url.pathname.startsWith('/api/game/')) return false;
     if(req.method!=='POST'){
       sendJson(res,405,{success:false,message:'متد درخواست پشتیبانی نمی‌شود.'});
       return true;
