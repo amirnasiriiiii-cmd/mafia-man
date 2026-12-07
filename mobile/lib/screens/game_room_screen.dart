@@ -76,8 +76,6 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
     setState(()=>_messages=result['messages'] as List? ?? []);
   }
 
-  VoidCallback? get _nullSend=>null;
-
   Future<void> _sendChat() async {
     final message=_chatController.text.trim();
     if(message.isEmpty)return;
@@ -94,7 +92,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   }
 
   Future<void> _run(Future<Map<String,dynamic>> Function() action) async {
-    setState(()=>_busy=true);
+    setState(()=>{_busy=true;_error=null;});
     try{
       final result=await action();
       if(mounted&&result['message']!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(result['message'].toString())));
@@ -169,7 +167,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
             ),
           Row(children:[
             Expanded(child:TextField(controller:_chatController,decoration:const InputDecoration(hintText:'پیام لابی...'))),
-            IconButton(onPressed:_busy?_nullSend:_sendChat,icon:const Icon(Icons.send,color:Color(0xFFE6C875))),
+            IconButton(onPressed:_busy?null:_sendChat,icon:const Icon(Icons.send,color:Color(0xFFE6C875))),
           ]),
         ]else if(_room['status']=='active')...[
           Text('بازیکنان زنده: ${alive.length}'),
