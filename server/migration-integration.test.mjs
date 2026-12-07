@@ -3,7 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { dirname } from 'node:path';
+import { createHash } from 'node:crypto';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
@@ -96,5 +99,47 @@ test('PostgreSQL migrations and legacy importer are additive and repeatable', {
     assert.equal(migrationCount.rows[0].count,2);
     const source=await verify.query('SELECT count(*)::int AS count FROM mafiaman.rooms');
     assert.equal(source.rows[0].count,1,'legacy source data must remain untouched');
+
+    const exportDir=await mkdtemp(join(tmpdir(),'mafiaman-appwrite-export-'));
+    try{
+      await mkdir(join(exportDir,'tables'),{recursive:true});
+      await mkdir(join(exportDir,'files'),{recursive:true});
+      const avatar=Buffer.from('iran-vps-avatar-fixture');
+      const avatarHash=createHash('sha256').update(avatar).digest('hex');
+      await writeFile(join(exportDir,'users.json'),JSON.stringify([{$id:'usr_fixture',name:'Fixture User'}]));
+      await writeFile(join(exportDir,'tables.json'),JSON.stringify([{$id:'profiles',name:'profiles'}]));
+      await writeFile(join(exportDir,'tables','profiles-columns.json'),JSON.stringify([{$id:'username',key:'username',type:'string'}]));
+      await writeFile(join(exportDir,'tables','profiles-indexes.json'),JSON.stringify([{$id:'username_unique',name:'username_unique'}]));
+      await writeFile(join(exportDir,'tables','profiles.json'),JSON.stringify([{$id:'profile-row-1',userId:'usr_fixture',username:'fixture'}]));
+      await writeFile(join(exportDir,'buckets.json'),JSON.stringify([{$id:'avatars',name:'avatars'}]));
+      await writeFile(join(exportDir,'files','avatars-manifest.json'),JSON.stringify([{$id:'avatar-1',name:'avatar.png',sizeOriginal:avatar.length}]));
+      await writeFile(join(exportDir,'files','avatars-avatar-1-avatar.png'),avatar);
+      const manifest={
+        exportedAt:'2026-01-01T00:00:00.000Z',projectId:'project-fixture',databaseId:'database-fixture',
+        counts:{users:1,tables:1,rows:1,buckets:1,files:1},
+        tables:[{id:'profiles',name:'profiles',columns:1,indexes:1,rows:1}],
+        files:[{bucketId:'avatars',fileId:'avatar-1',name:'avatar.png',relativePath:'files/avatars-avatar-1-avatar.png',size:avatar.length,sha256:avatarHash}]
+      };
+      await writeFile(join(exportDir,'manifest.json'),JSON.stringify(manifest,null,2));
+      execFileSync(process.execPath,['ingest-appwrite-export.mjs',exportDir],{cwd:here,env:process.env,encoding:'utf8'});
+      execFileSync(process.execPath,['ingest-appwrite-export.mjs',exportDir,'--apply'],{cwd:here,env:process.env,encoding:'utf8'});
+      execFileSync(process.execPath,['ingest-appwrite-export.mjs',exportDir,'--apply'],{cwd:here,env:process.env,encoding:'utf8'});
+      const staged=await verify.query(`SELECT
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_batches) batches,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_users) users,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_tables) tables,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_columns) columns,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_indexes) indexes,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_rows) rows,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_buckets) buckets,
+        (SELECT count(*)::int FROM mafiaman.appwrite_export_files) files`);
+      assert.deepEqual(staged.rows[0],{batches:1,users:1,tables:1,columns:1,indexes:1,rows:1,buckets:1,files:1});
+      const storedFile=await verify.query('SELECT backup_relative_path,byte_size,sha256 FROM mafiaman.appwrite_export_files WHERE file_id=$1',['avatar-1']);
+      assert.equal(storedFile.rows[0].backup_relative_path,'files/avatars-avatar-1-avatar.png');
+      assert.equal(Number(storedFile.rows[0].byte_size),avatar.length);
+      assert.equal(storedFile.rows[0].sha256,avatarHash);
+    }finally{
+      await rm(exportDir,{recursive:true,force:true});
+    }
   }finally{await verify.end();}
 });
