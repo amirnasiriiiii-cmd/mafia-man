@@ -6034,7 +6034,7 @@ async function createRoom(event) {
     roomSettings.lobbyMode=mode;
     let roomcode = '';
     const scenario = $('scenario').value;
-    const maxplayers = 12;
+    const maxplayers = scenario === 'classic' ? 12 : 10;
     if (!['classic','commando','negotiation','shadow_family','blood_contract','blackout','double_agent','jack','nostradamus'].includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
 
 
