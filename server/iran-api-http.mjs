@@ -34,9 +34,9 @@ async function bodyJson(req){
  * the bearer token against mafiaman.auth_sessions and return {userId}.
  * The body/query userId is never used for identity or authorization.
  */
-export function createIranApiHttpHandler({pool,authenticate,logger=console}={}){
+export function createIranApiHttpHandler({pool,authenticate,logger=console,voiceAdmin=null}={}){
   if(!pool||typeof authenticate!=='function')throw new TypeError('pool and authenticate(req,res) are required');
-  const game=createGameService(pool),social=createSocialService(pool);
+  const game=createGameService(pool),social=createSocialService(pool,{voiceAdmin});
   return async function handleIranApi(req,res){
     const url=new URL(req.url,'http://127.0.0.1');
     const isGame=url.pathname==='/api/game'||url.pathname.startsWith('/api/game/');
@@ -53,6 +53,21 @@ export function createIranApiHttpHandler({pool,authenticate,logger=console}={}){
       const result=(isGame||GAME_ACTIONS.has(action))
         ? await game.dispatch(String(userId),action,body)
         : await social.dispatch(String(userId),action,body);
+      const roomcode=String(body.roomcode||'');
+      const shouldRevokeRoomVoice=!!roomcode&&(
+        action==='startGame'||
+        (action==='advancePhase'&&result?.phase&&result.phase!=='discussion')||
+        (action==='pauseGame'&&(body.paused??body.isPaused)===true)||
+        (['discardUnjoinedRoom','closeExpiredWaitingRoom'].includes(action)&&result?.closed===true)
+      );
+      if(shouldRevokeRoomVoice){
+        const revoked=await social.revokeRoomVoice(roomcode);
+        if(!revoked.success&&!revoked.skipped)logger.warn?.('LiveKit room revocation incomplete:',roomcode,revoked.message||'');
+      }
+      if(action==='leaveRoom'&&roomcode){
+        const revoked=await social.revokeVoiceParticipant(roomcode,String(userId));
+        if(!revoked.success&&!revoked.skipped)logger.warn?.('LiveKit participant revocation incomplete:',roomcode,revoked.message||'');
+      }
       send(res,200,{success:true,...result});
       return true;
     }catch(error){
