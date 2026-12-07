@@ -168,22 +168,6 @@ export function determineWinner({ players, roles, history = [] }) {
   if (mafiaAlive >= otherAlive) return 'mafia';
   return null;
 }
-export function resolveNatoGuesses({ players, roles, guesses = [] }) {
-  const alive = new Set(players.filter(p => p.isAlive !== false).map(p => p.UserId ?? p.userId));
-  const roleById = new Map(roles.map(r => [r.userId, r.role]));
-  const eliminated = new Set();
-  const events = [];
-  for (const guess of guesses) {
-    const targetId = String(guess.targetId || '');
-    const guessedRole = String(guess.guessRole || guess.payload?.guess || '');
-    if (!targetId || !KNOWN_ROLES.has(guessedRole)) continue;
-    const correct = roleById.get(targetId) === guessedRole;
-    events.push({ type: correct ? 'nato_guess_correct' : 'nato_guess_wrong', actorId: guess.voterId, targetId, guessedRole, correct });
-    if (correct && alive.has(targetId)) eliminated.add(targetId);
-  }
-  return { eliminated: [...eliminated], events };
-}
-
 export function resolveNatoGuess({players,roles,action,blocked=[]}){
   if(!action||blocked.includes(action.voterId)){
     return {processed:false,correct:null,targetId:action?.targetId||null,eliminated:[]};
