@@ -416,12 +416,13 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       pool.query('SELECT event_type AS type,title,payload,created_at AS "createdAt" FROM mafiaman.game_activity_events WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[userId]),
       pool.query("SELECT id,name,description,status,starts_at AS "startsAt",max_players AS "maxPlayers",created_at AS "createdAt" FROM mafiaman.game_tournaments WHERE status<>'cancelled' ORDER BY created_at DESC LIMIT 50"),
       pool.query('SELECT tournament_id AS "tournamentId" FROM mafiaman.game_tournament_members WHERE user_id=$1',[userId]),
-      pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId])
+      pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
+      pool.query('SELECT event_type AS type,count(*)::int AS count FROM mafiaman.game_activity_events WHERE user_id=$1 AND created_at::date=$2 GROUP BY event_type',[userId,clock().toISOString().slice(0,10)])
     ]);
     const sorted=profiles.rows;
     const my=sorted.findIndex(p=>p.userId===userId);
     const today=clock().toISOString().slice(0,10);
-    const daily=activities.rows.filter(a=>String(a.createdAt).slice(0,10)===today);
+    const dailyCounts=Object.fromEntries(dailyProgress.rows.map(row=>[row.type,Number(row.count)]));
     return {
       success:true,myProfile:my<0?null:{...sorted[my],rank:my+1},
       leaderboard:sorted.slice(0,50).map((p,i)=>({...p,rank:i+1})),
@@ -430,9 +431,9 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       myTournamentIds:members.rows.map(m=>m.tournamentId),
       wallet:{balance:Number(wallet.rows[0]?.balance||0)},
       missions:[
-        {id:'play1',title:'یک بازی کامل انجام بده',target:1,progress:Math.min(1,daily.filter(a=>a.type==='game_result').length),reward:30},
-        {id:'play3',title:'سه بازی در یک روز انجام بده',target:3,progress:Math.min(3,daily.filter(a=>a.type==='game_result').length),reward:80},
-        {id:'speech1',title:'در گفتگوی روز شرکت کن',target:1,progress:Math.min(1,daily.filter(a=>a.type==='speech').length),reward:20}
+        {id:'play1',title:'یک بازی کامل انجام بده',target:1,progress:Math.min(1,dailyCounts.game_result||0),reward:30},
+        {id:'play3',title:'سه بازی در یک روز انجام بده',target:3,progress:Math.min(3,dailyCounts.game_result||0),reward:80},
+        {id:'speech1',title:'در گفتگوی روز شرکت کن',target:1,progress:Math.min(1,dailyCounts.speech||0),reward:20}
       ]
     };
   }
