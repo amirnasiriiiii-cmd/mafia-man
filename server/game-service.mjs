@@ -147,7 +147,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       const { rows: profileRows } = await client.query(
         'SELECT level FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]
       );
-      const level = Number(profileRows[0]?.level || 0);
+      const level = Math.max(1,Number(profileRows[0]?.level)||1);
       if (type === 'friendly' && level < 1) throw fail('برای ساخت اتاق دوستانه حداقل سطح ۱ لازم است.',403);
       if (type === 'professional') {
         const { rows: mods } = await client.query(
