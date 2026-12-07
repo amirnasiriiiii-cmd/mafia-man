@@ -188,7 +188,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       const room=await roomForUpdate(c,roomcode);
       const player=await roomMember(c,roomcode,userId);
       if(room.host_id!==userId&&!player) throw bad('شما عضو این اتاق نیستید.',403);
-      if(player&&!player.is_alive) throw bad('بازیکن حذف‌شده اجازه ورود به صدا را ندارد.',403);
+      if(room.host_id!==userId&&player&&!player.is_alive) throw bad('بازیکن حذف‌شده اجازه ورود به صدا را ندارد.',403);
       const phase=String(room.current_phase||'lobby').toLowerCase();
       const lobby=['waiting','lobby'].includes(room.status)&&phase==='lobby';
       const discussion=room.status==='active'&&phase==='discussion'&&!room.is_paused&&room.current_speaker_id===userId;
