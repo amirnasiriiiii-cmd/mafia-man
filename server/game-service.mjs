@@ -558,27 +558,62 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
       await assertRoomAccess(client,room,userId);
-      if(room.status!=='active'||room.is_paused) throw fail('بازی فعال نیست یا متوقف شده است.',409);
+      if(room.status!=='active'||room.current_phase!=='voting'||room.is_paused) throw fail('اکنون زمان رأی‌گیری اولیه نیست.',409);
       const players=await roomPlayers(client,roomcode);
-      if(!isAlive(players,userId)) throw fail('بازیکن حذف‌شده اجازه رأی ندارد.',403);
-      const voterRow=players.find(p=>p.user_id===userId);
-      if(!voterRow?.can_vote) throw fail('حق رأی این بازیکن غیرفعال است.',403);
+      const voter=players.find(p=>p.user_id===userId);
+      if(!voter||!voter.is_alive||!voter.can_vote) throw fail('بازیکن حذف‌شده یا فاقد حق رأی نمی‌تواند رأی بدهد.',403);
       const targetId=String(input.targetUserId||'').trim();
-      const phase=room.current_phase;
-      if(!['voting','finalVoting'].includes(phase)) throw fail('اکنون زمان ثبت رأی نیست.',409);
-      if(!isAlive(players,targetId)) throw fail('هدف رأی معتبر نیست.');
-      if(targetId===userId) throw fail('نمی‌توانی به خودت رأی بدهی.');
+      const target=players.find(p=>p.user_id===targetId&&p.is_alive);
+      if(!target||targetId===userId) throw fail('بازیکن هدف معتبر نیست.');
+      await insertVote(client,{roomcode,voterId:userId,targetId,phase:'voting',roundKey:phaseRound(room),voteType:'nomination'});
+      await addEvent(client,roomcode,userId,'vote_submitted',{phase:'voting',targetId});
+      return {success:true,message:'رأی شما ثبت شد.'};
+    });
+  }
+
+  async function submitFinalVote(userId,roomcode) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      await assertRoomAccess(client,room,userId);
+      if(room.status!=='active'||room.current_phase!=='finalVoting'||room.is_paused) throw fail('اکنون زمان رأی خروج نهایی نیست.',409);
+      const players=await roomPlayers(client,roomcode);
+      const voter=players.find(p=>p.user_id===userId);
+      if(!voter||!voter.is_alive||!voter.can_vote) throw fail('بازیکن حذف‌شده یا فاقد حق رأی نمی‌تواند رأی بدهد.',403);
+      const {rows:markers}=await client.query(
+        "SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='defense' AND vote_type='defense_target' ORDER BY created_at DESC LIMIT 1",
+        [roomcode]
+      );
+      const candidateId=markers[0]?.target_id;
+      if(!candidateId||!players.some(p=>p.user_id===candidateId&&p.is_alive)) throw fail('نامزد دفاعیه پیدا نشد.',404);
       const round=phaseRound(room);
-      let voteType='nomination';
-      if(phase==='defense') voteType='defense_vote';
-      if(phase==='finalVoting'){
-        voteType='final_elimination';
-        const marker=await client.query("SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='defense' AND vote_type='defense_target' ORDER BY created_at DESC LIMIT 1",[roomcode]);
-        if(!marker.rows[0]||marker.rows[0].target_id!==targetId) throw fail('رأی نهایی فقط برای نامزد دفاعیه ثبت می‌شود.');
-      }
-      await insertVote(client,{roomcode,voterId:userId,targetId,phase,roundKey:round,voteType});
-      await addEvent(client,roomcode,userId,'vote_submitted',{phase,targetId,voteType});
-      return {success:true};
+      const existing=await client.query(
+        "SELECT 1 FROM mafiaman.game_votes WHERE roomcode=$1 AND voter_id=$2 AND phase='finalVoting' AND round_key=$3",
+        [roomcode,userId,round]
+      );
+      if(existing.rows.length) throw fail('شما قبلاً رأی نهایی خود را ثبت کرده‌اید.',409);
+      await insertVote(client,{roomcode,voterId:userId,targetId:candidateId,phase:'finalVoting',roundKey:round,voteType:'final_elimination'});
+      await addEvent(client,roomcode,userId,'final_vote_submitted',{targetId:candidateId});
+      return {success:true,message:'رأی خروج شما ثبت شد.'};
+    });
+  }
+
+  async function listVotes(userId,roomcode) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      await assertRoomAccess(client,room,userId);
+      if(!['voting','finalVoting'].includes(room.current_phase)) return {success:true,visible:false,votes:[]};
+      const phase=room.current_phase;
+      const round=phaseRound(room);
+      const {rows:votes}=await client.query(
+        'SELECT voter_id AS "voterId",target_id AS "targetId" FROM mafiaman.game_votes WHERE roomcode=$1 AND phase=$2 AND round_key=$3 ORDER BY created_at',
+        [roomcode,phase,round]
+      );
+      const players=await roomPlayers(client,roomcode);
+      const names=new Map(players.map(p=>[p.user_id,p.player_name]));
+      return {success:true,visible:true,phase,votes:votes.map(v=>({
+        voterId:v.voterId,voterName:names.get(v.voterId)||'بازیکن',
+        targetId:v.targetId,targetName:names.get(v.targetId)||'بازیکن'
+      }))};
     });
   }
 
@@ -734,11 +769,13 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       case 'startGame': return startGame(userId,roomcode);
       case 'nightAction': return nightAction(userId,roomcode,body);
       case 'submitVote': return submitVote(userId,roomcode,body);
+      case 'submitFinalVote': return submitFinalVote(userId,roomcode);
+      case 'listVotes': return listVotes(userId,roomcode);
       case 'advancePhase': return advancePhase(userId,roomcode);
       case 'pauseGame': return pauseGame(userId,roomcode,body.isPaused);
       default: throw fail('عملیات بازی شناخته‌شده نیست.',404);
     }
   }
 
-  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, updatePlayerDetails, publishNarration, listNarration, getRoomSnapshot, closeRoom, setAssistantModerator, sendMessage, spectate, myRole, moderatorRoles, getState, startGame, nightAction, submitVote, submitFinalVote, listVotes, advancePhase, pauseGame };
 }
