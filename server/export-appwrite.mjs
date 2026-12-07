@@ -2,6 +2,7 @@
 
 // Read-only Appwrite export for the Iran VPS migration.
 // All output stays on the machine running this script; never commit export files.
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -49,8 +50,7 @@ async function main(){
   await mkdir(join(out,'files'),{recursive:true,mode:0o700});
   const users=await collect('/users','users');
   await saveJson('users.json',users);
-  const tablesData=await request('/tablesdb/'+encodeURIComponent(database)+'/tables?queries%5B%5D='+encodeURIComponent(JSON.stringify({method:'limit',values:[100]})));
-  const tables=Array.isArray(tablesData.tables)?tablesData.tables:[];
+  const tables=await collect('/tablesdb/'+encodeURIComponent(database)+'/tables','tables');
   await saveJson('tables.json',tables);
   const tableSummary=[];
   for(const table of tables){
@@ -67,10 +67,10 @@ async function main(){
     await saveJson('tables/'+safeName(id)+'.json',rows);
     tableSummary.push({id,name:table.name||'',columns:columns.length,indexes:indexes.length,rows:rows.length});
   }
-  const bucketsData=await request('/storage/buckets?queries%5B%5D='+encodeURIComponent(JSON.stringify({method:'limit',values:[100]})));
-  const buckets=Array.isArray(bucketsData.buckets)?bucketsData.buckets:[];
+  const buckets=await collect('/storage/buckets','buckets');
   await saveJson('buckets.json',buckets);
   let fileCount=0;
+  const fileSummary=[];
   for(const bucket of buckets){
     const bucketId=String(bucket.$id||bucket.id||'');
     if(!bucketId)continue;
@@ -80,8 +80,9 @@ async function main(){
       const fileId=String(file.$id||file.id||'');
       if(!fileId)continue;
       const bytes=await request('/storage/buckets/'+encodeURIComponent(bucketId)+'/files/'+encodeURIComponent(fileId)+'/download',{binary:true});
-      const name=safeName(fileId)+'-'+safeName(file.name||'blob');
+      const name=safeName(bucketId)+'-'+safeName(fileId)+'-'+safeName(file.name||'blob');
       await writeFile(join(out,'files',name),bytes,{mode:0o600,flag:'wx'});
+      fileSummary.push({bucketId,fileId,name:file.name||'',relativePath:'files/'+name,size:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')});
       fileCount++;
     }
   }
@@ -91,6 +92,7 @@ async function main(){
     databaseId:database,
     counts:{users:users.length,tables:tables.length,rows:tableSummary.reduce((n,t)=>n+t.rows,0),buckets:buckets.length,files:fileCount},
     tables:tableSummary,
+    files:fileSummary,
     note:'Read-only export. Appwrite records are not modified or deleted. User passwords are not available through the Users API; legacy email accounts may require password reset.'
   };
   await saveJson('manifest.json',manifest);
