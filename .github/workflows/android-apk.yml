@@ -35,6 +35,25 @@ jobs:
         working-directory: mobile
         run: flutter create . --org com.mafiaman --project-name mafia_man_app --platforms android
 
+      - name: Configure Android for Appwrite SDK
+        working-directory: mobile
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          gradle = Path("android/app/build.gradle.kts")
+          text = gradle.read_text()
+          text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 24")
+          text = text.replace("compileOptions {", "compileOptions {\\n        isCoreLibraryDesugaringEnabled = true", 1)
+          if "coreLibraryDesugaring(" not in text:
+              text += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
+          gradle.write_text(text)
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          if "android.permission.INTERNET" not in text:
+              text = text.replace("<application", '<uses-permission android:name="android.permission.INTERNET" />\\n\\n    <application', 1)
+          manifest.write_text(text)
+          PY
+
       - name: Resolve packages
         working-directory: mobile
         run: flutter pub get
