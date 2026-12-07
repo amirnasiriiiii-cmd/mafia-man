@@ -150,6 +150,8 @@ test('ensureRoomPlayer returns legacy-compatible room and player rows after acti
     async query(sql){
       const q=String(sql).replace(/\\s+/g,' ').trim();
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[{}],rowCount:1};
+      if(q.startsWith('SELECT r.roomcode FROM mafiaman.game_rooms r'))return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
       if(q.startsWith('SELECT p.* FROM mafiaman.game_room_players p JOIN mafiaman.game_rooms'))return {rows:[player],rowCount:1};
       throw new Error('Unexpected SQL in ensure fake: '+q);
@@ -181,11 +183,13 @@ test('ensureRoomPlayer creates a non-playing host moderator row',async()=>{
     max_players:12,current_phase:'lobby',assistant_moderator_id:null,is_paused:false,
     phase_duration:60,phase_started_at:null,created_at:new Date('2026-12-07T08:00:00Z'),settings:{allowSpectators:true}};
   const player={roomcode:'F-HOST01',user_id:'host',player_name:'Host',avatar_ref:'preset:masked',
-    is_ready:true,is_alive:false,is_silenced:false,can_vote:false,is_moderator:true};
+    is_ready:false,is_alive:false,is_silenced:false,can_vote:false,is_moderator:true};
   const client={
     async query(sql){
       const q=String(sql).replace(/\\s+/g,' ').trim();
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT pg_advisory_xact_lock'))return {rows:[{}],rowCount:1};
+      if(q.startsWith('SELECT r.roomcode FROM mafiaman.game_rooms r'))return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
       if(q==='SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[],rowCount:0};
       if(q==='SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1')return {rows:[{username:'Host',avatar_ref:'preset:masked'}],rowCount:1};
@@ -211,5 +215,5 @@ test('ensureRoomPlayer creates a non-playing host moderator row',async()=>{
   assert.equal(out.playerRow.isModerator,true);
   assert.equal(out.playerRow.isAlive,false);
   assert.equal(out.playerRow.canVote,false);
-  assert.equal(out.playerRow.isReady,true);
+  assert.equal(out.playerRow.isReady,false);
 });
