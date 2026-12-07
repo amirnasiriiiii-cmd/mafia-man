@@ -5822,15 +5822,16 @@ async function buyStoreItemUI(itemId, itemName) {
 
     const quantity = Number(answer);
 
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-      throw new Error('تعداد باید عددی بین ۱ تا ۱۰۰ باشد.');
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+      throw new Error('تعداد باید عددی بین ۱ تا ۹۹ باشد.');
     }
 
     storeMessage('در حال ثبت خرید...');
 
     const result = await callSocial('buyStoreItem', {
       itemId,
-      quantity
+      quantity,
+      requestId: crypto.randomUUID()
     });
 
     if (!result || result.success !== true) {
@@ -5875,7 +5876,7 @@ async function equipStoreItemUI(itemId) {
 async function giftStoreItemUI(itemId, itemName) {
   try {
     const targetUserId = prompt(
-      'شناسه کاربری Appwrite بازیکن دریافت‌کننده را وارد کن:'
+      'شناسه کاربری بازیکن در سرور ایران را وارد کن:'
     );
 
     if (!targetUserId) return;
@@ -5890,7 +5891,7 @@ async function giftStoreItemUI(itemId, itemName) {
     const quantity = Number(answer);
 
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
-      throw new Error('تعداد باید عددی بین ۱ تا ۱۰۰ باشد.');
+      throw new Error('تعداد باید عددی بین ۱ تا ۹۹ باشد.');
     }
 
     storeMessage('در حال ارسال هدیه...');
@@ -5898,7 +5899,8 @@ async function giftStoreItemUI(itemId, itemName) {
     const result = await callSocial('giftStoreItem', {
       targetUserId: targetUserId.trim(),
       itemId,
-      quantity
+      quantity,
+      requestId: crypto.randomUUID()
     });
 
     if (!result || result.success !== true) {
@@ -6032,7 +6034,7 @@ async function createRoom(event) {
     roomSettings.lobbyMode=mode;
     let roomcode = '';
     const scenario = $('scenario').value;
-    const maxplayers = 12;
+    const maxplayers = scenario === 'classic' ? 12 : 10;
     if (!['classic','commando','negotiation','shadow_family','blood_contract','blackout','double_agent','jack','nostradamus'].includes(scenario)) throw new Error('سناریوی انتخاب‌شده معتبر نیست.');
 
 
@@ -6547,7 +6549,7 @@ async function refreshPlayers(){
 
   const me=roomPlayers.find(p=>p.UserId===userId);
   // صندلی‌ها باید حتی پیش از پیوستن بازیکن هم نمایش داده شوند.
-  myPlayerRow=me?.$id||null;
+  myPlayerRow=me?.$id||(String(userId)===String(currentHost)?String(currentRoom)+':'+String(userId):null);
   ready=!!me?.isReady;
   const lobbyOpen=String(snapshot.room?.status||'').toLowerCase()==='waiting' &&
     String(snapshot.room?.currentphase||'').toLowerCase()==='lobby';
@@ -6681,7 +6683,7 @@ async function refreshPlayers(){
 
   if(moderatorAvatar){
    const hostName=host?.PlayerName||'گرداننده';
-   const hostAvatar=host?.avatarFileId||'';
+   const hostAvatar=host?.avatarFileId||snapshot.room?.hostAvatarRef||'';
    renderPlayerAvatar(
     moderatorAvatar,
     hostAvatar,
@@ -6959,7 +6961,8 @@ $('gamePanel').classList.toggle(
   'hidden',
   !['active', 'finished'].includes(room.status)
 );
-  $('startButton').classList.toggle('hidden',String(currentHost)!==String(userId)||currentPhase!=='lobby'||!['waiting','lobby'].includes(String(room.status||'').toLowerCase()));
+  const canStartGame=String(currentHost)===String(userId)||String(room.assistantModeratorId||'')===String(userId);
+  $('startButton').classList.toggle('hidden',!canStartGame||currentPhase!=='lobby'||!['waiting','lobby'].includes(String(room.status||'').toLowerCase()));
   $('moderatorArea').classList.toggle('hidden',!isModerator||room.status!=='active');
   $('pauseStatus').textContent=isPaused?'بازی متوقف شده است.':'';
 

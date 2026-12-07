@@ -1,0 +1,57 @@
+name: Iran VPS Game Domain Tests
+
+on:
+  push:
+    branches: [iran-server-migration]
+    paths:
+      - 'server/**'
+      - '.github/workflows/test-iran-game-domain.yml'
+  workflow_dispatch:
+
+jobs:
+  domain-tests:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:mafia-test-password@localhost:5432/mafiaman_test
+      MAFIA_TEST_DATABASE: '1'
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: mafia-test-password
+          POSTGRES_DB: mafiaman_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mafiaman_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax check all Iran API modules
+        run: |
+          node --check server/game-domain.mjs
+          node --check server/game-service.mjs
+          node --check server/social-service.mjs
+          node --check server/social-service.test.mjs
+          node --check server/game-http.mjs
+          node --check server/iran-api-http.mjs
+          node --check server/iran-api-http.test.mjs
+          node --check server/iran-api-server.mjs
+          node --check server/migration-integration.test.mjs
+          node --check server/migrate-legacy-game-data.mjs
+          node --check server/run-migrations.mjs
+          node --check server/export-appwrite.mjs
+          node --check server/ingest-appwrite-export.mjs
+          node --check web/iran-api-client.mjs
+      - name: Install backend test dependencies
+        run: npm install --prefix server --no-audit --no-fund
+      - name: Run game rule regression tests
+        run: node --test server/game-domain.test.mjs server/game-service.test.mjs server/social-service.test.mjs server/iran-api-http.test.mjs server/migration-integration.test.mjs
+      - name: Run browser API client tests
+        run: node --test web/iran-api-client.test.mjs

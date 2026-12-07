@@ -1,9 +1,11 @@
 import fs from 'node:fs';
+import { mafiaCount, independentCount } from '../server/game-domain.mjs';
 
 const read = path => fs.readFileSync(path, 'utf8');
 const html = read('index.html');
 const role = read('functions/mafia-role-manager/index.js');
 const social = read('functions/mafia-social-manager/index.js');
+const gameService = read('server/game-service.mjs');
 const css = read('mafia-man-royal.css');
 const serviceWorker = read('service-worker.js');
 const manifest = JSON.parse(read('mafia-man.webmanifest'));
@@ -98,17 +100,7 @@ if (!/mafia-man-shell-v\d+/.test(serviceWorker)) {
 }
 if (errors.length === 0) pass('PWA manifest, icon, responsive styles, navigation scripts and offline shell are connected');
 
-// Execute the actual role-count functions from the backend source.
-function extractFunction(name) {
-  const match = role.match(new RegExp('function ' + name + '\\(n\\)\\s*\\{([\\s\\S]*?)\\n\\}'));
-  if (!match) {
-    fail('Could not locate backend function ' + name);
-    return () => NaN;
-  }
-  return new Function('n', match[1]);
-}
-const mafiaCount = extractFunction('mafiaCount');
-const independentCount = extractFunction('independentCount');
+// Use the PostgreSQL-native game domain as the single source of truth for role quotas.
 const mafiaExpected = [[4,1],[5,1],[6,2],[8,2],[9,3],[10,3],[11,4],[12,4]];
 const independentExpected = [[4,0],[6,0],[7,1],[10,1],[11,2],[12,2]];
 for (const [players, expected] of mafiaExpected) {
@@ -335,8 +327,8 @@ else pass('Host is separate from player seats, capacity, role assignment and rea
 
 const hostDisplayStart = html.indexOf("const host=roomPlayers.find(p=>String(p.UserId)===String(currentHost));");
 const hostDisplay = hostDisplayStart >= 0 ? html.slice(hostDisplayStart, hostDisplayStart + 1800) : '';
-if (!hostDisplay.includes("const hostName=host?.PlayerName||'گرداننده'") ||
-    !hostDisplay.includes("const hostAvatar=host?.avatarFileId||''") ||
+if (!hostDisplay.includes("snapshot.room?.hostName") ||
+    !hostDisplay.includes("snapshot.room?.hostAvatarRef") ||
     hostDisplay.includes('selfAvatar')) {
   fail('Moderator seat must display the actual host identity and avatar, not the current viewer');
 } else pass('Moderator seat displays the host name and host avatar independently of the viewer');
@@ -391,13 +383,14 @@ if (!role.includes("const rawBody = req.body.trim()") ||
   fail('Role manager request parsing must safely handle empty and non-object bodies');
 } else pass('Role manager validates request body shape before reading game actions');
 
-const startAuthorization = role.match(/if \(action === 'startGame'\) \{[\s\S]{0,500}/);
-if (!startAuthorization ||
-    !startAuthorization[0].includes('if (!isHost)') ||
-    startAuthorization[0].includes('if (!isModerator)') ||
-    !html.includes("String(currentHost)!==String(userId)||currentPhase!=='lobby'")) {
-  fail('Only the original room host may see and execute the start-game action');
-} else pass('Only the original room host can start the game; assistant moderator cannot');
+const startStart=gameService.indexOf('async function startGame');
+const startEnd=gameService.indexOf('async function nightAction',startStart);
+const startAuthorization=startStart>=0?gameService.slice(startStart,startEnd>startStart?startEnd:undefined):'';
+const backendStartAllowed=/room\.host_id\s*!==\s*userId\s*&&\s*room\.assistant_moderator_id\s*!==\s*userId/.test(startAuthorization);
+const uiStartAllowed=/const canStartGame=String\(currentHost\)===String\(userId\)\|\|String\(room\.assistantModeratorId\|\|'\'\)===String\(userId\)/.test(html);
+if (!startAuthorization || !backendStartAllowed || !uiStartAllowed) {
+  fail('Only the room host or assigned assistant moderator may see and execute the start-game action');
+} else pass('Room host and assigned assistant moderator can start the game; other players cannot');
 
 const ensureJoin = social.match(/async function ensureRoomPlayer[\s\S]*?\n}\n\nasync function setPlayerReady/);
 if (!ensureJoin ||
