@@ -7,7 +7,7 @@ import { createIranApiHttpHandler } from './iran-api-http.mjs';
 
 const {Pool}=pg;
 const host=process.env.HOST||'127.0.0.1';
-const port=Number(process.env.PORT||3102);
+const port=Number(process.env.PORT||3103);
 if(!Number.isInteger(port)||port<1||port>65535)throw new Error('PORT is invalid.');
 const pool=new Pool({
   ...(process.env.DATABASE_URL?{connectionString:process.env.DATABASE_URL}:{}),
