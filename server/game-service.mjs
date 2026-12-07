@@ -214,7 +214,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
        FROM mafiaman.game_rooms r
        JOIN mafiaman.users u ON u.id=r.host_id
        LEFT JOIN mafiaman.profiles pr ON pr.user_id=r.host_id
-       LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
+       LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode AND p.user_id<>r.host_id
        WHERE r.status IN ('waiting','lobby') AND r.current_phase='lobby' AND r.room_type=$1
        GROUP BY r.roomcode,u.display_name,pr.first_name,pr.last_name
        ORDER BY r.created_at DESC LIMIT 100`,
