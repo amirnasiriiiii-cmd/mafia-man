@@ -76,7 +76,7 @@ class MafiaAuthService {
     final user = await _account.get();
     final prefsResult = await _account.getPrefs();
     final prefs = Map<String, dynamic>.from(
-      prefsResult['prefs'] as Map? ?? prefsResult,
+      prefsResult.data,
     );
     return {
       'userId': user.$id,
