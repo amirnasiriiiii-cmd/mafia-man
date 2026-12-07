@@ -680,7 +680,8 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
           h.voteType==='hostage_taker_block'||String(h.voteType||'').startsWith('jack_curse:')
         ));
         const result=resolveNight({players:players.map(p=>({...p,UserId:p.user_id,isAlive:p.is_alive})),roles,actions:[...votes,...nightHistoryActions],history});
-        const natoGuesses=history.filter(h=>h.voteType==='nato_guess').map(h=>({
+        const natoAlreadyProcessed=history.some(h=>h.voteType==='nato_guess_processed');
+        const natoGuesses=(natoAlreadyProcessed?[]:history.filter(h=>h.voteType==='nato_guess')).map(h=>({
           voterId:h.voterId,targetId:h.targetId,guessRole:h.payload?.guess
         }));
         const natoResult=resolveNatoGuesses({
@@ -695,6 +696,10 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
         }
         for(const event of natoResult.events) await addEvent(client,roomcode,event.actorId,event.type,{
           targetId:event.targetId,guessedRole:event.guessedRole
+        });
+        if(natoGuesses.length&&!natoAlreadyProcessed) await insertVote(client,{
+          roomcode,voterId:natoGuesses[0].voterId,targetId:natoGuesses[0].targetId,
+          phase:'abilityHistory',roundKey:'game',voteType:'nato_guess_processed'
         });
         const blockedHostageActors=result.blockedActors||[];
         if(blockedHostageActors.length) await client.query(
