@@ -22,6 +22,8 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   String _guessRole='citizen';
   String _gunnerAction='gunner_give';
   String? _error;
+  final TextEditingController _chatController=TextEditingController();
+  List<dynamic> _messages=[];
   bool _busy=false;
   bool _refreshing=false;
   Timer? _timer;
@@ -42,7 +44,7 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
   }
 
   @override
-  void dispose(){_timer?.cancel();super.dispose();}
+  void dispose(){_timer?.cancel();_chatController.dispose();super.dispose();}
 
   Future<void> _refresh({bool force=false}) async {
     if(!mounted||_refreshing||(_busy&&!force))return;
@@ -58,12 +60,29 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
         _error=null;
         _calculateTime();
       });
+      await _loadChat();
       if(_target.isEmpty&&_players.isNotEmpty){
         final candidates=_players.whereType<Map>().where((p)=>p['userId']!=widget.userId&&p['isAlive']==true).toList();
         if(candidates.isNotEmpty)setState(()=>_target=candidates.first['userId'].toString());
       }
     }catch(e){if(mounted)setState(()=>_error=e.toString());}
     finally{_refreshing=false;}
+  }
+
+  Future<void> _loadChat() async {
+    if(_room['status']!='waiting'&&_room['status']!='lobby')return;
+    final result=await widget.api.listChat(widget.roomcode);
+    if(!mounted)return;
+    setState(()=>_messages=result['messages'] as List? ?? []);
+  }
+
+  VoidCallback? get _nullSend=>null;
+
+  Future<void> _sendChat() async {
+    final message=_chatController.text.trim();
+    if(message.isEmpty)return;
+    await _run(()=>widget.api.sendChat(widget.roomcode,message));
+    if(_error==null)_chatController.clear();
   }
 
   void _calculateTime(){
@@ -140,6 +159,18 @@ class _GameRoomScreenState extends State<GameRoomScreen>{
             ListTile(title:Text((p['PlayerName']??p['playerName']??'بازیکن').toString()),subtitle:Text(p['isReady']==true?'آماده':'در انتظار آمادگی')),
           if(!_isHost)FilledButton(onPressed:_busy?null:()=>_run(()=>widget.api.setReady(widget.roomcode,true)),child:const Text('اعلام آمادگی')),
           if(_isModerator)FilledButton(onPressed:_busy||!allReady?null:()=>_run(()=>widget.api.startGame(widget.roomcode)),child:const Text('شروع بازی')),
+          const SizedBox(height:12),
+          const Text('گفت‌وگوی لابی',style:TextStyle(color:Color(0xFFE6C875),fontWeight:FontWeight.bold)),
+          for(final message in _messages.whereType<Map>())
+            ListTile(
+              dense:true,
+              title:Text((message['senderName']??message['PlayerName']??'بازیکن').toString()),
+              subtitle:Text((message['content']??message['message']??'').toString()),
+            ),
+          Row(children:[
+            Expanded(child:TextField(controller:_chatController,decoration:const InputDecoration(hintText:'پیام لابی...'))),
+            IconButton(onPressed:_busy?_nullSend:_sendChat,icon:const Icon(Icons.send,color:Color(0xFFE6C875))),
+          ]),
         ]else if(_room['status']=='active')...[
           Text('بازیکنان زنده: ${alive.length}'),
           for(final p in _players.whereType<Map>())
