@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { mafiaCount, independentCount } from '../server/game-domain.mjs';
 
 const read = path => fs.readFileSync(path, 'utf8');
 const html = read('index.html');
@@ -99,17 +100,7 @@ if (!/mafia-man-shell-v\d+/.test(serviceWorker)) {
 }
 if (errors.length === 0) pass('PWA manifest, icon, responsive styles, navigation scripts and offline shell are connected');
 
-// Execute the actual role-count functions from the backend source.
-function extractFunction(name) {
-  const match = role.match(new RegExp('function ' + name + '\\(n\\)\\s*\\{([\s\S]*?)\\n\\}'));
-  if (!match) {
-    fail('Could not locate backend function ' + name);
-    return () => NaN;
-  }
-  return new Function('n', match[1]);
-}
-const mafiaCount = extractFunction('mafiaCount');
-const independentCount = extractFunction('independentCount');
+// Use the PostgreSQL-native game domain as the single source of truth for role quotas.
 const mafiaExpected = [[4,1],[5,1],[6,2],[8,2],[9,3],[10,3],[11,4],[12,4]];
 const independentExpected = [[4,0],[6,0],[7,1],[10,1],[11,2],[12,2]];
 for (const [players, expected] of mafiaExpected) {
