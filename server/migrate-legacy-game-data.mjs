@@ -95,6 +95,7 @@ async function main(){
       if(code&&type==='room_settings')settingsByRoom.set(code,parseJson(pick(row,'content')));
     }
     const importedRooms=new Set();
+    const importedPlayers=new Set();
     for(const row of rooms){
       const code=String(pick(row,'roomcode','roomCode')||'').toUpperCase();
       const host=String(pick(row,'host_id','hostId')||'');
@@ -132,13 +133,14 @@ async function main(){
       const uid=String(pick(row,'user_id','userId','UserId','userid')||'');
       if(!code||!uid||!await userExists(client,uid)){stats.skipped++;continue;}
       const {rows:room}=await client.query('SELECT 1 FROM mafiaman.game_rooms WHERE roomcode=$1',[code]);
-      if(!room.length){stats.skipped++;continue;}
+      if(!room.length&&!importedRooms.has(code)){stats.skipped++;continue;}
       const name=String(pick(row,'player_name','PlayerName','playerName')||'بازیکن').slice(0,50);
       const avatar=pick(row,'avatar_ref','avatarRef','avatarFileId');
       const joined=dateValue(pick(row,'joined_at','joinedAt','$createdAt'))||new Date();
       const values=[code,uid,name,avatar,bool(pick(row,'is_ready','isReady')),bool(pick(row,'is_alive','isAlive'),true),
         bool(pick(row,'is_silenced','isSilenced')),bool(pick(row,'can_vote','canVote'),true),
         bool(pick(row,'is_moderator','isModerator')),joined];
+      importedPlayers.add(code+':'+uid);
       if(APPLY)await client.query(
         `INSERT INTO mafiaman.game_room_players(roomcode,user_id,player_name,avatar_ref,is_ready,is_alive,is_silenced,can_vote,is_moderator,joined_at)
          VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(roomcode,user_id) DO NOTHING`,values
@@ -151,7 +153,7 @@ async function main(){
       const role=String(pick(row,'role')||'');
       if(!code||!uid||!KNOWN_ROLES.has(role)){stats.skipped++;continue;}
       const {rows:member}=await client.query('SELECT 1 FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[code,uid]);
-      if(!member.length){stats.skipped++;continue;}
+      if(!member.length&&!importedPlayers.has(code+':'+uid)){stats.skipped++;continue;}
       if(APPLY)await client.query(
         'INSERT INTO mafiaman.game_player_roles(roomcode,user_id,role,is_revealed) VALUES($1,$2,$3,$4) ON CONFLICT(roomcode,user_id) DO NOTHING',
         [code,uid,role,bool(pick(row,'is_revealed','isRevealed'))]
@@ -167,7 +169,7 @@ async function main(){
       const type=String(pick(row,'vote_type','voteType')||'legacy');
       if(!code||!voter||!target||!await userExists(client,voter)){stats.skipped++;continue;}
       const {rows:room}=await client.query('SELECT 1 FROM mafiaman.game_rooms WHERE roomcode=$1',[code]);
-      if(!room.length){stats.skipped++;continue;}
+      if(!room.length&&!importedRooms.has(code)){stats.skipped++;continue;}
       if(!['night','discussion','voting','defense','finalVoting','abilityHistory'].includes(phase)){stats.skipped++;continue;}
       const created=dateValue(pick(row,'created_at','createdAt','$createdAt'))||new Date();
       const round=String(pick(row,'round_key','roundKey','round')||(sourcePhase.startsWith('night_')?sourcePhase:'')||created.toISOString());
