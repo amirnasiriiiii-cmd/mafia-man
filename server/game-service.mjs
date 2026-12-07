@@ -221,6 +221,28 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     });
   }
 
+  async function spectate(userId,roomcode,input={}) {
+    return inTransaction(pool,async client=>{
+      const room=await roomForUpdate(client,roomcode);
+      const settings=room.settings||{};
+      if(settings.allowSpectators!==true) throw fail('تماشای این اتاق فعال نیست.',403);
+      if(['private','invite'].includes(room.room_type)) throw fail('اتاق خصوصی یا دعوتی برای تماشای عمومی قابل دسترسی نیست.',403);
+      const players=await roomPlayers(client,roomcode);
+      const {rows:events}=await client.query(
+        `SELECT event_type AS "eventType",payload,created_at AS "createdAt"
+         FROM mafiaman.game_events WHERE roomcode=$1 ORDER BY id DESC LIMIT 30`,[roomcode]
+      );
+      return {
+        room:{roomcode:room.roomcode,status:room.status,scenario:room.scenario,
+          currentphase:room.current_phase,isPaused:room.is_paused,
+          phaseDuration:room.phase_duration,phaseStartedAt:room.phase_started_at,
+          winner:room.winner},
+        players:players.map(publicPlayer),
+        events:events.reverse()
+      };
+    });
+  }
+
   async function getState(userId,roomcode) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
@@ -610,6 +632,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
       case 'setAssistantModerator': return setAssistantModerator(userId,roomcode,body.targetUserId);
       case 'sendMessage': return sendMessage(userId,roomcode,body);
       case 'getState': return getState(userId,roomcode);
+      case 'spectate': return spectate(userId,roomcode,body);
       case 'startGame': return startGame(userId,roomcode);
       case 'nightAction': return nightAction(userId,roomcode,body);
       case 'submitVote': return submitVote(userId,roomcode,body);
@@ -619,5 +642,5 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     }
   }
 
-  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, setAssistantModerator, sendMessage, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
+  return { dispatch, createRoom, listRooms, joinRoom, leaveRoom, setReady, setAssistantModerator, sendMessage, spectate, getState, startGame, nightAction, submitVote, advancePhase, pauseGame };
 }
