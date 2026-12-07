@@ -99,13 +99,34 @@ test('only host or assistant moderator can start; assistant can start a fully re
   assert.ok(pool.calls.some(x=>x.q.startsWith('INSERT INTO mafiaman.game_player_roles')));
 });
 
-test('host remains a moderator and is not forced into a player seat',async()=>{
-  const pool={query:async()=>({rows:[{host_id:'user-1'}],rowCount:1})};
+test('host receives a hidden technical row but never a living or voting seat',async()=>{
+  const room={roomcode:'F-ABC123',host_id:'user-1',status:'waiting',room_type:'friendly',scenario:'classic',max_players:4,current_phase:'lobby',phase_duration:60,phase_started_at:new Date().toISOString(),settings:{}};
+  const hostRow={roomcode:'F-ABC123',user_id:'user-1',player_name:'Host',avatar_ref:null,is_ready:false,is_alive:false,is_silenced:false,can_vote:false,is_moderator:true};
+  const client={
+    async query(sql){
+      const q=String(sql).replace(/\s+/g,' ').trim();
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT * FROM mafiaman.game_rooms'))return {rows:[room],rowCount:1};
+      if(q.startsWith('SELECT username,avatar_ref FROM mafiaman.profiles'))return {rows:[{username:'host',avatar_ref:null}],rowCount:1};
+      if(q.startsWith('INSERT INTO mafiaman.game_room_players'))return {rows:[],rowCount:1};
+      throw new Error('Unexpected client SQL: '+q);
+    },
+    release(){}
+  };
+  const pool={
+    connect:async()=>client,
+    async query(sql){
+      const q=String(sql).replace(/\s+/g,' ').trim();
+      if(q.startsWith('SELECT * FROM mafiaman.game_rooms'))return {rows:[room],rowCount:1};
+      if(q.startsWith('SELECT * FROM mafiaman.game_room_players'))return {rows:[hostRow],rowCount:1};
+      throw new Error('Unexpected pool SQL: '+q);
+    }
+  };
   const game=createGameService(pool);
   const out=await game.ensureRoomPlayer('user-1','F-ABC123');
-  assert.equal(out.isHost,true);
-  assert.equal(out.alreadyJoined,true);
-  assert.equal(out.player,null);
+  assert.equal(out.playerRow.isAlive,false);
+  assert.equal(out.playerRow.canVote,false);
+  assert.equal(out.playerRow.isModerator,true);
 });
 
 test('ensureRoomPlayer returns legacy-compatible room and player rows after active-game reconnect',async()=>{
