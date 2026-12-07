@@ -103,3 +103,20 @@ test('mutually blocked hostage takers do not consume their actions', () => {
   assert.deepEqual(new Set(out.blockedActors),new Set(['a','b']));
   assert.deepEqual(out.blocked,[]);
 });
+
+test('hostage blocks prevent doctor and guard saves when the saver is the target', () => {
+  const players=['h','d','g','m','v'].map(UserId=>({UserId,isAlive:true}));
+  const roles=[{userId:'h',role:'hostage_taker'},{userId:'d',role:'doctor'},{userId:'g',role:'guard'},{userId:'m',role:'godfather'},{userId:'v',role:'citizen'}];
+  const doctorBlocked=resolveNight({players,roles,actions:[
+    {voterId:'h',targetId:'d',voteType:'hostage_taker_block'},
+    {voterId:'d',targetId:'v',voteType:'doctor_save'},
+    {voterId:'m',targetId:'v',voteType:'night_kill'}
+  ]});
+  assert.ok(doctorBlocked.eliminated.includes('v'));
+  const guardBlocked=resolveNight({players,roles,actions:[
+    {voterId:'h',targetId:'g',voteType:'hostage_taker_block'},
+    {voterId:'g',targetId:'v',voteType:'guard_save'},
+    {voterId:'m',targetId:'v',voteType:'night_kill'}
+  ]});
+  assert.ok(guardBlocked.eliminated.includes('v'));
+});
