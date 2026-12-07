@@ -473,10 +473,16 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     async function updatePlayerDetails(userId,roomcode,input={}) {
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
-      if(room.host_id===userId) throw fail('گرداننده صندلی بازیکن ندارد.');
+      const isHost=room.host_id===userId;
       if(!['waiting','lobby'].includes(room.status)) throw fail('پس از شروع بازی امکان ویرایش اطلاعات بازیکن وجود ندارد.',409);
-      const players=await roomPlayers(client,roomcode);
-      const current=players.find(p=>p.user_id===userId);
+      let current;
+      if(isHost){
+        const {rows}=await client.query('SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]);
+        current=rows[0];
+      }else{
+        const players=await roomPlayers(client,roomcode);
+        current=players.find(p=>p.user_id===userId);
+      }
       if(!current) throw fail('شما عضو این اتاق نیستید.',403);
       const incomingName=input.playerName??input.PlayerName;
       const incomingAvatar=input.avatarRef??input.AvatarRef??input.avatarFileId;
