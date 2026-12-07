@@ -191,7 +191,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
       if(player&&!player.is_alive) throw bad('بازیکن حذف‌شده اجازه ورود به صدا را ندارد.',403);
       const phase=String(room.current_phase||'lobby').toLowerCase();
       const lobby=['waiting','lobby'].includes(room.status)&&phase==='lobby';
-      const discussion=room.status==='active'&&phase==='discussion'&&room.current_speaker_id===userId;
+      const discussion=room.status==='active'&&phase==='discussion'&&!room.is_paused&&room.current_speaker_id===userId;
       if(!lobby&&!discussion) throw bad('صدا فقط در لابی و برای گوینده فعلی مرحله بحث فعال است.',403);
       const key=process.env.LIVEKIT_API_KEY,secret=process.env.LIVEKIT_API_SECRET,serverUrl=process.env.LIVEKIT_URL;
       if(!key||!secret||!serverUrl) throw bad('تنظیمات سرویس گفت‌وگوی صوتی روی سرور کامل نیست.',503);
@@ -290,7 +290,7 @@ export function createSocialService(pool,{clock=()=>new Date()}={}){
   async function skipSpeakRequests(userId,roomcode){
     return tx(pool,async c=>{
       const room=await roomForUpdate(c,roomcode);
-      if(room.current_phase!=='discussion'||room.current_speaker_id!==userId) throw bad('فقط گوینده فعلی می‌تواند درخواست‌ها را رد کند.',403);
+      if(room.current_phase!=='discussion'||room.is_paused||room.current_speaker_id!==userId) throw bad('فقط گوینده فعلی در زمان فعال گفت‌وگو می‌تواند درخواست‌ها را رد کند.',403);
       const {rowCount}=await c.query(
         `UPDATE mafiaman.game_speech_requests SET status='skipped',responded_by=$2,responded_at=now()
          WHERE roomcode=$1 AND target_id=$3 AND status='pending'`,[roomcode,userId,userId]
