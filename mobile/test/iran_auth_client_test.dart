@@ -11,12 +11,12 @@ void main() {
       baseUrl: 'https://iran.example.test',
       client: MockClient((request) async {
         seen = request;
-        return http.Response(
-          jsonEncode({
+        return http.Response.bytes(
+          utf8.encode(jsonEncode({
             'success': true,
             'token': 'a' * 64,
             'user': {'id': 'usr_guest', 'display_name': 'مهمان'},
-          }),
+          })),
           201,
         );
       }),
@@ -30,8 +30,8 @@ void main() {
 
   test('guest sign-in reports API errors', () async {
     final auth = IranAuthClient(
-      client: MockClient((_) async => http.Response(
-        jsonEncode({'success': false, 'message': 'امکان ساخت حساب نیست.'}),
+      client: MockClient((_) async => http.Response.bytes(
+        utf8.encode(jsonEncode({'success': false, 'message': 'امکان ساخت حساب نیست.'})),
         503,
       )),
     );
