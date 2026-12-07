@@ -35,7 +35,7 @@ async function roomForUpdate(client, roomcode) {
 }
 async function roomPlayers(client, roomcode) {
   const { rows } = await client.query(
-    'SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 ORDER BY joined_at,user_id',
+    'SELECT p.* FROM mafiaman.game_room_players p JOIN mafiaman.game_rooms r ON r.roomcode=p.roomcode WHERE p.roomcode=$1 AND p.user_id<>r.host_id ORDER BY p.joined_at,p.user_id',
     [roomcode]
   );
   return rows;
@@ -182,7 +182,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
        FROM mafiaman.game_rooms r
        JOIN mafiaman.users u ON u.id=r.host_id
        LEFT JOIN mafiaman.profiles pr ON pr.user_id=r.host_id
-       LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode
+       LEFT JOIN mafiaman.game_room_players p ON p.roomcode=r.roomcode AND p.user_id<>r.host_id
        WHERE r.status='active' AND r.room_type NOT IN ('private','invite')
          AND r.current_phase NOT IN ('finished','ended','closed','lobby')
        GROUP BY r.roomcode,u.display_name,pr.first_name,pr.last_name
@@ -235,6 +235,20 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
   async function joinRoom(userId, roomcode, input = {}) {
     return inTransaction(pool, async client => {
       const room=await roomForUpdate(client,roomcode);
+      if(room.host_id===userId){
+        const {rows:hostProfiles}=await client.query('SELECT username,avatar_ref FROM mafiaman.profiles WHERE user_id=$1 LIMIT 1',[userId]);
+        const hostProfile=hostProfiles[0]||{};
+        const hostName=String(input.playerName||input.PlayerName||hostProfile.username||'گرداننده').trim().slice(0,40);
+        const hostAvatar=String(input.avatarRef||input.avatarFileId||hostProfile.avatar_ref||'').trim().slice(0,120);
+        await client.query(
+          `INSERT INTO mafiaman.game_room_players(roomcode,user_id,player_name,avatar_ref,is_ready,is_alive,can_vote,is_moderator)
+           VALUES($1,$2,$3,$4,false,false,false,true)
+           ON CONFLICT(roomcode,user_id) DO UPDATE SET player_name=EXCLUDED.player_name,avatar_ref=EXCLUDED.avatar_ref,
+             is_ready=false,is_alive=false,can_vote=false,is_moderator=true`,
+          [roomcode,userId,hostName,hostAvatar||null]
+        );
+        return {success:true,isHost:true,alreadyJoined:true};
+      }
       const players=await roomPlayers(client,roomcode);
       if(players.some(p=>p.user_id===userId)) return { success:true,alreadyJoined:true };
       if (!['waiting','lobby'].includes(room.status)) throw fail('این اتاق دیگر امکان ورود ندارد.',409);
@@ -312,6 +326,7 @@ export function createGameService(pool, { clock = () => new Date() } = {}) {
     const isReady=ready===true||ready===1||ready==='1'||String(ready).toLowerCase()==='true';
     return inTransaction(pool,async client=>{
       const room=await roomForUpdate(client,roomcode);
+      if(room.host_id===userId) throw fail('میزبان صندلی بازیکن و وضعیت آمادگی ندارد.',403);
       if (!['waiting','lobby'].includes(room.status)) throw fail('بازی شروع شده است.',409);
       const result=await client.query(
         'UPDATE mafiaman.game_room_players SET is_ready=$3 WHERE roomcode=$1 AND user_id=$2',
