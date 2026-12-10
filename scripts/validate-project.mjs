@@ -41,7 +41,7 @@ if (!duplicates.size) pass('No duplicate static HTML IDs (' + ids.length + ' che
 for (const path of ['mafia-man-royal.css', 'mafia-man-royal-complete.css', 'mafia-man.webmanifest', 'service-worker.js', 'icons/mafia-man.svg']) {
   if (!fs.existsSync(path)) fail('Missing PWA/design asset: ' + path);
 }
-for (const token of ['mafia-man-royal.css', 'mafia-man.webmanifest', 'service-worker.js']) {
+for (const token of ['mafia-man-royal.css', 'mafia-man-royal-complete.css', 'mafia-man.webmanifest', 'service-worker.js']) {
   if (!html.includes(token)) fail('index.html does not reference ' + token);
 }
 if (manifest.display !== 'standalone' || manifest.dir !== 'rtl' || manifest.lang !== 'fa') {
@@ -88,7 +88,8 @@ const requiredOfflineAssets = [
   'mafia-navigation-pages.css',
   'mafia-navigation-pages.js',
   'admin-panel.js',
-  'mafia-man-royal.css'
+  'mafia-man-royal.css',
+  'mafia-man-royal-complete.css'
 ];
 for (const asset of requiredOfflineAssets) {
   if (!serviceWorker.includes(asset)) fail('Service worker does not precache required app asset: ' + asset);
