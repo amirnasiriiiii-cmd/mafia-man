@@ -32,7 +32,19 @@ The migrated schema currently includes:
 
 The API implementation must use the actual table definitions and SECURITY DEFINER functions on the VPS; this contract is not permission to broaden the application database role.
 
-## 3. HTTP conventions
+## 3. Database schema verification prerequisite
+
+Before implementing room mutations, run the read-only audit script against the actual VPS database:
+
+```bash
+sudo -u postgres psql -X -d mafiaman_v2 -v ON_ERROR_STOP=1 -f scripts/audit-game-schema.sql
+```
+
+The script reports exact column types/defaults, constraints, indexes, application-role table privileges, row-level security policies and approved SECURITY DEFINER helper signatures. It runs in a read-only transaction and rolls back at the end. Review its output before writing SQL for room creation, membership or host transfer. Never resolve a missing privilege by granting broad table access; use narrowly scoped grants or reviewed SECURITY DEFINER functions.
+
+The API source currently deployed on the VPS is not mirrored in this repository. Do not overwrite or deploy a replacement based only on this contract. First reconcile the deployed file and audited schema into a reviewed source-controlled implementation, then test it on staging.
+
+## 4. HTTP conventions
 
 - Base path from the browser: `/api/game`.
 - Authentication: `Authorization: Bearer <session-token>`.
