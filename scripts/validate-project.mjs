@@ -38,7 +38,7 @@ for (const id of ids) {
 for (const id of duplicates) fail('Duplicate static HTML id: ' + id);
 if (!duplicates.size) pass('No duplicate static HTML IDs (' + ids.length + ' checked)');
 
-for (const path of ['mafia-man-royal.css', 'mafia-man.webmanifest', 'service-worker.js', 'icons/mafia-man.svg']) {
+for (const path of ['mafia-man-royal.css', 'mafia-man-royal-complete.css', 'mafia-man.webmanifest', 'service-worker.js', 'icons/mafia-man.svg']) {
   if (!fs.existsSync(path)) fail('Missing PWA/design asset: ' + path);
 }
 for (const token of ['mafia-man-royal.css', 'mafia-man.webmanifest', 'service-worker.js']) {
