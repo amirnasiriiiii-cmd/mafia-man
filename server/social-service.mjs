@@ -485,9 +485,65 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
     });
   }
 
+  function isOwner(userId){
+    const ownerId=String(process.env.OWNER_USER_ID||'').trim();
+    if(!ownerId) throw bad('شناسه مدیر اصلی در تنظیمات سرور ثبت نشده است.',503);
+    return String(userId)===ownerId;
+  }
+  function requireOwner(userId){
+    if(!isOwner(userId)) throw bad('فقط مدیر اصلی اجازه انجام این عملیات را دارد.',403);
+  }
   async function checkOfficialModerator(userId){
-    const {rows}=await pool.query('SELECT 1 FROM mafiaman.official_moderators WHERE user_id=$1 AND is_active=true LIMIT 1',[userId]);
-    return {success:true,isOfficialModerator:rows.length>0,authorized:rows.length>0};
+    if(isOwner(userId)) return {success:true,authorized:true,isOwner:true,isModerator:true,isOfficialModerator:true};
+    const {rows}=await pool.query(
+      'SELECT 1 FROM mafiaman.official_moderators WHERE user_id=$1 AND is_active=true LIMIT 1',[userId]
+    );
+    const authorized=rows.length>0;
+    return {success:true,authorized,isOwner:false,isModerator:authorized,isOfficialModerator:authorized};
+  }
+  async function adminDashboard(userId){
+    requireOwner(userId);
+    const [moderators,rooms,players]=await Promise.all([
+      pool.query(
+        `SELECT om.user_id AS "userId",COALESCE(p.username,p.first_name,om.user_id) AS name,
+         om.created_at AS "createdAt"
+         FROM mafiaman.official_moderators om
+         LEFT JOIN mafiaman.profiles p ON p.user_id=om.user_id
+         WHERE om.is_active=true
+         ORDER BY name ASC,om.user_id ASC`
+      ),
+      pool.query(
+        `SELECT COUNT(*)::int AS "totalRooms",
+         COUNT(*) FILTER (WHERE room_type='professional')::int AS "professionalRooms"
+         FROM mafiaman.game_rooms`
+      ),
+      pool.query('SELECT COUNT(*)::int AS "playerCount" FROM mafiaman.users WHERE is_active=true')
+    ]);
+    const stats={...(rooms.rows[0]||{}),...(players.rows[0]||{}),moderatorCount:moderators.rows.length};
+    return {success:true,authorized:true,isOwner:true,isModerator:true,moderators:moderators.rows,stats};
+  }
+  async function adminGrantModerator(userId,targetUserId){
+    requireOwner(userId);
+    const target=clean(targetUserId,100);
+    if(!target) throw bad('شناسه کاربر وارد نشده است.');
+    if(target===String(process.env.OWNER_USER_ID||'').trim()) throw bad('مدیر اصلی از قبل دسترسی کامل دارد.');
+    const {rows}=await pool.query(
+      'SELECT mafiaman_secure.add_official_moderator($1,$2) AS result',[userId,target]
+    );
+    const result=rows[0]?.result;
+    if(result?.success===false) throw bad(result.message||'ثبت گرداننده رسمی ناموفق بود.',409);
+    return {success:true,message:result?.message||'دسترسی گرداننده رسمی با موفقیت ثبت شد.'};
+  }
+  async function adminRevokeModerator(userId,targetUserId){
+    requireOwner(userId);
+    const target=clean(targetUserId,100);
+    if(!target) throw bad('شناسه کاربر وارد نشده است.');
+    const {rows}=await pool.query(
+      'SELECT mafiaman_secure.deactivate_official_moderator($1,$2) AS result',[userId,target]
+    );
+    const result=rows[0]?.result;
+    if(result?.success===false) throw bad(result.message||'لغو دسترسی گرداننده ناموفق بود.',404);
+    return {success:true,message:result?.message||'دسترسی گرداننده رسمی لغو شد.'};
   }
 
   async function getProgressHub(userId){
@@ -695,9 +751,9 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
       case 'getMyProfile': return getMyProfile(userId);
       case 'saveMyProfile': return saveMyProfile(userId,body);
       case 'checkOfficialModerator': return checkOfficialModerator(userId);
-      case 'adminDashboard': throw bad('پنل مدیریت فعلاً غیرفعال است.',403);
-      case 'adminGrantModerator': throw bad('مدیریت گرداننده‌ها از پنل بسته است.',403);
-      case 'adminRevokeModerator': throw bad('مدیریت گرداننده‌ها از پنل بسته است.',403);
+      case 'adminDashboard': return adminDashboard(userId);
+      case 'adminGrantModerator': return adminGrantModerator(userId,body.targetUserId);
+      case 'adminRevokeModerator': return adminRevokeModerator(userId,body.targetUserId);
       case 'getProgressHub': return getProgressHub(userId);
       case 'claimHubMission': return claimHubMission(userId,body);
       case 'recordHubEvent':
@@ -717,7 +773,7 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
   }
   return {dispatch,getStoreData,buyStoreItem,equipStoreItem,giftStoreItem,getStoreTransactions,
     sendChat,listChat,getVoiceToken,createChallenge,listChallenges,respondChallenge,requestSpeak,respondSpeak,listSpeakRequests,
-    skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,getMyProfile,saveMyProfile,checkOfficialModerator,listFamilies,createFamily,
+    skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,getMyProfile,saveMyProfile,checkOfficialModerator,adminDashboard,adminGrantModerator,adminRevokeModerator,listFamilies,createFamily,
     joinFamily,getFamilyDetails,requestFamilyAlliance,respondFamilyAlliance,getProgressHub,
     claimHubMission,recordGameResult,recordSpeechActivity,listForumPosts,createForumPost,revokeRoomVoice,revokeVoiceParticipant};
 }
