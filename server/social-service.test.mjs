@@ -54,3 +54,65 @@ test('voice token response includes the legacy LiveKit URL field and short expir
     if(previous.url===undefined)delete process.env.LIVEKIT_URL;else process.env.LIVEKIT_URL=previous.url;
   }
 });
+
+
+test('draw game results add no player XP, win/loss, or family points',async()=>{
+  const calls=[];
+  const room={roomcode:'F-DRAW01',status:'finished',current_phase:'finished',winner:'draw'};
+  const client={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[{user_id:'player-1',is_alive:true}],rowCount:1};
+      if(q.startsWith('SELECT role FROM mafiaman.game_player_roles'))return {rows:[{role:'citizen'}],rowCount:1};
+      if(q.startsWith("SELECT 1 FROM mafiaman.game_activity_events"))return {rows:[],rowCount:0};
+      if(q.startsWith('INSERT INTO mafiaman.game_activity_events'))return {rows:[],rowCount:1};
+      if(q.startsWith('UPDATE mafiaman.profiles SET games_played'))return {rows:[],rowCount:1};
+      if(q.startsWith('SELECT family_id FROM mafiaman.game_family_members'))return {rows:[{family_id:'family-1'}],rowCount:1};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    release(){}
+  };
+  const service=createSocialService({connect:async()=>client});
+  const result=await service.dispatch('player-1','recordHubEvent',{type:'game_result',roomcode:'F-DRAW01'});
+  assert.equal(result.isDraw,true);
+  assert.equal(result.won,false);
+  const profileUpdate=calls.find(x=>x.q.startsWith('UPDATE mafiaman.profiles SET games_played'));
+  assert.deepEqual(profileUpdate.params,['player-1',0,0,0]);
+  const activity=calls.find(x=>x.q.startsWith('INSERT INTO mafiaman.game_activity_events'));
+  assert.equal(JSON.parse(activity.params[3]).isDraw,true);
+  assert.equal(JSON.parse(activity.params[3]).xp,undefined);
+});
+
+test('speech activity is accepted only from the current discussion speaker',async()=>{
+  const calls=[];
+  const room={roomcode:'F-SPEECH1',status:'active',current_phase:'discussion',is_paused:false,current_speaker_id:'player-1'};
+  const client={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[{user_id:'player-1',is_alive:true}],rowCount:1};
+      if(q.startsWith('INSERT INTO mafiaman.game_activity_events'))return {rows:[],rowCount:1};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    release(){}
+  };
+  const service=createSocialService({connect:async()=>client},{clock:()=>new Date('2026-12-19T10:00:00Z')});
+  const result=await service.dispatch('player-1','recordHubEvent',{type:'speech',roomcode:'F-SPEECH1'});
+  assert.equal(result.recorded,true);
+  const activity=calls.find(x=>x.q.startsWith('INSERT INTO mafiaman.game_activity_events'));
+  assert.equal(activity.params[1],'speech');
+  assert.equal(activity.params[4],'speech:F-SPEECH1:player-1:2026-12-19');
+});
+
+test('generic user-created tournaments are disabled',async()=>{
+  const service=createSocialService({connect:async()=>{throw new Error('database must not be touched')}});
+  await assert.rejects(
+    ()=>service.dispatch('player-1','createHubTournament',{name:'test'}),
+    error=>error.status===410
+  );
+});
