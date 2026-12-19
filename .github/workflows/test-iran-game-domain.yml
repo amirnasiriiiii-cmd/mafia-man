@@ -2,7 +2,7 @@ name: Iran VPS Game Domain Tests
 
 on:
   push:
-    branches: [iran-server-migration]
+    branches: [iran-server-migration, fix/iran-game-result-settlement, codex/appwrite-runtime-migration]
     paths:
       - 'server/**'
       - '.github/workflows/test-iran-game-domain.yml'
@@ -47,6 +47,7 @@ jobs:
           node --check server/migrate-legacy-game-data.mjs
           node --check server/run-migrations.mjs
           node --check server/export-appwrite.mjs
+          node --check server/ingest-appwrite-export.mjs
           node --check server/ingest-appwrite-export.mjs
           node --check web/iran-api-client.mjs
       - name: Install backend test dependencies
