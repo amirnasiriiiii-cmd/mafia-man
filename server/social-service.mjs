@@ -2,6 +2,7 @@
 
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
+import { MAFIA_ROLES } from './game-domain.mjs';
 
 const bad=(message,status=400)=>Object.assign(new Error(message),{status});
 const hash=s=>createHash('sha256').update(String(s)).digest('hex');
@@ -491,17 +492,18 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
 
   async function getProgressHub(userId){
     const [profiles,activities,moderators,wallet,dailyProgress]=await Promise.all([
-      pool.query('SELECT user_id AS "userId",username,level,xp,wins,losses,games_played AS "gamesPlayed" FROM mafiaman.profiles ORDER BY xp DESC,wins DESC LIMIT 100'),
+      pool.query('SELECT user_id AS "userId",username,level,xp,wins,losses,games_played AS "gamesPlayed" FROM mafiaman.profiles ORDER BY xp DESC,wins DESC,games_played DESC,username ASC,user_id ASC LIMIT 100'),
       pool.query('SELECT event_type AS type,title,payload,created_at AS "createdAt" FROM mafiaman.game_activity_events WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[userId]),
       pool.query(
         `SELECT om.user_id AS "userId",COALESCE(p.username,'گرداننده') AS username,
          COUNT(r.roomcode)::int AS "gamesHosted"
          FROM mafiaman.official_moderators om
          LEFT JOIN mafiaman.profiles p ON p.user_id=om.user_id
-         LEFT JOIN mafiaman.game_rooms r ON r.host_id=om.user_id AND r.status='finished'
+         LEFT JOIN mafiaman.game_rooms r
+           ON r.status='finished' AND (r.host_id=om.user_id OR r.assistant_moderator_id=om.user_id)
          WHERE om.is_active=true
          GROUP BY om.user_id,p.username
-         ORDER BY COUNT(r.roomcode) DESC,COALESCE(p.username,'گرداننده') ASC
+         ORDER BY COUNT(DISTINCT r.roomcode) DESC,COALESCE(p.username,'گرداننده') ASC,om.user_id ASC
          LIMIT 50`
       ),
       pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
@@ -556,35 +558,77 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
       if(room.status!=='finished'||room.current_phase!=='finished'||!room.winner) throw bad('نتیجه بازی هنوز در سرور نهایی نشده است.',409);
       const member=await roomMember(c,roomcode,userId);
       if(!member) throw bad('برای ثبت نتیجه باید عضو همان بازی بوده باشی.',403);
-      const {rows:roles}=await c.query('SELECT role FROM mafiaman.game_player_roles WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]);
-      const role=roles[0]?.role;
-      if(!role) throw bad('نقش بازیکن پیدا نشد.');
-      const isDraw=room.winner==='draw';
-      const mafia=new Set(['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia']);
-      const independent=new Set(['independent']);
-      let alignment='';
-      if(role==='nostradamus'){
-        const {rows}=await c.query("SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='nostradamus_alignment'",[roomcode,userId]);
-        alignment=rows[0]?.target_id||'';
-      }
-      const mafiaSide=mafia.has(role)||(role==='nostradamus'&&alignment==='mafia');
-      const citizenSide=role==='nostradamus'?alignment==='citizens':!mafiaSide&&!independent.has(role);
-      const won=!isDraw&&((room.winner==='mafia'&&mafiaSide)||(room.winner==='citizens'&&citizenSide)||(room.winner==='independent'&&independent.has(role))||(room.winner==='jack'&&role==='jack'));
-      const reference='game:'+roomcode+':'+userId;
-      const existed=await c.query("SELECT 1 FROM mafiaman.game_activity_events WHERE user_id=$1 AND event_type='game_result' AND reference_id=$2",[userId,reference]);
-      if(existed.rows.length) return {success:true,duplicate:true,won,isDraw};
-      await addActivity(c,userId,'game_result','بازی '+roomcode,{roomcode,winner:room.winner,role,won,isDraw},reference);
-      const xp=isDraw?0:won?50:20;
-      await c.query(
-        `UPDATE mafiaman.profiles SET games_played=COALESCE(games_played,0)+1,
-         wins=COALESCE(wins,0)+$2,losses=COALESCE(losses,0)+$3,
-         xp=COALESCE(xp,0)+$4,level=GREATEST(1,FLOOR((COALESCE(xp,0)+$4)/250)::int+1)
-         WHERE user_id=$1`,
-        [userId,won?1:0,won||isDraw?0:1,xp]
+
+      // Settle every assigned player in one room-locked transaction. One online
+      // participant can therefore complete the result for everyone, including
+      // players who disconnected before the victory panel appeared.
+      const {rows:participants}=await c.query(
+        `SELECT rp.user_id AS "userId",gpr.role
+         FROM mafiaman.game_room_players rp
+         JOIN mafiaman.game_player_roles gpr
+           ON gpr.roomcode=rp.roomcode AND gpr.user_id=rp.user_id
+         WHERE rp.roomcode=$1
+         ORDER BY rp.joined_at,rp.user_id`,
+        [roomcode]
       );
-      const {rows:family}=await c.query('SELECT family_id FROM mafiaman.game_family_members WHERE user_id=$1',[userId]);
-      if(family[0]&&!isDraw) await c.query('UPDATE mafiaman.game_families SET score=score+$2 WHERE id=$1',[family[0].family_id,won?100:20]);
-      return {success:true,won,isDraw,xp,message:isDraw?'بازی با تساوی پایان یافت؛ امتیازی ثبت نشد.':'نتیجه معتبر بازی ثبت شد.'};
+      if(!participants.length||!participants.some(p=>p.userId===userId)) throw bad('نقش بازیکن در این بازی پیدا نشد.',409);
+
+      const {rows:alignments}=await c.query(
+        "SELECT voter_id,target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type='nostradamus_alignment'",
+        [roomcode]
+      );
+      const alignmentByUser=new Map(alignments.map(row=>[row.voter_id,row.target_id]));
+      const isDraw=room.winner==='draw';
+      const independent=new Set(['independent']);
+      let callerResult=null;
+      let processedPlayers=0;
+
+      for(const player of participants){
+        const playerId=player.userId;
+        const role=player.role;
+        const alignment=role==='nostradamus'?(alignmentByUser.get(playerId)||''):'';
+        const mafiaSide=MAFIA_ROLES.includes(role)||(role==='nostradamus'&&alignment==='mafia');
+        const citizenSide=role==='nostradamus'?alignment==='citizens':!mafiaSide&&!independent.has(role);
+        const won=!isDraw&&(
+          (room.winner==='mafia'&&mafiaSide)||
+          (room.winner==='citizens'&&citizenSide)||
+          (room.winner==='independent'&&independent.has(role))||
+          (room.winner==='jack'&&role==='jack')
+        );
+        const reference='game:'+roomcode+':'+playerId;
+        const existed=await c.query(
+          "SELECT 1 FROM mafiaman.game_activity_events WHERE user_id=$1 AND event_type='game_result' AND reference_id=$2",
+          [playerId,reference]
+        );
+        if(existed.rows.length){
+          if(playerId===userId) callerResult={success:true,duplicate:true,won,isDraw,xp:isDraw?0:won?50:20};
+          continue;
+        }
+
+        const xp=isDraw?0:won?50:20;
+        await addActivity(c,playerId,'game_result','بازی '+roomcode,{roomcode,winner:room.winner,role,won,isDraw},reference);
+        await c.query(
+          `UPDATE mafiaman.profiles SET games_played=COALESCE(games_played,0)+1,
+           wins=COALESCE(wins,0)+$2,losses=COALESCE(losses,0)+$3,
+           xp=COALESCE(xp,0)+$4,level=GREATEST(1,FLOOR((COALESCE(xp,0)+$4)/250)::int+1)
+           WHERE user_id=$1`,
+          [playerId,won?1:0,won||isDraw?0:1,xp]
+        );
+        const {rows:family}=await c.query('SELECT family_id FROM mafiaman.game_family_members WHERE user_id=$1',[playerId]);
+        if(family[0]&&!isDraw) await c.query(
+          'UPDATE mafiaman.game_families SET score=score+$2 WHERE id=$1',
+          [family[0].family_id,won?100:20]
+        );
+        processedPlayers++;
+        if(playerId===userId) callerResult={success:true,won,isDraw,xp};
+      }
+
+      if(!callerResult) throw bad('نتیجه بازیکن درخواست‌کننده قابل ثبت نیست.',409);
+      return {
+        ...callerResult,
+        processedPlayers,
+        message:isDraw?'بازی با تساوی پایان یافت؛ برای هیچ بازیکنی امتیاز ثبت نشد.':'نتیجه بازی برای همه بازیکنان ثبت شد.'
+      };
     });
   }
 
