@@ -1,6 +1,12 @@
 name: Iran VPS Game Domain Tests
 
 on:
+  pull_request:
+    branches: [fix/iran-game-result-settlement]
+    paths:
+      - 'server/**'
+      - 'web/**'
+      - '.github/workflows/test-iran-game-domain.yml'
   push:
     branches: [iran-server-migration, fix/iran-game-result-settlement, codex/appwrite-runtime-migration]
     paths:
