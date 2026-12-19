@@ -29,14 +29,11 @@ async function adminRequest(action, data = {}) {
     throw new Error('ابتدا وارد حساب کاربری شو.');
   }
 
-  if (typeof callFunction !== 'function' || !CFG.socialFunction) {
+  if (typeof callSocial !== 'function') {
     throw new Error('ارتباط با سرور بازی آماده نیست.');
   }
 
-  return await callFunction(CFG.socialFunction, {
-    action,
-    ...data
-  });
+  return await callSocial(action, data);
 }
 
 /* باز کردن پنل */
