@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<title>MAFIA MAN — Royal Entry Preview</title>
+<style>
+:root{color-scheme:dark;--gold:#e8bd62;--gold2:#fff0b8;--ink:#080808}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#050505;color:#fff;font-family:Tahoma,Arial,sans-serif}
+body{min-height:100svh;overflow-x:hidden}
+.screen{position:relative;isolation:isolate;min-height:100svh;max-width:560px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden;background:radial-gradient(ellipse at 50% 24%,#4a3825 0,#17130f 34%,#080808 74%)}
+.screen:before{content:"";position:absolute;inset:0;z-index:-3;opacity:.8;background:radial-gradient(circle at 50% 22%,#fff5cf 0 5%,#c9b58a44 5.5%,transparent 18%),linear-gradient(180deg,#14151b 0%,#28221b 35%,#080808 82%)}
+.screen:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0002 0%,transparent 28%,#0007 70%,#000 100%),radial-gradient(ellipse at 50% 50%,transparent 35%,#000b 100%)}
+.castle{position:absolute;z-index:-2;left:-18%;right:-18%;top:9%;height:57%;opacity:.92;filter:drop-shadow(0 0 18px #d28b3344)}
+.castle svg{width:100%;height:100%}
+.mist{position:absolute;z-index:-1;inset:22% -25% 0;opacity:.5;background:radial-gradient(ellipse at 20% 65%,#b5a99a44,transparent 35%),radial-gradient(ellipse at 85% 78%,#b5a99a33,transparent 32%);filter:blur(20px)}
+.top{display:flex;align-items:center;gap:12px;position:relative;z-index:2}
+.avatar{width:66px;height:66px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 28%,#947044,#17120c 68%);box-shadow:0 0 0 4px #d7a94b22,0 0 22px #d7a94b44;font-size:33px}
+.identity{flex:1;min-width:0}
+.name{direction:ltr;text-align:left;color:var(--gold2);font:700 19px Georgia,serif;letter-spacing:2px}
+.level{font-size:12px;color:#d9c49a;margin-top:5px}
+.xp{height:6px;border-radius:20px;background:#1a1711;border:1px solid #6f542b;margin-top:7px;overflow:hidden}
+.xp i{display:block;width:68%;height:100%;background:linear-gradient(90deg,#9c671e,#ffe69a);box-shadow:0 0 10px #e6b957}
+.top-actions{display:flex;gap:8px}
+.icon-btn{width:48px;height:48px;border:1px solid #b68b3d;border-radius:15px;background:linear-gradient(145deg,#211b12dd,#090909ee);color:var(--gold2);font-size:23px;box-shadow:inset 0 0 12px #d6a64b18}
+.hero-title{position:relative;text-align:center;margin:clamp(36px,8vh,78px) 0 0}
+.crown{color:#f5cf77;font-size:48px;line-height:1;text-shadow:0 0 18px #e4ad43}
+.brand{direction:ltr;font:900 clamp(43px,12vw,66px)/.92 Georgia,'Times New Roman',serif;letter-spacing:3px;color:#f8dfa0;text-shadow:0 3px 0 #80501b,0 7px 18px #000,0 0 24px #e6b34c66}
+.brand span{display:block}
+.tagline{direction:ltr;color:#f0d18a;font:600 13px Georgia,serif;letter-spacing:2px;margin-top:13px;text-shadow:0 2px 8px #000}
+.rule{width:78%;height:1px;margin:15px auto;background:linear-gradient(90deg,transparent,#d7a84c,transparent)}
+.king{position:relative;margin:auto auto 0;width:min(78%,330px);height:clamp(150px,23vh,220px);display:flex;justify-content:center;align-items:flex-end}
+.throne{position:absolute;bottom:0;width:100%;height:75%;border:5px ridge #a77a34;border-bottom:0;border-radius:46% 46% 10px 10px;background:radial-gradient(ellipse at 50% 10%,#5a3d20,#140f0b 65%);box-shadow:0 0 25px #d39a3c33,inset 0 0 30px #000}
+.figure{position:relative;z-index:1;width:54%;height:96%;border-radius:48% 48% 12% 12%;background:linear-gradient(100deg,#050505,#282321 35%,#090909 72%);border:1px solid #9a7137;box-shadow:0 0 22px #000}
+.figure:before{content:"";position:absolute;top:3%;left:25%;width:50%;height:34%;border-radius:45% 45% 40% 40%;background:linear-gradient(100deg,#8a5939,#d4a47b 45%,#4a2b20);box-shadow:0 -17px 0 -3px #15100c}
+.figure:after{content:"";position:absolute;top:17%;left:19%;width:62%;height:9%;border-radius:5px;background:#050505;box-shadow:0 2px 0 #b18b4d}
+.play-wrap{position:relative;z-index:2;margin:16px 0 17px}
+.play{width:100%;min-height:78px;border:2px solid #f5d17b;border-radius:24px;color:#fff0b7;font:800 27px Tahoma;background:linear-gradient(110deg,#100c07,#3b260e 48%,#100c07);box-shadow:0 0 0 4px #d4a04422,0 0 28px #d49a3d44,inset 0 0 18px #e9b95522;display:flex;align-items:center;justify-content:center;gap:18px}
+.play .triangle{font-size:29px;color:#ffdc8a;text-shadow:0 0 14px #f4c45f}
+.nav{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;position:relative;z-index:2}
+.nav button{min-height:70px;border:1px solid #9d773d;border-radius:17px;background:linear-gradient(145deg,#21190f,#080808);color:#f8e5b7;font:600 13px Tahoma;box-shadow:inset 0 0 15px #d2a44b12}
+.nav b{display:block;font-size:23px;color:#eac36e;margin-bottom:4px}
+.footer{display:flex;align-items:center;gap:10px;justify-content:center;color:#e6c27a;font-size:16px;margin:20px 0 0;text-shadow:0 2px 8px #000}
+.footer:before,.footer:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#b88b43)}
+.toast{position:fixed;z-index:5;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#19130b;border:1px solid #b88b43;color:#f7dfaa;border-radius:12px;padding:12px 18px;font-size:13px;transition:.25s;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-height:700px){.hero-title{margin-top:24px}.king{height:130px}.play{min-height:64px}.footer{margin-top:12px}}
+@media(min-width:560px){.screen{border-inline:1px solid #44331b;box-shadow:0 0 70px #000}}
+</style>
+</head>
+<body>
+<main class="screen" aria-label="صفحه ورودی MAFIA MAN">
+<div class="castle" aria-hidden="true"><svg viewBox="0 0 900 620" preserveAspectRatio="xMidYMax meet"><defs><linearGradient id="stone" x2="0" y2="1"><stop stop-color="#34343a"/><stop offset="1" stop-color="#09090b"/></linearGradient><linearGradient id="window" x2="0" y2="1"><stop stop-color="#ffd98b"/><stop offset="1" stop-color="#8a4815"/></linearGradient></defs><g fill="url(#stone)" stroke="#62503a" stroke-width="3"><path d="M70 620V320l65-80 65 80v300M185 620V250l65-105 65 105v370M290 620V180l80-115 80 115v440M430 620V250l70-90 70 90v370M555 620V210l85-110 85 110v410M690 620V310l65-85 65 85v310"/><path d="M40 330h185v-55l-90-105-95 105zM160 265h190v-70l-95-115-95 115zM270 200h200v-70L370 5 270 130zM410 270h190v-65l-95-110-95 110zM535 230h220v-70L645 40 535 160zM670 330h180v-60l-90-100-90 100z"/></g><g fill="url(#window)"><path d="M105 370h18v55h-18zm70 0h18v55h-18zm55-70h18v55h-18zm55 85h18v55h-18zm65-180h20v65h-20zm65 70h20v65h-20zm90 70h18v55h-18zm65-65h20v65h-20zm70-45h18v55h-18zm60 110h18v55h-18zm70-25h18v55h-18z"/></g></svg></div>
+<div class="mist"></div>
+<header class="top">
+<div class="avatar" aria-hidden="true">♛</div>
+<div class="identity"><div class="name">MAFIA MAN</div><div class="level">سطح ۱۲ · عضو خاندان</div><div class="xp"><i></i></div></div>
+<div class="top-actions"><button class="icon-btn" data-toast="تنظیمات به‌زودی فعال می‌شود" aria-label="تنظیمات">⚙</button><button class="icon-btn" data-toast="رتبه‌بندی به‌زودی فعال می‌شود" aria-label="رتبه‌بندی">🏆</button></div>
+</header>
+<section class="hero-title"><div class="crown">♛</div><h1 class="brand"><span>MAFIA</span><span>MAN</span></h1><div class="tagline">THE CITY NEVER SLEEPS</div><div class="rule"></div></section>
+<div class="king" aria-hidden="true"><div class="throne"></div><div class="figure"></div></div>
+<div class="play-wrap"><button class="play" data-toast="این پیش‌نمایش گرافیکی است؛ اتصال به جریان اصلی بازی در مرحله بعد انجام می‌شود"><span class="triangle">▶</span>شروع بازی</button></div>
+<nav class="nav" aria-label="منوی اصلی"><button data-toast="بخش رتبه‌بندی"><b>♜</b>رتبه‌بندی</button><button data-toast="بخش پروفایل من"><b>♟</b>پروفایل من</button><button data-toast="بخش تنظیمات"><b>⚙</b>تنظیمات</button></nav>
+<footer class="footer">خانواده مخفی مافیا</footer>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+let toastTimer;
+document.querySelectorAll('[data-toast]').forEach(button=>button.addEventListener('click',()=>{const toast=document.getElementById('toast');toast.textContent=button.dataset.toast;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2400)}));
+</script>
+</body>
+</html>
