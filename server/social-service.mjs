@@ -2,6 +2,7 @@
 
 import { randomUUID, randomBytes, createHash } from 'node:crypto';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
+import { MAFIA_ROLES } from './game-domain.mjs';
 
 const bad=(message,status=400)=>Object.assign(new Error(message),{status});
 const hash=s=>createHash('sha256').update(String(s)).digest('hex');
@@ -490,11 +491,21 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
   }
 
   async function getProgressHub(userId){
-    const [profiles,activities,tournaments,members,wallet,dailyProgress]=await Promise.all([
-      pool.query('SELECT user_id AS "userId",username,level,xp,wins,losses,games_played AS "gamesPlayed" FROM mafiaman.profiles ORDER BY xp DESC,wins DESC LIMIT 100'),
+    const [profiles,activities,moderators,wallet,dailyProgress]=await Promise.all([
+      pool.query('SELECT user_id AS "userId",username,level,xp,wins,losses,games_played AS "gamesPlayed" FROM mafiaman.profiles ORDER BY xp DESC,wins DESC,games_played DESC,username ASC,user_id ASC LIMIT 100'),
       pool.query('SELECT event_type AS type,title,payload,created_at AS "createdAt" FROM mafiaman.game_activity_events WHERE user_id=$1 ORDER BY created_at DESC LIMIT 50',[userId]),
-      pool.query(`SELECT id,name,description,status,starts_at AS "startsAt",max_players AS "maxPlayers",created_at AS "createdAt" FROM mafiaman.game_tournaments WHERE status<>'cancelled' ORDER BY created_at DESC LIMIT 50`),
-      pool.query('SELECT tournament_id AS "tournamentId" FROM mafiaman.game_tournament_members WHERE user_id=$1',[userId]),
+      pool.query(
+        `SELECT om.user_id AS "userId",COALESCE(p.username,'گرداننده') AS username,
+         COUNT(r.roomcode)::int AS "gamesHosted"
+         FROM mafiaman.official_moderators om
+         LEFT JOIN mafiaman.profiles p ON p.user_id=om.user_id
+         LEFT JOIN mafiaman.game_rooms r
+           ON r.status='finished' AND (r.host_id=om.user_id OR r.assistant_moderator_id=om.user_id)
+         WHERE om.is_active=true
+         GROUP BY om.user_id,p.username
+         ORDER BY COUNT(DISTINCT r.roomcode) DESC,COALESCE(p.username,'گرداننده') ASC,om.user_id ASC
+         LIMIT 50`
+      ),
       pool.query('SELECT balance FROM mafiaman.wallets WHERE user_id=$1',[userId]),
       pool.query('SELECT event_type AS type,count(*)::int AS count FROM mafiaman.game_activity_events WHERE user_id=$1 AND created_at::date=$2 GROUP BY event_type',[userId,clock().toISOString().slice(0,10)])
     ]);
@@ -505,9 +516,8 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
     return {
       success:true,myProfile:my<0?null:{...sorted[my],rank:my+1},
       leaderboard:sorted.slice(0,50).map((p,i)=>({...p,rank:i+1})),
+      officialModerators:moderators.rows,
       activities:activities.rows,
-      tournaments:tournaments.rows,
-      myTournamentIds:members.rows.map(m=>m.tournamentId),
       wallet:{balance:Number(wallet.rows[0]?.balance||0)},
       missions:[
         {id:'play1',title:'یک بازی کامل انجام بده',target:1,progress:Math.min(1,dailyCounts.game_result||0),reward:30},
@@ -548,127 +558,94 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
       if(room.status!=='finished'||room.current_phase!=='finished'||!room.winner) throw bad('نتیجه بازی هنوز در سرور نهایی نشده است.',409);
       const member=await roomMember(c,roomcode,userId);
       if(!member) throw bad('برای ثبت نتیجه باید عضو همان بازی بوده باشی.',403);
-      const {rows:roles}=await c.query('SELECT role FROM mafiaman.game_player_roles WHERE roomcode=$1 AND user_id=$2',[roomcode,userId]);
-      const role=roles[0]?.role;
-      if(!role) throw bad('نقش بازیکن پیدا نشد.');
-      const mafia=new Set(['godfather','mafia','negotiator','nato','hostage_taker','recruited_mafia']);
-      const independent=new Set(['independent']);
-      let alignment='';
-      if(role==='nostradamus'){
-        const {rows}=await c.query("SELECT target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND voter_id=$2 AND vote_type='nostradamus_alignment'",[roomcode,userId]);
-        alignment=rows[0]?.target_id||'';
-      }
-      const mafiaSide=mafia.has(role)||(role==='nostradamus'&&alignment==='mafia');
-      const citizenSide=role==='nostradamus'?alignment==='citizens':!mafiaSide&&!independent.has(role);
-      const won=(room.winner==='mafia'&&mafiaSide)||(room.winner==='citizens'&&citizenSide)||(room.winner==='independent'&&independent.has(role))||(room.winner==='jack'&&role==='jack');
-      const reference='game:'+roomcode+':'+userId;
-      const existed=await c.query("SELECT 1 FROM mafiaman.game_activity_events WHERE user_id=$1 AND event_type='game_result' AND reference_id=$2",[userId,reference]);
-      if(existed.rows.length) return {success:true,duplicate:true,won};
-      await addActivity(c,userId,'game_result','بازی '+roomcode,{roomcode,winner:room.winner,role,won},reference);
-      const xp=won?50:20;
-      await c.query(
-        `UPDATE mafiaman.profiles SET games_played=COALESCE(games_played,0)+1,
-         wins=COALESCE(wins,0)+$2,losses=COALESCE(losses,0)+$3,
-         xp=COALESCE(xp,0)+$4,level=GREATEST(1,FLOOR((COALESCE(xp,0)+$4)/250)::int+1)
-         WHERE user_id=$1`,
-        [userId,won?1:0,won?0:1,xp]
+
+      // Settle every assigned player in one room-locked transaction. One online
+      // participant can therefore complete the result for everyone, including
+      // players who disconnected before the victory panel appeared.
+      const {rows:participants}=await c.query(
+        `SELECT rp.user_id AS "userId",gpr.role
+         FROM mafiaman.game_room_players rp
+         JOIN mafiaman.game_player_roles gpr
+           ON gpr.roomcode=rp.roomcode AND gpr.user_id=rp.user_id
+         WHERE rp.roomcode=$1
+         ORDER BY rp.joined_at,rp.user_id`,
+        [roomcode]
       );
-      const {rows:family}=await c.query('SELECT family_id FROM mafiaman.game_family_members WHERE user_id=$1',[userId]);
-      if(family[0]) await c.query('UPDATE mafiaman.game_families SET score=score+$2 WHERE id=$1',[family[0].family_id,won?100:20]);
-      return {success:true,won,message:'نتیجه معتبر بازی ثبت شد.'};
+      if(!participants.length||!participants.some(p=>p.userId===userId)) throw bad('نقش بازیکن در این بازی پیدا نشد.',409);
+
+      const {rows:alignments}=await c.query(
+        "SELECT voter_id,target_id FROM mafiaman.game_votes WHERE roomcode=$1 AND phase='abilityHistory' AND vote_type='nostradamus_alignment'",
+        [roomcode]
+      );
+      const alignmentByUser=new Map(alignments.map(row=>[row.voter_id,row.target_id]));
+      const isDraw=room.winner==='draw';
+      const independent=new Set(['independent']);
+      let callerResult=null;
+      let processedPlayers=0;
+
+      for(const player of participants){
+        const playerId=player.userId;
+        const role=player.role;
+        const alignment=role==='nostradamus'?(alignmentByUser.get(playerId)||''):'';
+        const mafiaSide=MAFIA_ROLES.includes(role)||(role==='nostradamus'&&alignment==='mafia');
+        const citizenSide=role==='nostradamus'?alignment!=='mafia':!mafiaSide&&!independent.has(role);
+        const won=!isDraw&&(
+          (room.winner==='mafia'&&mafiaSide)||
+          (room.winner==='citizens'&&citizenSide)||
+          (room.winner==='independent'&&independent.has(role))||
+          (room.winner==='jack'&&role==='jack')
+        );
+        const reference='game:'+roomcode+':'+playerId;
+        const existed=await c.query(
+          "SELECT 1 FROM mafiaman.game_activity_events WHERE user_id=$1 AND event_type='game_result' AND reference_id=$2",
+          [playerId,reference]
+        );
+        if(existed.rows.length){
+          if(playerId===userId) callerResult={success:true,duplicate:true,won,isDraw,xp:isDraw?0:won?50:20};
+          continue;
+        }
+
+        const xp=isDraw?0:won?50:20;
+        await addActivity(c,playerId,'game_result','بازی '+roomcode,{roomcode,winner:room.winner,role,won,isDraw},reference);
+        await c.query(
+          `UPDATE mafiaman.profiles SET games_played=COALESCE(games_played,0)+1,
+           wins=COALESCE(wins,0)+$2,losses=COALESCE(losses,0)+$3,
+           xp=COALESCE(xp,0)+$4,level=GREATEST(1,FLOOR((COALESCE(xp,0)+$4)/250)::int+1)
+           WHERE user_id=$1`,
+          [playerId,won?1:0,won||isDraw?0:1,xp]
+        );
+        const {rows:family}=await c.query('SELECT family_id FROM mafiaman.game_family_members WHERE user_id=$1',[playerId]);
+        if(family[0]&&!isDraw) await c.query(
+          'UPDATE mafiaman.game_families SET score=score+$2 WHERE id=$1',
+          [family[0].family_id,won?100:20]
+        );
+        processedPlayers++;
+        if(playerId===userId) callerResult={success:true,won,isDraw,xp};
+      }
+
+      if(!callerResult) throw bad('نتیجه بازیکن درخواست‌کننده قابل ثبت نیست.',409);
+      return {
+        ...callerResult,
+        processedPlayers,
+        message:isDraw?'بازی با تساوی پایان یافت؛ برای هیچ بازیکنی امتیاز ثبت نشد.':'نتیجه بازی برای همه بازیکنان ثبت شد.'
+      };
     });
   }
 
-  async function createTournament(userId,b){
-    const name=clean(b.name,80),description=clean(b.description,300),max=Number(b.maxPlayers||16);
-    if(name.length<3||!Number.isInteger(max)||max<4||max>64) throw bad('نام یا ظرفیت مسابقه معتبر نیست.');
+  async function recordSpeechActivity(userId,b){
+    const roomcode=clean(b.roomcode,20).toUpperCase();
+    if(!roomcode) throw bad('کد اتاق برای ثبت مشارکت صوتی الزامی است.');
     return tx(pool,async c=>{
-      const {rows}=await c.query(
-        `INSERT INTO mafiaman.game_tournaments(owner_id,name,description,starts_at,max_players)
-         VALUES($1,$2,$3,$4,$5) RETURNING id,name,status,max_players AS "maxPlayers"`,
-        [userId,name,description,b.startsAt?new Date(b.startsAt):null,max]
-      );
-      const {rows:profile}=await c.query('SELECT username FROM mafiaman.profiles WHERE user_id=$1',[userId]);
-      await c.query('INSERT INTO mafiaman.game_tournament_members(tournament_id,user_id,player_name) VALUES($1,$2,$3)',[rows[0].id,userId,clean(b.playerName||profile[0]?.username||'میزبان',80)]);
-      return {success:true,tournament:rows[0]};
-    });
-  }
-  async function joinTournament(userId,b){
-    const id=clean(b.tournamentId,100);
-    return tx(pool,async c=>{
-      const {rows}=await c.query('SELECT * FROM mafiaman.game_tournaments WHERE id=$1 FOR UPDATE',[id]);
-      const t=rows[0];
-      if(!t||t.status!=='open') throw bad('این مسابقه در دسترس ثبت‌نام نیست.',404);
-      const {rows:exists}=await c.query('SELECT 1 FROM mafiaman.game_tournament_members WHERE tournament_id=$1 AND user_id=$2',[id,userId]);
-      if(exists.length) return {success:true,alreadyJoined:true};
-      const {rows:count}=await c.query('SELECT count(*)::int AS count FROM mafiaman.game_tournament_members WHERE tournament_id=$1',[id]);
-      if(count[0].count>=t.max_players) throw bad('ظرفیت مسابقه تکمیل شده است.');
-      const {rows:profile}=await c.query('SELECT username FROM mafiaman.profiles WHERE user_id=$1',[userId]);
-      await c.query('INSERT INTO mafiaman.game_tournament_members(tournament_id,user_id,player_name) VALUES($1,$2,$3)',[id,userId,clean(b.playerName||profile[0]?.username||'بازیکن',80)]);
-      return {success:true};
-    });
-  }
-  async function listTournamentMembers(userId,b){
-    const id=clean(b.tournamentId,100);
-    const [t,matches,members]=await Promise.all([
-      pool.query('SELECT id,name,status,owner_id AS "ownerId",max_players AS "maxPlayers" FROM mafiaman.game_tournaments WHERE id=$1',[id]),
-      pool.query('SELECT * FROM mafiaman.game_tournament_matches WHERE tournament_id=$1 ORDER BY round_number,match_number',[id]),
-      pool.query('SELECT user_id AS "userId",player_name AS "playerName",joined_at AS "joinedAt" FROM mafiaman.game_tournament_members WHERE tournament_id=$1 ORDER BY joined_at',[id])
-    ]);
-    if(!t.rows[0]) throw bad('مسابقه پیدا نشد.',404);
-    return {success:true,tournament:t.rows[0],members:members.rows,matches:matches.rows};
-  }
-  async function startTournament(userId,b){
-    const id=clean(b.tournamentId,100);
-    return tx(pool,async c=>{
-      const {rows}=await c.query('SELECT * FROM mafiaman.game_tournaments WHERE id=$1 FOR UPDATE',[id]);
-      const t=rows[0];
-      if(!t||t.owner_id!==userId||t.status!=='open') throw bad('فقط سازنده مسابقه باز می‌تواند آن را آغاز کند.',403);
-      const {rows:members}=await c.query('SELECT user_id,player_name FROM mafiaman.game_tournament_members WHERE tournament_id=$1 ORDER BY joined_at',[id]);
-      if(members.length<4) throw bad('برای آغاز تورنمنت حداقل ۴ شرکت‌کننده لازم است.');
-      const shuffled=[...members].sort(()=>Math.random()-.5);
-      let match=1;
-      while(shuffled.length){
-        const a=shuffled.shift(),b=shuffled.shift(),bye=!b;
-        await c.query(
-          `INSERT INTO mafiaman.game_tournament_matches(tournament_id,round_number,match_number,player_a_id,player_a_name,player_b_id,player_b_name,winner_id,winner_name,status)
-           VALUES($1,1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-          [id,match++,a.user_id,a.player_name,b?.user_id||null,b?.player_name||'',bye?a.user_id:null,bye?a.player_name:'',bye?'completed':'pending']
-        );
+      const room=await roomForUpdate(c,roomcode);
+      if(room.status!=='active'||room.current_phase!=='discussion'||room.is_paused||room.current_speaker_id!==userId) {
+        throw bad('ثبت مشارکت صوتی فقط برای گوینده فعلی در مرحله بحث امکان‌پذیر است.',403);
       }
-      await c.query("UPDATE mafiaman.game_tournaments SET status='in_progress' WHERE id=$1",[id]);
-      return {success:true,message:'تورنمنت آغاز شد و دور اول قرعه‌کشی شد.'};
-    });
-  }
-  async function reportTournamentMatch(userId,b){
-    const id=clean(b.tournamentId,100),matchId=clean(b.matchId,100),winner=clean(b.winnerId,100);
-    return tx(pool,async c=>{
-      const {rows:tr}=await c.query('SELECT * FROM mafiaman.game_tournaments WHERE id=$1 FOR UPDATE',[id]);
-      const t=tr[0];
-      if(!t||t.owner_id!==userId||t.status!=='in_progress') throw bad('فقط برگزارکننده مسابقه در حال اجرا می‌تواند نتیجه را ثبت کند.',403);
-      const {rows:mr}=await c.query('SELECT * FROM mafiaman.game_tournament_matches WHERE id=$1 AND tournament_id=$2 FOR UPDATE',[matchId,id]);
-      const m=mr[0];
-      if(!m||m.status!=='pending'||![m.player_a_id,m.player_b_id].includes(winner)) throw bad('مسابقه یا برنده معتبر نیست.');
-      const winnerName=winner===m.player_a_id?m.player_a_name:m.player_b_name;
-      await c.query("UPDATE mafiaman.game_tournament_matches SET winner_id=$2,winner_name=$3,status='completed' WHERE id=$1",[matchId,winner,winnerName]);
-      const {rows:current}=await c.query('SELECT * FROM mafiaman.game_tournament_matches WHERE tournament_id=$1 AND round_number=$2 ORDER BY match_number',[id,m.round_number]);
-      if(current.every(x=>x.status==='completed')){
-        const winners=current.map(x=>({id:x.winner_id,name:x.winner_name})).filter(x=>x.id);
-        if(winners.length===1) await c.query("UPDATE mafiaman.game_tournaments SET status='completed' WHERE id=$1",[id]);
-        else{
-          const nextRound=Number(m.round_number)+1;
-          let nextMatch=1;
-          while(winners.length){
-            const a=winners.shift(),b=winners.shift(),bye=!b;
-            await c.query(
-              `INSERT INTO mafiaman.game_tournament_matches(tournament_id,round_number,match_number,player_a_id,player_a_name,player_b_id,player_b_name,winner_id,winner_name,status)
-               VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-              [id,nextRound,nextMatch++,a.id,a.name,b?.id||null,b?.name||'',bye?a.id:null,bye?a.name:'',bye?'completed':'pending']
-            );
-          }
-        }
-      }
-      return {success:true,winnerId:winner,winnerName};
+      const member=await roomMember(c,roomcode,userId);
+      if(!member?.is_alive) throw bad('بازیکن باید زنده و عضو همین اتاق باشد.',403);
+      const dateKey=clock().toISOString().slice(0,10);
+      const reference='speech:'+roomcode+':'+userId+':'+dateKey;
+      await addActivity(c,userId,'speech','مشارکت صوتی',{roomcode},reference);
+      return {success:true,recorded:true};
     });
   }
 
@@ -723,12 +700,16 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
       case 'adminRevokeModerator': throw bad('مدیریت گرداننده‌ها از پنل بسته است.',403);
       case 'getProgressHub': return getProgressHub(userId);
       case 'claimHubMission': return claimHubMission(userId,body);
-      case 'recordHubEvent': return recordGameResult(userId,body);
-      case 'createHubTournament': return createTournament(userId,body);
-      case 'joinHubTournament': return joinTournament(userId,body);
-      case 'listHubTournamentMembers': return listTournamentMembers(userId,body);
-      case 'startHubTournament': return startTournament(userId,body);
-      case 'reportHubTournamentMatch': return reportTournamentMatch(userId,body);
+      case 'recordHubEvent':
+        if(body.type==='game_result') return recordGameResult(userId,body);
+        if(body.type==='speech') return recordSpeechActivity(userId,body);
+        throw bad('نوع رویداد معتبر نیست.');
+      case 'createHubTournament':
+      case 'joinHubTournament':
+      case 'listHubTournamentMembers':
+      case 'startHubTournament':
+      case 'reportHubTournamentMatch':
+        throw bad('تورنمنت عمومی غیرفعال است؛ فقط دو رتبه‌بندی رسمی MAFIA MAN فعال هستند.',410);
       case 'listForumPosts': return listForumPosts(userId);
       case 'createForumPost': return createForumPost(userId,body.content);
       default: throw bad('عملیات اجتماعی شناخته‌شده نیست.',404);
@@ -738,6 +719,5 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
     sendChat,listChat,getVoiceToken,createChallenge,listChallenges,respondChallenge,requestSpeak,respondSpeak,listSpeakRequests,
     skipSpeakRequests,setSpeaker,reactToSpeech,listSpeechReactions,getMyProfile,saveMyProfile,checkOfficialModerator,listFamilies,createFamily,
     joinFamily,getFamilyDetails,requestFamilyAlliance,respondFamilyAlliance,getProgressHub,
-    claimHubMission,recordGameResult,createTournament,joinTournament,listTournamentMembers,
-    startTournament,reportTournamentMatch,listForumPosts,createForumPost,revokeRoomVoice,revokeVoiceParticipant};
+    claimHubMission,recordGameResult,recordSpeechActivity,listForumPosts,createForumPost,revokeRoomVoice,revokeVoiceParticipant};
 }

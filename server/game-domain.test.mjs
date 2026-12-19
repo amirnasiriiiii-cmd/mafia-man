@@ -49,6 +49,10 @@ test('mafia elimination grants independent victory when an independent survives'
   });
   assert.equal(result,'independent');
 });
+test('no surviving players produces an explicit draw result',()=>{
+  assert.equal(determineWinner({players:[],roles:[],history:[]}), 'draw');
+});
+
 test('jack wins only with three distinct living cursed targets', () => {
   const players=['j','a','b','c'].map(UserId=>({UserId,isAlive:true}));
   const roles=[{userId:'j',role:'jack'},{userId:'a',role:'citizen'},{userId:'b',role:'citizen'},{userId:'c',role:'citizen'}];
