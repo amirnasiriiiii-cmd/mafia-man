@@ -62,3 +62,22 @@ test('legacy game action sent to social endpoint is routed to game service',asyn
   assert.equal(out.rooms[0].room.roomcode,'F-ABC123');
   assert.ok(calls.some(call=>call.params[0]==='friendly'));
 });
+
+
+test('admin endpoint ignores a forged owner userId in the request body',async()=>{
+  const previous=process.env.OWNER_USER_ID;
+  process.env.OWNER_USER_ID='owner-1';
+  const pool={
+    async query(){throw new Error('non-owner must be rejected before dashboard queries');},
+    async connect(){throw new Error('no transaction expected');}
+  };
+  try{
+    const handler=createIranApiHttpHandler({pool,authenticate:async()=>({userId:'player-1'})});
+    const res=response();
+    await handler(request({action:'adminDashboard',userId:'owner-1'}),res);
+    assert.equal(res.statusCode,403);
+    assert.equal(JSON.parse(res.body).success,false);
+  }finally{
+    if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
+  }
+});
