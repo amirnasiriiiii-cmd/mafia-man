@@ -3396,6 +3396,50 @@ body.mafia-entry-open #entry #lobbyWorkspace.hidden{display:none!important}
 body.mafia-entry-open #entry #lobbyWorkspace:not(.hidden){display:block!important}
 body.mafia-entry-open{overflow:hidden!important}
 </style>
+<style id="mafia-man-royal-entry-build-v1">
+/* Royal cinematic home screen — keeps the existing game actions and navigation intact */
+#mainMenu{position:relative;isolation:isolate;overflow:hidden!important;min-height:calc(100svh - 28px);padding:clamp(12px,3vw,26px)!important;border:1px solid #b58b4b!important;border-radius:26px!important;background:radial-gradient(ellipse at 50% 22%,#55402a 0,#211911 34%,#090909 76%)!important;box-shadow:0 24px 70px #000d,inset 0 0 45px #e4b85b12!important}
+#mainMenu:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#05050512 0%,#08070635 32%,#050505e8 76%,#050505 100%),radial-gradient(ellipse at 50% 42%,transparent 20%,#000a 100%)!important}
+#mainMenu .menu-top{position:relative;z-index:4;padding:8px 10px;border:1px solid #b58b4b77;border-radius:19px;background:linear-gradient(110deg,#090909e8,#21190fe8);box-shadow:0 8px 25px #0008}
+#mainMenu .menu-profile{background:#080808e8;border-color:#c49b58;border-radius:15px;max-width:65%}
+#mainMenu .menu-avatar{width:48px;height:48px;border:2px solid #d8b46a;box-shadow:0 0 0 4px #d8b46a20,0 0 18px #d8b46a44}
+#mainMenu .menu-icons button{width:46px;height:46px;border-radius:14px;background:linear-gradient(145deg,#2c2112,#080808);border-color:#d0a557;box-shadow:inset 0 0 14px #d8b46a18}
+#mainMenu .menu-hero{position:relative;z-index:1;isolation:isolate;padding:clamp(35px,6vh,60px) 4px 8px!important;min-height:clamp(390px,58vh,540px)}
+#mainMenu .mafia-castle-backdrop{position:absolute;z-index:-2;top:0;left:-18%;right:-18%;height:78%;opacity:.8;filter:drop-shadow(0 0 20px #d9a64c33);pointer-events:none}
+#mainMenu .mafia-castle-backdrop:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(180deg,transparent,#080808 95%)}
+#mainMenu .mafia-castle-backdrop svg{width:100%;height:100%}
+#mainMenu .menu-crown{font-size:48px;color:#ffe4a0;text-shadow:0 0 25px #edbd5b,0 4px 8px #000}
+#mainMenu .menu-title{font-size:clamp(42px,10vw,68px);line-height:.98;letter-spacing:4px;color:#ffdfa0!important;text-shadow:0 2px 0 #80501b,0 5px 0 #241707,0 0 28px #e2ad4c99!important}
+#mainMenu .menu-subtitle{color:#f0d18a;font-size:10px;letter-spacing:3.5px;margin:12px 0 0;text-shadow:0 2px 8px #000}
+#mainMenu .mafia-king-art{position:relative;width:min(78%,300px);height:clamp(132px,20vh,190px);margin:7px auto 5px;display:flex;align-items:flex-end;justify-content:center;filter:drop-shadow(0 0 18px #d7a34822)}
+#mainMenu .mafia-king-art svg{position:relative;z-index:1;width:auto;height:100%;max-width:100%}
+#mainMenu .mafia-throne{position:absolute;bottom:0;width:100%;height:67%;border:4px ridge #a77a34;border-bottom:0;border-radius:48% 48% 8px 8px;background:radial-gradient(ellipse at 50% 8%,#624522,#17100a 70%);box-shadow:0 0 24px #d39a3c33,inset 0 0 28px #000}
+#mainMenu .menu-start{position:relative;z-index:3;width:min(94%,440px);min-height:72px;border:2px solid #ffe6aa!important;border-radius:20px!important;background:linear-gradient(110deg,#3b260e,#d5a34d 48%,#533411)!important;color:#fff0bd!important;font-size:24px!important;font-weight:900;box-shadow:0 0 0 4px #d8a84a20,0 0 30px #d39a3d66,inset 0 1px #fff9!important}
+#mainMenu .menu-side{z-index:2;gap:9px;margin:8px 0 12px}
+#mainMenu .menu-seal,#mainMenu .menu-promo{border-color:#a78043;border-radius:15px;background:linear-gradient(145deg,#20180fef,#070707ef);box-shadow:inset 0 0 18px #d8a64a12}
+#mainMenu .menu-columns{position:relative;z-index:2;max-width:650px;gap:9px;margin:12px auto}
+#mainMenu .menu-tile{min-height:62px;border:1px solid #a98548!important;border-radius:15px!important;background:linear-gradient(145deg,#2a2013,#090909)!important;color:#f5dfad!important;box-shadow:inset 0 0 16px #b47d2518,0 8px 20px #0007!important}
+#mainMenu .menu-tile span{color:#f3cd7d}
+#mainMenu .menu-bottom{position:relative;z-index:2}
+@media(max-width:430px){
+ #mainMenu{min-height:calc(100svh - 12px);padding:10px!important}
+ #mainMenu .menu-top{gap:6px;padding:7px}
+ #mainMenu .menu-profile{gap:7px;padding:6px 8px}
+ #mainMenu .menu-avatar{width:40px;height:40px}
+ #mainMenu .menu-hero{min-height:clamp(365px,55vh,475px);padding-top:32px!important}
+ #mainMenu .mafia-castle-backdrop{left:-28%;right:-28%;height:74%}
+ #mainMenu .menu-title{font-size:clamp(40px,11vw,56px);letter-spacing:2px}
+ #mainMenu .menu-start{min-height:66px;font-size:22px!important}
+ #mainMenu .menu-side{margin-top:5px}
+}
+@media(max-height:740px) and (max-width:700px){
+ #mainMenu .menu-hero{min-height:345px;padding-top:22px!important}
+ #mainMenu .mafia-king-art{height:118px}
+ #mainMenu .menu-crown{font-size:39px}
+ #mainMenu .menu-subtitle{margin-top:7px}
+ #mainMenu .menu-start{min-height:60px}
+}
+</style>
 </head>
 <body>
 <main>
@@ -3474,9 +3518,32 @@ body.mafia-entry-open{overflow:hidden!important}
  </div>
 
  <div class="menu-hero">
+  <div class="mafia-castle-backdrop" aria-hidden="true">
+   <svg viewBox="0 0 900 440" preserveAspectRatio="xMidYMax meet">
+    <defs><linearGradient id="mmStone" x2="0" y2="1"><stop stop-color="#65513a"/><stop offset="1" stop-color="#080808"/></linearGradient><linearGradient id="mmGlow" x2="0" y2="1"><stop stop-color="#f8d98a"/><stop offset="1" stop-color="#8d531b"/></linearGradient></defs>
+    <g fill="url(#mmStone)" stroke="#9b7948" stroke-opacity=".48" stroke-width="3">
+     <path d="M25 440V235l68-70 68 70v205M145 440V185l78-90 78 90v255M270 440V130l92-110 92 110v310M420 440V205l74-82 74 82v235M550 440V160l88-100 88 100v280M690 440V235l70-70 70 70v205"/>
+     <path d="M5 245h175v-48l-87-92-88 92zM125 193h190v-57l-95-105-95 105zM245 138h235V80L362 0 245 80zM395 215h200v-55l-100-100-100 100zM520 172h235v-60L637 0 520 112zM665 245h190v-48l-95-92-95 92z"/>
+    </g>
+    <g fill="url(#mmGlow)" opacity=".8"><path d="M72 278h17v54H72zm65-5h17v54h-17zm63-73h18v57h-18zm65 36h18v58h-18zm82-94h20v68h-20zm68 73h18v55h-18zm91 35h18v55h-18zm70-62h20v65h-20zm74-38h18v58h-18zm63 94h18v55h-18zm72-27h18v55h-18z"/></g>
+   </svg>
+  </div>
   <div class="menu-crown">♛</div>
   <div class="menu-title">MAFIA MAN</div>
   <div class="menu-subtitle">THE CITY NEVER SLEEPS</div>
+  <div class="mafia-king-art" aria-hidden="true">
+   <div class="mafia-throne"></div>
+   <svg viewBox="0 0 240 220" role="presentation">
+    <defs><linearGradient id="mmSuit" x2="1"><stop stop-color="#050505"/><stop offset=".48" stop-color="#39302a"/><stop offset="1" stop-color="#080808"/></linearGradient><linearGradient id="mmSkin" x2="1"><stop stop-color="#69422f"/><stop offset=".5" stop-color="#d0a17a"/><stop offset="1" stop-color="#563526"/></linearGradient></defs>
+    <path d="M39 220q5-76 44-95l37-14 37 14q39 19 44 95z" fill="url(#mmSuit)" stroke="#a57a3d" stroke-width="2"/>
+    <path d="M85 105q-8-50 35-58 43 8 35 58l-13 30h-44z" fill="url(#mmSkin)"/>
+    <path d="M78 68q-1-45 42-49 43 4 42 49l-14-12-8-18-20 13-27-2-4 19z" fill="#100d0b"/>
+    <path d="M91 83h58" stroke="#080808" stroke-width="9" stroke-linecap="round"/>
+    <path d="m108 111 12 9 12-9" fill="none" stroke="#e0b78c" stroke-width="3"/>
+    <path d="m77 132 43 34 43-34-16 88H93z" fill="#17130f" stroke="#8f6c3a" stroke-width="2"/>
+    <path d="m111 137 9 29 9-29" fill="#d9bd83"/>
+   </svg>
+  </div>
   <button class="menu-start" onclick="openGameEntry()">▶　ورود به بازی</button>
  </div>
 
