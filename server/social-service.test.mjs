@@ -113,7 +113,7 @@ test('player leaderboard uses XP and official moderator ranking counts host and 
   assert.equal(result.officialModerators[0].gamesHosted,7);
   const moderatorQuery=statements.find(q=>q.startsWith('SELECT om.user_id AS "userId"'));
   assert.match(moderatorQuery,/assistant_moderator_id/);
-  assert.match(moderatorQuery,/COUNT\\(DISTINCT r\\.roomcode\\)/);
+  assert.ok(moderatorQuery.includes('COUNT(DISTINCT r.roomcode)'));
 });
 
 test('nostradamus is counted with citizens when no mafia alignment was recorded',async()=>{
