@@ -231,8 +231,8 @@ test('Iran API admin moderator mutations use trusted owner identity and secure d
     assert.equal(granted.success,true);
     assert.equal(revoked.success,true);
     assert.deepEqual(calls.map(x=>x.params),[['owner-1','player-3'],['owner-1','player-3']]);
-    assert.match(calls[0].q,/mafiaman_secure\\.add_official_moderator/);
-    assert.match(calls[1].q,/mafiaman_secure\\.deactivate_official_moderator/);
+    assert.match(calls[0].q,/mafiaman_secure\.add_official_moderator/);
+    assert.match(calls[1].q,/mafiaman_secure\.deactivate_official_moderator/);
   }finally{
     if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
   }
