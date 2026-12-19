@@ -93,6 +93,57 @@ test('one result request settles every player in a draw without XP, win/loss, or
   assert.equal(calls.some(x=>x.q.startsWith('UPDATE mafiaman.game_families SET score=')),false);
 });
 
+test('player leaderboard uses XP and official moderator ranking counts host and assistant-host games',async()=>{
+  const statements=[];
+  const pool={
+    async query(sql){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      statements.push(q);
+      if(q.startsWith('SELECT user_id AS "userId"'))return {rows:[{userId:'player-1',username:'Player',level:2,xp:300,wins:4,losses:1,gamesPlayed:5}],rowCount:1};
+      if(q.startsWith('SELECT event_type AS type'))return {rows:[],rowCount:0};
+      if(q.startsWith('SELECT om.user_id AS "userId"'))return {rows:[{userId:'mod-1',username:'Moderator',gamesHosted:7}],rowCount:1};
+      if(q.startsWith('SELECT balance FROM mafiaman.wallets'))return {rows:[{balance:0}],rowCount:1};
+      if(q.startsWith('SELECT event_type AS type,count(*)'))return {rows:[],rowCount:0};
+      throw new Error('Unexpected SQL: '+q);
+    }
+  };
+  const service=createSocialService(pool,{clock:()=>new Date('2026-12-19T10:00:00Z')});
+  const result=await service.dispatch('player-1','getProgressHub',{});
+  assert.equal(result.leaderboard[0].xp,300);
+  assert.equal(result.officialModerators[0].gamesHosted,7);
+  const moderatorQuery=statements.find(q=>q.startsWith('SELECT om.user_id AS "userId"'));
+  assert.match(moderatorQuery,/assistant_moderator_id/);
+  assert.match(moderatorQuery,/COUNT\\(DISTINCT r\\.roomcode\\)/);
+});
+
+test('nostradamus is counted with citizens when no mafia alignment was recorded',async()=>{
+  const calls=[];
+  const room={roomcode:'F-CITIZEN',status:'finished',current_phase:'finished',winner:'citizens'};
+  const client={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
+      if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
+      if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[{user_id:'nostra',is_alive:true}],rowCount:1};
+      if(q.includes('JOIN mafiaman.game_player_roles'))return {rows:[{userId:'nostra',role:'nostradamus'}],rowCount:1};
+      if(q.startsWith('SELECT voter_id,target_id FROM mafiaman.game_votes'))return {rows:[],rowCount:0};
+      if(q.startsWith("SELECT 1 FROM mafiaman.game_activity_events"))return {rows:[],rowCount:0};
+      if(q.startsWith('INSERT INTO mafiaman.game_activity_events'))return {rows:[],rowCount:1};
+      if(q.startsWith('UPDATE mafiaman.profiles SET games_played'))return {rows:[],rowCount:1};
+      if(q.startsWith('SELECT family_id FROM mafiaman.game_family_members'))return {rows:[],rowCount:0};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    release(){}
+  };
+  const service=createSocialService({connect:async()=>client});
+  const result=await service.dispatch('nostra','recordHubEvent',{type:'game_result',roomcode:'F-CITIZEN'});
+  assert.equal(result.won,true);
+  assert.equal(result.xp,50);
+  const profileUpdate=calls.find(x=>x.q.startsWith('UPDATE mafiaman.profiles SET games_played'));
+  assert.deepEqual(profileUpdate.params,['nostra',1,0,50]);
+});
+
 test('speech activity is accepted only from the current discussion speaker',async()=>{
   const calls=[];
   const room={roomcode:'F-SPEECH1',status:'active',current_phase:'discussion',is_paused:false,current_speaker_id:'player-1'};
