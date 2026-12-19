@@ -56,7 +56,7 @@ test('voice token response includes the legacy LiveKit URL field and short expir
 });
 
 
-test('draw game results add no player XP, win/loss, or family points',async()=>{
+test('one result request settles every player in a draw without XP, win/loss, or family points',async()=>{
   const calls=[];
   const room={roomcode:'F-DRAW01',status:'finished',current_phase:'finished',winner:'draw'};
   const client={
@@ -66,7 +66,11 @@ test('draw game results add no player XP, win/loss, or family points',async()=>{
       if(q==='BEGIN'||q==='COMMIT'||q==='ROLLBACK')return {rows:[],rowCount:0};
       if(q==='SELECT * FROM mafiaman.game_rooms WHERE roomcode=$1 FOR UPDATE')return {rows:[room],rowCount:1};
       if(q==='SELECT * FROM mafiaman.game_room_players WHERE roomcode=$1 AND user_id=$2')return {rows:[{user_id:'player-1',is_alive:true}],rowCount:1};
-      if(q.startsWith('SELECT role FROM mafiaman.game_player_roles'))return {rows:[{role:'citizen'}],rowCount:1};
+      if(q.includes('JOIN mafiaman.game_player_roles'))return {rows:[
+        {userId:'player-1',role:'citizen'},
+        {userId:'player-2',role:'godfather'}
+      ],rowCount:2};
+      if(q.startsWith('SELECT voter_id,target_id FROM mafiaman.game_votes'))return {rows:[],rowCount:0};
       if(q.startsWith("SELECT 1 FROM mafiaman.game_activity_events"))return {rows:[],rowCount:0};
       if(q.startsWith('INSERT INTO mafiaman.game_activity_events'))return {rows:[],rowCount:1};
       if(q.startsWith('UPDATE mafiaman.profiles SET games_played'))return {rows:[],rowCount:1};
@@ -79,11 +83,14 @@ test('draw game results add no player XP, win/loss, or family points',async()=>{
   const result=await service.dispatch('player-1','recordHubEvent',{type:'game_result',roomcode:'F-DRAW01'});
   assert.equal(result.isDraw,true);
   assert.equal(result.won,false);
-  const profileUpdate=calls.find(x=>x.q.startsWith('UPDATE mafiaman.profiles SET games_played'));
-  assert.deepEqual(profileUpdate.params,['player-1',0,0,0]);
-  const activity=calls.find(x=>x.q.startsWith('INSERT INTO mafiaman.game_activity_events'));
-  assert.equal(JSON.parse(activity.params[3]).isDraw,true);
-  assert.equal(JSON.parse(activity.params[3]).xp,undefined);
+  assert.equal(result.processedPlayers,2);
+  const profileUpdates=calls.filter(x=>x.q.startsWith('UPDATE mafiaman.profiles SET games_played'));
+  assert.equal(profileUpdates.length,2);
+  assert.ok(profileUpdates.every(x=>x.params[1]===0&&x.params[2]===0&&x.params[3]===0));
+  const activities=calls.filter(x=>x.q.startsWith('INSERT INTO mafiaman.game_activity_events'));
+  assert.equal(activities.length,2);
+  assert.ok(activities.every(x=>JSON.parse(x.params[3]).isDraw===true));
+  assert.equal(calls.some(x=>x.q.startsWith('UPDATE mafiaman.game_families SET score=')),false);
 });
 
 test('speech activity is accepted only from the current discussion speaker',async()=>{
