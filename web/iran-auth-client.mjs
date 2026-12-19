@@ -68,7 +68,7 @@ export function createIranAuthClient({
     me: () => request('/api/auth/me', { auth: true }),
     getWallet: () => request('/api/wallet', { auth: true }),
     getProfile: () => request('/api/profile', { auth: true }),
-    saveProfile: (profile) => request('/api/profile', { method: 'PUT', body: profile, auth: true }),
+    saveProfile: (profile = {}) => { const safe = { ...profile }; delete safe.userId; return request('/api/profile', { method: 'PUT', body: safe, auth: true }); },
     logout: async () => {
       try { return await request('/api/auth/logout', { method: 'POST', body: {}, auth: true }); }
       finally { await setAccessToken(null); }
