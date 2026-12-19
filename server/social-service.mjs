@@ -588,7 +588,7 @@ export function createSocialService(pool,{clock=()=>new Date(),voiceAdmin=null}=
         const role=player.role;
         const alignment=role==='nostradamus'?(alignmentByUser.get(playerId)||''):'';
         const mafiaSide=MAFIA_ROLES.includes(role)||(role==='nostradamus'&&alignment==='mafia');
-        const citizenSide=role==='nostradamus'?alignment==='citizens':!mafiaSide&&!independent.has(role);
+        const citizenSide=role==='nostradamus'?alignment!=='mafia':!mafiaSide&&!independent.has(role);
         const won=!isDraw&&(
           (room.winner==='mafia'&&mafiaSide)||
           (room.winner==='citizens'&&citizenSide)||
