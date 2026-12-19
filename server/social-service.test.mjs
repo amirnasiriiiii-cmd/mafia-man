@@ -105,7 +105,8 @@ test('player leaderboard uses XP and official moderator ranking counts host and 
       if(q.startsWith('SELECT balance FROM mafiaman.wallets'))return {rows:[{balance:0}],rowCount:1};
       if(q.startsWith('SELECT event_type AS type,count(*)'))return {rows:[],rowCount:0};
       throw new Error('Unexpected SQL: '+q);
-    }
+    },
+    async connect(){throw new Error('Unexpected transaction in leaderboard test');}
   };
   const service=createSocialService(pool,{clock:()=>new Date('2026-12-19T10:00:00Z')});
   const result=await service.dispatch('player-1','getProgressHub',{});
