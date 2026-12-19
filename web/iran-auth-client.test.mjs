@@ -41,7 +41,7 @@ test('authenticated profile request uses bearer token and no client user id', as
   await api.saveProfile({ firstName: 'A', userId: 'spoofed' });
   assert.equal(request.url, '/api/profile');
   assert.equal(request.options.headers.Authorization, 'Bearer verified-token');
-  assert.equal(JSON.parse(request.options.body).userId, 'spoofed'); // API must ignore identity fields; auth is the bearer session.
+  assert.equal(JSON.parse(request.options.body).userId, undefined);
 });
 
 test('authenticated endpoints refuse missing token before network access', async () => {
