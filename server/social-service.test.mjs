@@ -105,7 +105,8 @@ test('player leaderboard uses XP and official moderator ranking counts host and 
       if(q.startsWith('SELECT balance FROM mafiaman.wallets'))return {rows:[{balance:0}],rowCount:1};
       if(q.startsWith('SELECT event_type AS type,count(*)'))return {rows:[],rowCount:0};
       throw new Error('Unexpected SQL: '+q);
-    }
+    },
+    async connect(){throw new Error('Unexpected transaction in leaderboard test');}
   };
   const service=createSocialService(pool,{clock:()=>new Date('2026-12-19T10:00:00Z')});
   const result=await service.dispatch('player-1','getProgressHub',{});
@@ -173,4 +174,71 @@ test('generic user-created tournaments are disabled',async()=>{
     ()=>service.dispatch('player-1','createHubTournament',{name:'test'}),
     error=>error.status===410
   );
+});
+
+
+test('Iran API admin dashboard is owner-only and reports live PostgreSQL counts',async()=>{
+  const previous=process.env.OWNER_USER_ID;
+  process.env.OWNER_USER_ID='owner-1';
+  const statements=[];
+  const pool={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      statements.push({q,params});
+      if(q.startsWith('SELECT om.user_id AS "userId"'))return {rows:[{userId:'mod-1',name:'Moderator',createdAt:'2026-12-01'}]};
+      if(q.startsWith('SELECT COUNT(*)::int AS "totalRooms"'))return {rows:[{totalRooms:12,professionalRooms:4}]};
+      if(q.startsWith('SELECT COUNT(*)::int AS "playerCount"'))return {rows:[{playerCount:90}]};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    async connect(){throw new Error('No transaction expected');}
+  };
+  try{
+    const service=createSocialService(pool);
+    const denied=await service.dispatch('player-1','adminDashboard',{}).then(()=>null,e=>e);
+    assert.equal(denied.status,403);
+    assert.equal(statements.length,0);
+    const result=await service.dispatch('owner-1','adminDashboard',{});
+    assert.equal(result.authorized,true);
+    assert.equal(result.isOwner,true);
+    assert.equal(result.moderators.length,1);
+    assert.deepEqual(result.stats,{totalRooms:12,professionalRooms:4,playerCount:90,moderatorCount:1});
+  }finally{
+    if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
+  }
+});
+
+test('Iran API admin moderator mutations use trusted owner identity and secure database functions',async()=>{
+  const previous=process.env.OWNER_USER_ID;
+  process.env.OWNER_USER_ID='owner-1';
+  const calls=[];
+  const pool={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q.includes('add_official_moderator'))return {rows:[{result:{success:true}}]};
+      if(q.includes('deactivate_official_moderator'))return {rows:[{result:{success:true}}]};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    async connect(){throw new Error('No transaction expected');}
+  };
+  try{
+    const service=createSocialService(pool);
+    const denied=await service.dispatch('player-2','adminGrantModerator',{targetUserId:'player-3'}).then(()=>null,e=>e);
+    assert.equal(denied.status,403);
+    assert.equal(calls.length,0);
+    const missingHash=await service.dispatch('owner-1','adminGrantModerator',{targetUserId:'player-3'}).then(()=>null,e=>e);
+    assert.equal(missingHash.status,401);
+    assert.equal(calls.length,0);
+
+    const tokenHash='a'.repeat(64);
+    const granted=await service.dispatch('owner-1','adminGrantModerator',{targetUserId:'player-3'},{tokenHash});
+    const revoked=await service.dispatch('owner-1','adminRevokeModerator',{targetUserId:'player-3'},{tokenHash});
+    assert.equal(granted.success,true);
+    assert.equal(revoked.success,true);
+    assert.deepEqual(calls.map(x=>x.params),[[tokenHash,'player-3'],[tokenHash,'player-3']]);
+    assert.match(calls[0].q,/mafiaman_secure\.add_official_moderator/);
+    assert.match(calls[1].q,/mafiaman_secure\.deactivate_official_moderator/);
+  }finally{
+    if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
+  }
 });

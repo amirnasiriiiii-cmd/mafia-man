@@ -62,3 +62,61 @@ test('legacy game action sent to social endpoint is routed to game service',asyn
   assert.equal(out.rooms[0].room.roomcode,'F-ABC123');
   assert.ok(calls.some(call=>call.params[0]==='friendly'));
 });
+
+
+test('admin endpoint ignores a forged owner userId in the request body',async()=>{
+  const previous=process.env.OWNER_USER_ID;
+  process.env.OWNER_USER_ID='owner-1';
+  const pool={
+    async query(){throw new Error('non-owner must be rejected before dashboard queries');},
+    async connect(){throw new Error('no transaction expected');}
+  };
+  try{
+    const handler=createIranApiHttpHandler({pool,authenticate:async()=>({userId:'player-1'})});
+    const res=response();
+    await handler(request({action:'adminDashboard',userId:'owner-1'}),res);
+    assert.equal(res.statusCode,403);
+    assert.equal(JSON.parse(res.body).success,false);
+  }finally{
+    if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
+  }
+});
+
+
+test('moderator mutation forwards authenticated token hash to secure SQL, not body data',async()=>{
+  const previous=process.env.OWNER_USER_ID;
+  process.env.OWNER_USER_ID='owner-1';
+  const tokenHash='b'.repeat(64);
+  const calls=[];
+  const pool={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q.includes('add_official_moderator'))return {rows:[{result:{success:true}}]};
+      if(q.includes('deactivate_official_moderator'))return {rows:[{result:{success:true}}]};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    async connect(){throw new Error('No transaction expected');}
+  };
+  try{
+    const handler=createIranApiHttpHandler({
+      pool,
+      authenticate:async()=>({userId:'owner-1',tokenHash})
+    });
+    for(const action of ['adminGrantModerator','adminRevokeModerator']){
+      const res=response();
+      await handler(request({
+        action,targetUserId:'player-3',
+        userId:'forged-user',tokenHash:'forged-body-hash'
+      }),res);
+      assert.equal(res.statusCode,200);
+      assert.equal(JSON.parse(res.body).success,true);
+    }
+    assert.deepEqual(calls.map(x=>x.params),[
+      [tokenHash,'player-3'],
+      [tokenHash,'player-3']
+    ]);
+  }finally{
+    if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
+  }
+});

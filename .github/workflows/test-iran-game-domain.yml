@@ -1,10 +1,17 @@
 name: Iran VPS Game Domain Tests
 
 on:
-  push:
-    branches: [iran-server-migration]
+  pull_request:
+    branches: [fix/iran-game-result-settlement, codex/appwrite-runtime-migration]
     paths:
       - 'server/**'
+      - 'web/**'
+      - '.github/workflows/test-iran-game-domain.yml'
+  push:
+    branches: [iran-server-migration, fix/iran-game-result-settlement, codex/appwrite-runtime-migration]
+    paths:
+      - 'server/**'
+      - 'web/**'
       - '.github/workflows/test-iran-game-domain.yml'
   workflow_dispatch:
 
@@ -49,9 +56,11 @@ jobs:
           node --check server/export-appwrite.mjs
           node --check server/ingest-appwrite-export.mjs
           node --check web/iran-api-client.mjs
+          node --check web/iran-auth-client.mjs
+          node --check web/iran-auth-client.test.mjs
       - name: Install backend test dependencies
         run: npm install --prefix server --no-audit --no-fund
       - name: Run game rule regression tests
         run: node --test server/game-domain.test.mjs server/game-service.test.mjs server/social-service.test.mjs server/iran-api-http.test.mjs server/migration-integration.test.mjs
-      - name: Run browser API client tests
-        run: node --test web/iran-api-client.test.mjs
+      - name: Run browser API and authentication client tests
+        run: node --test web/iran-api-client.test.mjs web/iran-auth-client.test.mjs
