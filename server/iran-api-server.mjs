@@ -37,7 +37,7 @@ async function authenticate(req){
     'UPDATE mafiaman.auth_sessions SET last_seen_at=now() WHERE token_hash=$1 AND revoked_at IS NULL',
     [tokenHash]
   );
-  return {userId:rows[0].userId};
+  return {userId:rows[0].userId,tokenHash};
 }
 
 const gameHandler=createIranApiHttpHandler({pool,authenticate});

@@ -52,7 +52,12 @@ export function createIranApiHttpHandler({pool,authenticate,logger=console,voice
       if(!action){send(res,400,{success:false,message:'action الزامی است.'});return true;}
       const result=(isGame||GAME_ACTIONS.has(action))
         ? await game.dispatch(String(userId),action,body)
-        : await social.dispatch(String(userId),action,body);
+        : await social.dispatch(
+            String(userId),action,body,
+            (action==='adminGrantModerator'||action==='adminRevokeModerator')
+              ? {tokenHash:auth?.tokenHash}
+              : {}
+          );
       const roomcode=String(body.roomcode||'');
       const shouldRevokeRoomVoice=!!roomcode&&(
         action==='startGame'||

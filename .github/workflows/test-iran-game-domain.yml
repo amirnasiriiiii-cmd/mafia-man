@@ -2,7 +2,7 @@ name: Iran VPS Game Domain Tests
 
 on:
   pull_request:
-    branches: [fix/iran-game-result-settlement]
+    branches: [fix/iran-game-result-settlement, codex/appwrite-runtime-migration]
     paths:
       - 'server/**'
       - 'web/**'
