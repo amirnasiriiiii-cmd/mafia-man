@@ -59,3 +59,18 @@ test('logout clears the local token even when the server rejects the request', a
   await assert.rejects(api.logout(), /نشست معتبر نیست/);
   assert.deepEqual(cleared, [null]);
 });
+
+test('base URL removes trailing slashes before appending API paths', async () => {
+  let requestedUrl = '';
+  const api = createIranAuthClient({
+    baseUrl: 'https://api.example.test///',
+    fetchImpl: async url => {
+      requestedUrl = url;
+      return response(200, { success: true });
+    }
+  });
+
+  await api.register('player@example.com', 'long-password', 'Player');
+
+  assert.equal(requestedUrl, 'https://api.example.test/api/auth/register');
+});

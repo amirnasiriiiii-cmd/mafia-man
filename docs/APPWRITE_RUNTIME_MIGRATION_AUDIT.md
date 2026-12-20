@@ -1,7 +1,7 @@
 # MAFIA MAN — Appwrite runtime migration audit
 
-Status: **audit baseline; migration not yet complete**  
-Target branch: `codex/appwrite-runtime-migration`  
+Status: **audit baseline; migration not yet complete**
+Target branch: `codex/appwrite-runtime-migration`
 Production status: unchanged. This document describes repository code only; the live VPS has a separately diverged frontend and separate V2 services.
 
 ## Executive finding

@@ -14,7 +14,7 @@ export function createIranAuthClient({
   if (typeof getAccessToken !== 'function') throw new TypeError('getAccessToken is required');
   if (typeof setAccessToken !== 'function') throw new TypeError('setAccessToken is required');
   if (typeof fetchImpl !== 'function') throw new TypeError('fetch implementation is required');
-  const root = String(baseUrl || '').replace(/\\/+$/, '');
+  const root = String(baseUrl || '').replace(/\/+$/, '');
 
   async function request(path, { method = 'GET', body, auth = false } = {}) {
     const headers = { Accept: 'application/json' };
