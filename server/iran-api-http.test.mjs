@@ -81,3 +81,42 @@ test('admin endpoint ignores a forged owner userId in the request body',async()=
     if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
   }
 });
+
+
+test('moderator mutation forwards authenticated token hash to secure SQL, not body data',async()=>{
+  const previous=process.env.OWNER_USER_ID;
+  process.env.OWNER_USER_ID='owner-1';
+  const tokenHash='b'.repeat(64);
+  const calls=[];
+  const pool={
+    async query(sql,params=[]){
+      const q=String(sql).replace(/\\s+/g,' ').trim();
+      calls.push({q,params});
+      if(q.includes('add_official_moderator'))return {rows:[{result:{success:true}}]};
+      if(q.includes('deactivate_official_moderator'))return {rows:[{result:{success:true}}]};
+      throw new Error('Unexpected SQL: '+q);
+    },
+    async connect(){throw new Error('No transaction expected');}
+  };
+  try{
+    const handler=createIranApiHttpHandler({
+      pool,
+      authenticate:async()=>({userId:'owner-1',tokenHash})
+    });
+    for(const action of ['adminGrantModerator','adminRevokeModerator']){
+      const res=response();
+      await handler(request({
+        action,targetUserId:'player-3',
+        userId:'forged-user',tokenHash:'forged-body-hash'
+      }),res);
+      assert.equal(res.statusCode,200);
+      assert.equal(JSON.parse(res.body).success,true);
+    }
+    assert.deepEqual(calls.map(x=>x.params),[
+      [tokenHash,'player-3'],
+      [tokenHash,'player-3']
+    ]);
+  }finally{
+    if(previous===undefined)delete process.env.OWNER_USER_ID;else process.env.OWNER_USER_ID=previous;
+  }
+});

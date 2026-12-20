@@ -226,11 +226,16 @@ test('Iran API admin moderator mutations use trusted owner identity and secure d
     const denied=await service.dispatch('player-2','adminGrantModerator',{targetUserId:'player-3'}).then(()=>null,e=>e);
     assert.equal(denied.status,403);
     assert.equal(calls.length,0);
-    const granted=await service.dispatch('owner-1','adminGrantModerator',{targetUserId:'player-3'});
-    const revoked=await service.dispatch('owner-1','adminRevokeModerator',{targetUserId:'player-3'});
+    const missingHash=await service.dispatch('owner-1','adminGrantModerator',{targetUserId:'player-3'}).then(()=>null,e=>e);
+    assert.equal(missingHash.status,401);
+    assert.equal(calls.length,0);
+
+    const tokenHash='a'.repeat(64);
+    const granted=await service.dispatch('owner-1','adminGrantModerator',{targetUserId:'player-3'},{tokenHash});
+    const revoked=await service.dispatch('owner-1','adminRevokeModerator',{targetUserId:'player-3'},{tokenHash});
     assert.equal(granted.success,true);
     assert.equal(revoked.success,true);
-    assert.deepEqual(calls.map(x=>x.params),[['owner-1','player-3'],['owner-1','player-3']]);
+    assert.deepEqual(calls.map(x=>x.params),[[tokenHash,'player-3'],[tokenHash,'player-3']]);
     assert.match(calls[0].q,/mafiaman_secure\.add_official_moderator/);
     assert.match(calls[1].q,/mafiaman_secure\.deactivate_official_moderator/);
   }finally{
