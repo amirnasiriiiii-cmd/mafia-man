@@ -288,3 +288,12 @@
   Object.defineProperty(wrapped,'__mafiaPickerWrapped',{value:true});window.savePresetAvatar=wrapped;
  }
 })();
+
+/* Load the mobile luxury skin without touching gameplay or backend logic. */
+(function(){
+ const id='mafia-mobile-luxury-v1';
+ if(document.getElementById(id))return;
+ const link=document.createElement('link');link.id=id;link.rel='stylesheet';
+ link.href='./mafia-mobile-luxury-v1.css?v=20261221-1';
+ document.head.appendChild(link);
+})();
