@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mafia-man-shell-v15';
+const CACHE_NAME = 'mafia-man-shell-v16';
 const SHELL = [
   './',
   './index.html',
@@ -12,7 +12,8 @@ const SHELL = [
   './mafia-navigation-pages.css?v=20261204-11',
   './mafia-responsive.css?v=20261205-1',
   './admin-panel.js',
-  './mafia-navigation-pages.js?v=20261204-9',
+  './mafia-navigation-pages.js?v=20261221-1',
+  './mafia-mobile-luxury-v1.css?v=20261221-1',
   './mafia-man.webmanifest',
   './icons/mafia-man.svg'
 ];
