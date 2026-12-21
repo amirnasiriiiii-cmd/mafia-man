@@ -1,0 +1,71 @@
+/* MAFIA MAN — mobile-first luxury visual system, 2026 */
+:root{
+ --mm-ink:#070707;--mm-panel:#11100e;--mm-panel2:#19150f;--mm-gold:#c9a15b;
+ --mm-gold2:#f1d69b;--mm-muted:#b8a98c;--mm-line:rgba(201,161,91,.34);
+ --mm-shadow:0 18px 48px rgba(0,0,0,.42);
+}
+html{background:#070707;scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 50% -12%,#493316 0,transparent 36%),#070707;color:#f4ead8}
+button,input,select,textarea{font:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+main{width:100%;max-width:760px;margin-inline:auto;padding:10px 12px calc(28px + env(safe-area-inset-bottom))}
+#mainMenu,.menu-subpage-open main,#entry,#game{width:100%;max-width:760px;margin-inline:auto}
+#mainMenu{position:relative;isolation:isolate;overflow:hidden;padding:clamp(12px,4vw,25px)!important;border:1px solid var(--mm-line);border-radius:26px;background:linear-gradient(180deg,rgba(8,8,8,.93),rgba(8,8,8,.99)),url("https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=1400&q=85") center/cover;box-shadow:var(--mm-shadow)}
+#mainMenu:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 0,rgba(196,148,65,.2),transparent 42%),linear-gradient(180deg,transparent,#070707 55%)}
+#mainMenu .menu-hero{position:relative;text-align:center;padding:clamp(18px,5vw,36px) 8px 20px!important}
+#mainMenu .menu-crown{filter:drop-shadow(0 0 15px #d5a74c55);color:#e4bd72}
+#mainMenu .menu-title{font-family:Georgia,serif;letter-spacing:.08em;text-shadow:0 5px 25px #000;font-weight:900}
+#mainMenu .menu-subtitle{color:#d8bd8d;letter-spacing:.22em;text-transform:uppercase}
+#mainMenu .menu-start,#mainMenu button.primary,#mainMenu .primary-button{border:1px solid #f0d397!important;background:linear-gradient(110deg,#745020,#d9b36b 52%,#8d642e)!important;color:#160f06!important;border-radius:15px!important;box-shadow:0 10px 26px #b8873430,inset 0 1px #fff5!important;font-weight:900!important}
+#mainMenu button,#mainMenu a{border-radius:14px}
+#entry{padding:10px 8px 24px}
+#entry .lobby-choice,#entry .panel,#entry .luxury-panel{border:1px solid var(--mm-line);border-radius:20px;overflow:hidden;box-shadow:var(--mm-shadow)}
+#entry .lobby-choice{background-color:#11100e}
+#entry .lobby-choice:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 28%,rgba(0,0,0,.88))}
+#game{padding:8px 7px 30px}
+#game .royal-room,#game .panel,#game .luxury-panel{border:1px solid var(--mm-line)!important;border-radius:19px!important;box-shadow:var(--mm-shadow)}
+#game button{min-height:42px;border-radius:12px}
+#game input,#game select,#game textarea{min-height:44px;border-radius:12px}
+.panel,.luxury-panel,[id$="Panel"]{box-sizing:border-box}
+body.menu-subpage-open main>section,body.menu-subpage-open .panel{width:100%;max-width:700px;margin:10px auto 22px}
+body.menu-subpage-open .panel{padding:clamp(13px,3.8vw,22px);border:1px solid var(--mm-line);border-radius:20px;background:linear-gradient(145deg,#19150f,#090909);box-shadow:var(--mm-shadow)}
+body.menu-subpage-open h1,body.menu-subpage-open h2,body.menu-subpage-open h3{color:#f0d49b}
+.mm-lobby-action-nav{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0}
+.mm-lobby-destination{min-height:76px;padding:13px!important;display:grid;grid-template-columns:46px minmax(0,1fr) 20px;align-items:center;gap:12px;text-align:right;border:1px solid var(--mm-line)!important;border-radius:16px!important;background:linear-gradient(120deg,#21190e,#0c0b09)!important;color:#f4e7cf!important;box-shadow:0 8px 24px #0006}
+.mm-lobby-destination-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:#c49a4820;border:1px solid #c49a4860;color:#e5c27e;font-size:23px}
+.mm-lobby-destination b{display:block;font-size:14px;color:#f3d9a5}
+.mm-lobby-destination small{display:block;margin-top:4px;color:#b9a98c;font-size:11px;line-height:1.6}
+.mm-lobby-destination i{color:#d8b36c;font-style:normal}
+.mm-lobby-page-back{width:100%;min-height:43px;margin:0 0 14px;padding:9px 13px;border:1px solid var(--mm-line);border-radius:12px;background:#21190e;color:#f1d69b;font-weight:800}
+.mm-fullscreen-picker{position:fixed!important;z-index:9999!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow:auto!important;padding:calc(18px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom))!important;background:radial-gradient(ellipse at top,#352515,#080808 58%)!important}
+.mm-picker-page-header{position:sticky;top:0;z-index:2;padding:8px 0 12px;background:#090909ed;backdrop-filter:blur(14px)}
+.mm-picker-page-header h2{color:#f0d49b;font-size:19px;margin:8px 0}
+#lobbyWorkspace{max-width:720px;margin-inline:auto}
+#lobbyWorkspace input,#lobbyWorkspace select,#lobbyWorkspace textarea{width:100%;max-width:100%;box-sizing:border-box}
+#lobbyWorkspace button{min-height:44px}
+#players .royal-player-card{border:1px solid rgba(201,161,91,.3)!important;border-radius:14px!important;background:linear-gradient(145deg,#1b1710,#090909)!important}
+.profile-stats-grid{gap:9px}
+.profile-stat{min-width:0;box-shadow:inset 0 1px #ffffff0a,0 8px 20px #0005}
+.profile-stat strong{font-variant-numeric:tabular-nums}
+#storePanel img,#familiesPanel img,#forumPanel img{max-width:100%;height:auto;object-fit:cover}
+:focus-visible{outline:2px solid #e8c77e!important;outline-offset:3px}
+@media(min-width:560px){
+ .mm-lobby-action-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ html,body{overflow-x:hidden}
+ main{padding:5px 8px calc(24px + env(safe-area-inset-bottom))}
+ #mainMenu{border-radius:21px;padding:10px!important}
+ #mainMenu .menu-hero{padding:14px 4px 14px!important}
+ #mainMenu .menu-title{font-size:clamp(31px,10vw,46px)!important}
+ #entry{padding:5px 2px 18px}
+ #game{padding:5px 2px 22px}
+ #game .royal-room{padding:10px!important}
+ body.menu-subpage-open main>section,body.menu-subpage-open .panel{margin:7px auto 16px}
+ .mm-lobby-destination{min-height:70px;padding:10px!important;gap:9px}
+}
+@media(max-width:360px){
+ .mm-lobby-destination{grid-template-columns:39px minmax(0,1fr) 15px}
+ .mm-lobby-destination-icon{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
