@@ -321,3 +321,162 @@ body.mm-picker-page-open{overflow:hidden!important}
   }
   #lobbyWorkspace #publicRooms .room-scenario-image{min-height:145px!important}
 }
+
+
+/* MAFIA MAN — IMPERIAL PUBLIC LOBBY CARDS / 2026-12-22 */
+#lobbyWorkspace #publicRooms{
+  gap:16px!important;
+  padding:4px 2px 22px!important;
+}
+#lobbyWorkspace #publicRooms .room-card,
+#lobbyWorkspace #publicRooms .room-card.luxury-room{
+  border:1px solid rgba(220,178,96,.78)!important;
+  border-radius:19px!important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(224,181,99,.17),transparent 42%),
+    linear-gradient(135deg,#21190f 0%,#100e0b 48%,#070707 100%)!important;
+  box-shadow:
+    0 15px 34px rgba(0,0,0,.62),
+    0 0 0 1px rgba(255,224,164,.08),
+    inset 0 1px 0 rgba(255,239,202,.18)!important;
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease,filter .24s ease!important;
+}
+#lobbyWorkspace #publicRooms .room-card::before{
+  content:"♛"!important;
+  display:grid!important;
+  place-items:center!important;
+  position:absolute!important;
+  z-index:4!important;
+  top:9px!important;
+  right:9px!important;
+  left:auto!important;
+  width:29px!important;
+  height:29px!important;
+  border:1px solid rgba(241,205,133,.72)!important;
+  border-radius:50%!important;
+  background:rgba(12,10,7,.82)!important;
+  color:#f4d38f!important;
+  font-size:15px!important;
+  opacity:1!important;
+  box-shadow:0 2px 12px #0009,0 0 15px #d8ae5b35!important;
+  pointer-events:none!important;
+}
+#lobbyWorkspace #publicRooms .room-card::after{
+  content:""!important;
+  display:block!important;
+  position:absolute!important;
+  z-index:3!important;
+  inset:5px!important;
+  border:1px solid rgba(231,196,119,.18)!important;
+  border-radius:14px!important;
+  pointer-events:none!important;
+  opacity:1!important;
+}
+#lobbyWorkspace #publicRooms .room-card:hover{
+  transform:translateY(-3px)!important;
+  border-color:#f0d18e!important;
+  box-shadow:0 20px 42px #000c,0 0 25px #d6aa5630,inset 0 1px #fff3!important;
+  filter:brightness(1.06)!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-image{
+  min-height:182px!important;
+  background:#090806!important;
+  border-inline-end:1px solid rgba(220,178,96,.35)!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-image img{
+  filter:saturate(.78) contrast(1.08) brightness(.82)!important;
+  transition:transform .55s ease,filter .35s ease!important;
+}
+#lobbyWorkspace #publicRooms .room-card:hover .room-scenario-image img{
+  transform:scale(1.045)!important;
+  filter:saturate(.95) contrast(1.08) brightness(.96)!important;
+}
+#lobbyWorkspace #publicRooms .room-scenario-image::after{
+  background:
+    linear-gradient(0deg,rgba(5,4,3,.94),rgba(5,5,5,.05) 78%),
+    linear-gradient(90deg,rgba(7,6,4,.2),transparent 65%)!important;
+}
+#lobbyWorkspace #publicRooms .room-card-content{
+  position:relative!important;
+  gap:9px!important;
+  padding:15px 14px!important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(204,158,75,.12),transparent 60%),
+    linear-gradient(145deg,rgba(34,26,16,.98),rgba(8,8,8,.99))!important;
+}
+#lobbyWorkspace #publicRooms .room-card-content :is(h2,h3,h4,.room-title){
+  color:#f6dfad!important;
+  font-weight:950!important;
+  text-shadow:0 2px 15px #d3a64a30!important;
+  line-height:1.65!important;
+}
+#lobbyWorkspace #publicRooms .room-host,
+#lobbyWorkspace #publicRooms .room-code,
+#lobbyWorkspace #publicRooms .room-details,
+#lobbyWorkspace #publicRooms .room-waiting{
+  color:#d2c09c!important;
+  line-height:1.85!important;
+}
+#lobbyWorkspace #publicRooms .room-code{
+  display:inline-flex!important;
+  align-items:center!important;
+  align-self:flex-start!important;
+  padding:4px 9px!important;
+  border:1px solid rgba(214,174,98,.42)!important;
+  border-radius:9px!important;
+  background:rgba(5,5,5,.55)!important;
+  color:#f0d18e!important;
+  letter-spacing:.08em!important;
+}
+#lobbyWorkspace #publicRooms .room-detail-chip{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-height:27px!important;
+  padding:4px 9px!important;
+  border:1px solid rgba(195,151,75,.38)!important;
+  border-radius:999px!important;
+  background:linear-gradient(135deg,rgba(121,86,35,.27),rgba(13,11,8,.8))!important;
+  color:#ead4a7!important;
+  font-size:11px!important;
+  font-weight:800!important;
+}
+#lobbyWorkspace #publicRooms .room-enter-button{
+  min-height:46px!important;
+  margin-top:5px!important;
+  border:1px solid #f4d99e!important;
+  border-radius:12px!important;
+  background:linear-gradient(135deg,#f4dda6 0%,#d2a85e 48%,#92652d 100%)!important;
+  color:#171006!important;
+  font-weight:950!important;
+  letter-spacing:.01em!important;
+  box-shadow:0 7px 18px #b17d3438,inset 0 1px #fff9!important;
+}
+#lobbyWorkspace #publicRooms .room-enter-button:hover{
+  filter:brightness(1.1)!important;
+  box-shadow:0 10px 24px #c3914648,inset 0 1px #fff!important;
+}
+#lobbyWorkspace #publicRooms .room-enter-button:active{transform:scale(.98)!important}
+@media(max-width:600px){
+  #lobbyWorkspace #publicRooms{gap:13px!important;padding-inline:0!important}
+  #lobbyWorkspace #publicRooms .room-card,
+  #lobbyWorkspace #publicRooms .room-card.luxury-room{
+    grid-template-columns:minmax(100px,32%) minmax(0,1fr)!important;
+    border-radius:16px!important;
+  }
+  #lobbyWorkspace #publicRooms .room-scenario-image{min-height:166px!important}
+  #lobbyWorkspace #publicRooms .room-card-content{padding:12px 10px!important;gap:8px!important}
+  #lobbyWorkspace #publicRooms .room-card::after{inset:4px!important;border-radius:12px!important}
+  #lobbyWorkspace #publicRooms .room-enter-button{min-height:44px!important;font-size:12px!important}
+}
+@media(max-width:380px){
+  #lobbyWorkspace #publicRooms .room-card,
+  #lobbyWorkspace #publicRooms .room-card.luxury-room{
+    grid-template-columns:minmax(88px,29%) minmax(0,1fr)!important;
+  }
+  #lobbyWorkspace #publicRooms .room-scenario-image{min-height:154px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #lobbyWorkspace #publicRooms .room-card,
+  #lobbyWorkspace #publicRooms .room-scenario-image img{transition:none!important}
+}
