@@ -1,0 +1,146 @@
+/* MAFIA MAN — NOIR PALACE public room list, phase 03
+   Presentation-only: room data, countdowns and join actions remain owned by existing JS/API. */
+#entry{
+  width:min(calc(100% - 12px),560px)!important;
+  margin:10px auto calc(22px + env(safe-area-inset-bottom))!important;
+  padding:12px!important;color:#fff0d4!important;
+  border:1px solid rgba(224,174,79,.58)!important;border-radius:26px!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(164,102,35,.23),transparent 46%),
+    linear-gradient(160deg,#1b130c,#090807 48%,#050505)!important;
+  box-shadow:0 18px 48px #000c,inset 0 1px #fff2,0 0 20px #d69a3520!important;
+}
+#entry .lobby-heading{
+  position:relative!important;margin:4px 0 15px!important;padding:17px 12px 14px!important;
+  border:1px solid rgba(225,177,83,.58)!important;border-radius:20px!important;
+  background:linear-gradient(180deg,#291a0d,#090807)!important;
+  box-shadow:inset 0 1px #fff2,0 10px 24px #0009!important;
+}
+#entry .lobby-crown{
+  color:#ffe7a0!important;font-size:30px!important;
+  filter:drop-shadow(0 0 12px #e9ae43)!important;
+}
+#entry .lobby-brand{
+  color:#f4d18a!important;font-weight:1000!important;letter-spacing:3px!important;
+  text-shadow:0 0 14px #d89c3b66!important;
+}
+#entry .lobby-heading h2{color:#fff0d0!important;font-weight:950!important}
+#entry .lobby-heading p{color:#cdb78b!important}
+#entry .gold-line{
+  width:70%!important;max-width:230px!important;height:2px!important;margin:12px auto 0!important;
+  background:linear-gradient(90deg,transparent,#ffe3a0,#b47b2d,transparent)!important;
+  box-shadow:0 0 12px #e2ae4b66!important;
+}
+#entry .panel.luxury-panel{
+  margin:12px 0!important;padding:13px!important;overflow:hidden!important;
+  border:1px solid rgba(219,169,76,.48)!important;border-radius:18px!important;
+  background:linear-gradient(145deg,rgba(36,25,14,.96),rgba(7,7,7,.98) 72%)!important;
+  box-shadow:0 10px 25px #0009,inset 0 1px #fff2!important;
+}
+#entry .panel.luxury-panel h3{
+  color:#f5d894!important;font-size:16px!important;font-weight:950!important;
+}
+#entry .section-eyebrow{
+  margin:0 0 8px!important;color:#c69a50!important;font-size:9px!important;
+  font-weight:950!important;letter-spacing:2px!important;
+}
+#entry #publicRooms{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:11px!important;margin-top:12px!important;padding:0!important;
+}
+#entry .room-card.luxury-room{
+  position:relative!important;isolation:isolate!important;
+  display:grid!important;grid-template-columns:112px minmax(0,1fr)!important;
+  min-width:0!important;min-height:145px!important;overflow:hidden!important;
+  margin:0!important;padding:0!important;
+  border:1px solid rgba(229,183,94,.72)!important;border-radius:17px!important;
+  background:
+    radial-gradient(ellipse at 100% 0%,rgba(201,144,52,.19),transparent 56%),
+    linear-gradient(135deg,#25190e,#090807 76%)!important;
+  box-shadow:0 9px 23px #000b,inset 0 1px #fff2,0 0 13px #d49a3420!important;
+}
+#entry .room-card.luxury-room:after{
+  content:"";position:absolute;inset:5px;z-index:3;pointer-events:none;
+  border:1px solid rgba(255,218,139,.18);border-radius:12px;
+}
+#entry .room-scenario-image{
+  position:relative!important;min-width:0!important;min-height:145px!important;overflow:hidden!important;
+  background:linear-gradient(145deg,#4a3218,#080706)!important;
+}
+#entry .room-scenario-image img{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  min-height:145px!important;object-fit:cover!important;filter:saturate(.88) contrast(1.08)!important;
+}
+#entry .room-scenario-image:after{
+  background:linear-gradient(0deg,#050505e8 0%,#05050518 62%,#0002 100%),
+    linear-gradient(90deg,transparent 72%,#0a0806a8)!important;
+}
+#entry .room-scenario-tag{
+  right:6px!important;bottom:7px!important;left:6px!important;
+  padding:5px 3px!important;border:1px solid #d5a24f88!important;border-radius:9px!important;
+  color:#ffe6a2!important;background:#080706d9!important;
+  font-size:10px!important;font-weight:900!important;text-shadow:0 1px 5px #000!important;
+}
+#entry .room-card-content{
+  min-width:0!important;padding:11px 10px!important;gap:7px!important;
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+}
+#entry .room-host{
+  display:flex!important;align-items:center!important;gap:4px!important;
+  min-width:0!important;color:#ffe1a0!important;font-size:14px!important;font-weight:950!important;
+  overflow-wrap:anywhere!important;line-height:1.5!important;
+}
+#entry .room-host-crown{
+  flex:0 0 auto!important;margin:0!important;color:#ffd66e!important;
+  font-size:17px!important;text-shadow:0 0 10px #e8b84d99!important;
+}
+#entry .room-code{
+  color:#bba77f!important;font-size:10px!important;letter-spacing:.5px!important;
+}
+#entry .room-details{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:5px!important;color:#dfc99e!important;font-size:10px!important;
+}
+#entry .room-detail-chip{
+  max-width:100%!important;padding:4px 7px!important;overflow-wrap:anywhere!important;
+  border:1px solid rgba(190,143,65,.48)!important;border-radius:999px!important;
+  color:#e8d4a9!important;background:rgba(15,12,8,.92)!important;font-size:10px!important;
+}
+#entry .room-waiting{
+  color:#a9e5a0!important;font-size:10px!important;font-weight:800!important;
+}
+#entry .room-enter-button{
+  width:100%!important;min-height:37px!important;margin:2px 0 0!important;padding:8px 6px!important;
+  border:1px solid #ffe6a0!important;border-radius:11px!important;
+  color:#1b1005!important;background:linear-gradient(110deg,#a9671c,#ffe59a 48%,#c68b31)!important;
+  box-shadow:0 0 15px #e2a13d55,inset 0 1px #fff9!important;
+  font-size:12px!important;font-weight:1000!important;
+}
+#entry .room-enter-button:disabled{
+  border-color:#76664b!important;color:#b8aa8c!important;
+  background:linear-gradient(110deg,#3b3326,#746348)!important;box-shadow:none!important;
+}
+#entry .room-empty{
+  padding:25px 14px!important;border:1px dashed #b58a48!important;border-radius:16px!important;
+  color:#f0d8a4!important;background:linear-gradient(145deg,#24190e,#090807)!important;
+  line-height:2.1!important;text-align:center!important;
+}
+#entry button.wide.secondary{
+  min-height:43px!important;border:1px solid #9d763b!important;border-radius:12px!important;
+  color:#f2d89e!important;background:linear-gradient(145deg,#30200e,#0b0907)!important;
+}
+#entry #roomCode{
+  min-height:45px!important;border:1px solid #b88a43!important;border-radius:12px!important;
+  color:#fff0d4!important;background:#0a0908!important;
+}
+@media(max-width:370px){
+  #entry{padding:8px!important}
+  #entry .room-card.luxury-room{grid-template-columns:96px minmax(0,1fr)!important}
+  #entry .room-card-content{padding:8px!important;gap:6px!important}
+  #entry .room-host{font-size:12px!important}
+  #entry .room-detail-chip{font-size:9px!important;padding:3px 6px!important}
+  #entry .room-enter-button{min-height:34px!important;font-size:11px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #entry *{scroll-behavior:auto!important;transition:none!important}
+}
