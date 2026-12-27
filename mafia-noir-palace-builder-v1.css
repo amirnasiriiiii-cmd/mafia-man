@@ -1,0 +1,95 @@
+/* MAFIA MAN — NOIR PALACE room builder, phase 04
+   Styling only: preserves existing scenario, privacy, capacity and create handlers. */
+#entry #roomCreationSettings{margin:12px 0!important}
+#entry .room-setup-card{
+  position:relative!important;overflow:hidden!important;padding:13px!important;
+  border:1px solid rgba(232,185,94,.7)!important;border-radius:22px!important;
+  color:#fff0d4!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(190,123,40,.22),transparent 44%),
+    linear-gradient(155deg,#24180d,#0c0907 58%,#050505)!important;
+  box-shadow:0 16px 38px #000c,inset 0 1px #fff2,0 0 22px #d69a3524!important;
+}
+#entry .room-setup-topline{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;
+  padding:7px 9px!important;border:1px solid #a87b3b88!important;border-radius:11px!important;
+  color:#e7c77f!important;background:#080706!important;font-size:9px!important;font-weight:950!important;letter-spacing:1px!important;
+}
+#entry .room-setup-status{color:#d8c39b!important;white-space:nowrap!important}
+#entry .room-setup-status i{display:inline-block;width:7px;height:7px;margin-left:5px;border-radius:50%;background:#79d38a;box-shadow:0 0 9px #79d38a}
+#entry .room-builder-heading{
+  display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:10px!important;
+  margin:12px 0!important;padding:13px 10px!important;border:1px solid #d5a24f66!important;border-radius:16px!important;
+  background:linear-gradient(120deg,#30200e,#100c08)!important;
+}
+#entry .room-builder-heading h3{margin:4px 0!important;color:#ffe4a0!important;font-size:19px!important;font-weight:1000!important}
+#entry .room-setup-subtitle{margin:5px 0 0!important;color:#cbb78f!important;font-size:11px!important;line-height:1.9!important}
+#entry .room-builder-close{
+  flex:0 0 38px!important;width:38px!important;height:38px!important;border:1px solid #9c7439!important;border-radius:12px!important;
+  color:#f4d99e!important;background:#0a0806!important;
+}
+#entry .room-setting-block{
+  margin:11px 0!important;padding:12px!important;border:1px solid rgba(214,165,76,.45)!important;border-radius:16px!important;
+  background:linear-gradient(145deg,rgba(38,26,13,.95),rgba(8,8,7,.98) 78%)!important;
+  box-shadow:0 8px 20px #0008,inset 0 1px #fff1!important;
+}
+#entry .room-setting-title{
+  display:flex!important;align-items:center!important;gap:9px!important;margin-bottom:10px!important;
+  color:#f6dfa9!important;text-align:right!important;
+}
+#entry .room-setting-title b{display:block!important;font-size:13px!important;font-weight:950!important}
+#entry .room-setting-title small{display:block!important;margin-top:3px!important;color:#bba77f!important;font-size:10px!important;line-height:1.7!important}
+#entry .room-setting-icon{
+  flex:0 0 37px!important;width:37px!important;height:37px!important;display:grid!important;place-items:center!important;
+  border:1px solid #c19348!important;border-radius:12px!important;color:#ffe5a0!important;
+  background:linear-gradient(145deg,#493016,#100b07)!important;box-shadow:0 0 13px #d69a3533!important;font-size:18px!important;
+}
+#entry .room-setting-select{
+  width:100%!important;min-height:47px!important;padding:10px 12px!important;
+  border:1px solid #a97c3c!important;border-radius:12px!important;color:#fff0d4!important;
+  background:linear-gradient(145deg,#17110b,#080807)!important;font-size:13px!important;
+  box-shadow:inset 0 2px 8px #0009!important;
+}
+#entry .room-setting-select:focus{outline:2px solid #e6b95d55!important;border-color:#f2ce80!important}
+#entry .room-setting-select option{color:#fff0d4;background:#100c08}
+#entry .scenario-preview{
+  position:relative!important;overflow:hidden!important;min-height:150px!important;margin:11px 0 8px!important;
+  border:1px solid #d6a64f!important;border-radius:15px!important;background:#0a0806!important;
+  box-shadow:0 9px 22px #000a,inset 0 0 20px #d59b3a22!important;
+}
+#entry #scenarioPreviewImage{display:block!important;width:100%!important;height:168px!important;object-fit:cover!important;filter:saturate(.85) contrast(1.08)!important}
+#entry .scenario-preview:after{
+  content:"";position:absolute;inset:35% 0 0;pointer-events:none;
+  background:linear-gradient(0deg,#050505e8,transparent)!important;
+}
+#entry .scenario-preview-label{
+  position:absolute!important;z-index:2!important;right:10px!important;bottom:10px!important;left:10px!important;
+  padding:9px 11px!important;border:1px solid #d6a64f88!important;border-radius:11px!important;
+  color:#ffe6a0!important;background:#080706d9!important;font-weight:950!important;text-align:center!important;
+}
+#entry #scenarioCapacityBadge,#entry #scenarioInfo{
+  margin-top:8px!important;padding:8px 10px!important;border:1px solid #a77a3b66!important;border-radius:10px!important;
+  color:#e5cf9f!important;background:#090807!important;font-size:10px!important;line-height:1.9!important;
+}
+#entry .room-setting-label{display:block!important;margin:10px 2px 6px!important;color:#e8d2a7!important;font-size:11px!important;font-weight:850!important}
+#entry .room-extra-field{margin-top:10px!important;padding:10px!important;border:1px dashed #bb8b43!important;border-radius:12px!important;background:#0b0907!important}
+#entry .room-setup-footer{
+  margin-top:13px!important;padding:12px!important;border:1px solid #b98a43!important;border-radius:16px!important;
+  background:linear-gradient(145deg,#25190d,#090807)!important;
+}
+#entry .room-setup-note{margin-bottom:11px!important;color:#e6cc98!important;font-size:11px!important;line-height:1.9!important}
+#entry .room-create-submit{
+  width:100%!important;min-height:54px!important;border:2px solid #ffe6a0!important;border-radius:14px!important;
+  color:#1b1005!important;background:linear-gradient(110deg,#955514,#ffe5a0 45%,#bd812b)!important;
+  box-shadow:0 0 0 3px #d69a3522,0 0 20px #e0a13d55,inset 0 1px #fff!important;
+  font-size:14px!important;font-weight:1000!important;
+}
+#entry .room-create-submit:disabled{opacity:.62!important;filter:grayscale(.45)!important}
+#entry #roomCreateStatus{color:#f0d18e!important;font-size:11px!important;line-height:1.9!important}
+@media(max-width:370px){
+ #entry .room-setup-card{padding:9px!important}
+ #entry .room-setting-block{padding:9px!important}
+ #entry .room-builder-heading h3{font-size:17px!important}
+ #entry #scenarioPreviewImage{height:145px!important}
+ #entry .room-setup-topline{font-size:8px!important}
+}
+@media(prefers-reduced-motion:reduce){#entry .room-setup-card *{transition:none!important}}
