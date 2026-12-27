@@ -1,0 +1,105 @@
+/* MAFIA MAN — NOIR PALACE live game room, phase 05
+   CSS-only presentation layer. No seat, moderator, phase, chat, voice or game rules changed. */
+#game{
+ width:min(calc(100% - 10px),600px)!important;margin:8px auto calc(22px + env(safe-area-inset-bottom))!important;
+ padding:8px!important;color:#fff0d4!important;
+}
+#game .royal-room{
+ position:relative!important;overflow:hidden!important;padding:10px!important;
+ border:1px solid rgba(226,177,82,.72)!important;border-radius:26px!important;
+ background:radial-gradient(ellipse at 50% 0%,rgba(160,99,33,.24),transparent 40%),
+ linear-gradient(160deg,#1d140c,#090807 54%,#040404)!important;
+ box-shadow:0 20px 52px #000d,inset 0 1px #fff2,0 0 24px #d69a3524!important;
+}
+#game .royal-room:before{content:"";position:absolute;inset:5px;pointer-events:none;border:1px solid #f1d08b30;border-radius:21px;z-index:8}
+#game .royal-header{
+ position:relative!important;padding:13px 10px!important;border:1px solid #d5a24f88!important;border-radius:18px!important;
+ background:linear-gradient(120deg,#30200e,#0b0907 76%)!important;box-shadow:0 9px 23px #0009,inset 0 1px #fff2!important;
+ text-align:center!important;
+}
+#game .royal-brand{color:#f4d18a!important;font:1000 25px/1 Georgia,serif!important;letter-spacing:3px!important;text-shadow:0 0 16px #d89c3b66!important}
+#game .royal-brand span{color:#fff0c1!important}
+#game .royal-subtitle{margin-top:7px!important;color:#c9a968!important;font-size:9px!important;letter-spacing:3px!important}
+#game .royal-header-tools{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px!important;margin-top:12px!important}
+#game .royal-room-code,#game .royal-online-identity{
+ min-width:0!important;padding:7px 9px!important;border:1px solid #a87b3b88!important;border-radius:12px!important;
+ color:#f1dba8!important;background:#080706d9!important;font-size:10px!important;
+}
+#game .royal-room-code{display:flex!important;align-items:center!important;gap:6px!important}
+#game .royal-room-code strong{color:#ffe5a0!important;letter-spacing:1px!important}
+#game .royal-room-code button{border:0!important;color:#ffe5a0!important;background:transparent!important}
+#game .royal-online-identity{display:flex!important;align-items:center!important;gap:7px!important}
+#game .moderator-avatar{width:34px!important;height:34px!important;border:1px solid #e4b85b!important;border-radius:50%!important;color:#ffe6a0!important;background:#24180d!important;box-shadow:0 0 12px #d69a3555!important}
+#game .royal-stage{padding:10px 0!important}
+#game .stage-decoration{padding:9px 4px!important;color:#cda75d!important;font-size:9px!important;letter-spacing:2px!important;text-align:center!important}
+#game .moderator-seat{
+ position:relative!important;margin:5px 0 12px!important;padding:15px 12px!important;
+ border:1px solid #e0b45f!important;border-radius:19px!important;text-align:center!important;
+ background:radial-gradient(ellipse at 50% 0%,#6a451d55,transparent 58%),linear-gradient(145deg,#2c1d0d,#0a0807 75%)!important;
+ box-shadow:0 12px 27px #000b,inset 0 1px #fff2,0 0 18px #d69a3525!important;
+}
+#game .moderator-crown{color:#ffe7a0!important;font-size:29px!important;text-shadow:0 0 14px #f0b94c!important}
+#game .moderator-label{color:#f5d894!important;font-weight:1000!important;font-size:15px!important}
+#game .moderator-name{color:#fff0d4!important;font-weight:950!important;font-size:14px!important}
+#game .moderator-caption,#game .moderator-owner-note{color:#bda77c!important;font-size:9px!important;letter-spacing:1px!important}
+#game .moderator-controls{display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important;margin-top:12px!important}
+#game .moderator-timer,#game .moderator-phase{
+ padding:10px 7px!important;border:1px solid #b78a45aa!important;border-radius:13px!important;background:#090807!important;
+}
+#game .moderator-timer span,#game .moderator-phase span{display:block!important;color:#bba77f!important;font-size:10px!important}
+#game .moderator-timer strong,#game .moderator-phase strong{display:block!important;margin-top:5px!important;color:#ffe2a0!important;font-size:17px!important;font-weight:1000!important}
+#game #timer{font-variant-numeric:tabular-nums!important}
+#game .royal-room-status{margin-top:10px!important;padding:8px!important;border:1px solid #a77a3b66!important;border-radius:11px!important;color:#f0d7a2!important;background:#080706!important;font-size:11px!important}
+#game .royal-divider{display:flex!important;align-items:center!important;gap:10px!important;margin:15px 4px!important;color:#f0cf88!important}
+#game .royal-divider span{height:1px!important;flex:1!important;background:linear-gradient(90deg,transparent,#b8873b,transparent)!important}
+#game .royal-players-heading{display:flex!important;justify-content:space-between!important;align-items:center!important;margin:12px 3px 9px!important}
+#game .royal-players-heading small{color:#b98b43!important;font-size:9px!important;letter-spacing:2px!important}
+#game .royal-players-heading h3{margin:4px 0!important;color:#f7dfa8!important;font-size:16px!important;font-weight:950!important}
+#game .royal-player-count{padding:6px 9px!important;border:1px solid #a77b3c!important;border-radius:999px!important;color:#e8ce96!important;background:#100c08!important;font-size:10px!important}
+#game .royal-players-frame{padding:8px!important;border:1px solid #b98b45aa!important;border-radius:17px!important;background:linear-gradient(145deg,#21170d,#080807)!important;box-shadow:inset 0 1px #fff1,0 10px 24px #0009!important}
+#game #players{display:flex!important;flex-direction:column!important;gap:7px!important;margin:0!important;padding:0!important;list-style:none!important}
+#game #players>li{min-width:0!important;padding:10px!important;border:1px solid #9b733b88!important;border-radius:13px!important;color:#f4e3bf!important;background:linear-gradient(110deg,#25190e,#0b0908 75%)!important;box-shadow:inset 0 1px #fff1!important}
+#game .club-control-panel,#game .royal-game-panel,#game .royal-bottom-bar{
+ margin:12px 0!important;padding:11px!important;border:1px solid #b78a45aa!important;border-radius:18px!important;
+ background:linear-gradient(145deg,#24190e,#090807 76%)!important;box-shadow:0 9px 23px #0009,inset 0 1px #fff1!important;
+}
+#game .club-auto-ready{display:grid!important;grid-template-columns:34px minmax(0,1fr)!important;gap:8px!important;align-items:center!important}
+#game .club-ready-icon{color:#ffe5a0!important;font-size:24px!important}
+#game .club-auto-ready strong{color:#f6dfa9!important;font-size:13px!important}
+#game .club-auto-ready small{display:block!important;color:#bba77f!important;font-size:10px!important;line-height:1.8!important}
+#game .royal-start-button,#game .royal-leave-button,#game .royal-moderator-actions button{
+ min-height:43px!important;border:1px solid #f1d28d!important;border-radius:12px!important;
+ color:#1b1005!important;background:linear-gradient(110deg,#985918,#ffe6a0 48%,#bd812b)!important;
+ box-shadow:0 0 14px #d69a353d,inset 0 1px #fff9!important;font-weight:950!important;
+}
+#game .royal-leave-button{width:100%!important;margin-top:9px!important;border-color:#9c3332!important;color:#ffe1dc!important;background:linear-gradient(110deg,#4c1014,#170809)!important;box-shadow:none!important}
+#game .royal-panel-heading{padding:9px!important;border-bottom:1px solid #a77a3b66!important;color:#f3d48f!important;font-weight:950!important;text-align:center!important}
+#game .mafia-narrator-panel,#game .royal-victory-panel,#game .royal-role-card,#game .royal-moderator-actions{
+ margin:10px 0!important;padding:12px!important;border:1px solid #bd914b!important;border-radius:15px!important;background:#0b0907!important;
+}
+#game .mafia-narrator-head,#game .victory-eyebrow{color:#e7c77f!important}
+#game .mafia-narrator-latest,#game .mafia-narrator-feed,#game #actionArea{color:#f0dfbd!important}
+#game .royal-role-card{background:radial-gradient(ellipse at 50% 0%,#704a2055,transparent 65%),#0b0907!important}
+#game .royal-role-card strong{color:#ffe4a0!important;font-size:20px!important}
+#game .royal-bottom-bar{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+#game .royal-chat-title,#game .royal-voice-title{margin-bottom:8px!important;color:#f2d38e!important;font-weight:950!important}
+#game .royal-chat-messages{max-height:230px!important;overflow-y:auto!important;border:1px solid #8e6a36!important;border-radius:12px!important;background:#050505!important}
+#game .royal-chat-compose{display:flex!important;gap:7px!important;margin-top:8px!important}
+#game .royal-chat-compose input{min-width:0!important;min-height:44px!important;border:1px solid #a77a3b!important;border-radius:11px!important;color:#fff0d4!important;background:#090807!important}
+#game .royal-chat-compose button{width:46px!important;border:1px solid #f0d18b!important;border-radius:11px!important;color:#1b1005!important;background:linear-gradient(145deg,#ffe6a0,#bd812b)!important}
+#game .royal-voice-area{text-align:center!important}
+#game .royal-ptt-button{width:76px!important;height:76px!important;border:2px solid #ffe6a0!important;border-radius:50%!important;color:#ffe6a0!important;background:radial-gradient(circle,#513415,#100b07)!important;box-shadow:0 0 0 5px #d69a3522,0 0 23px #d69a3566!important;touch-action:none!important}
+#game .royal-voice-status{margin:8px!important;color:#cdb78b!important;font-size:10px!important}
+#game .royal-audio-enable{min-height:39px!important;padding:8px 13px!important;border:1px solid #ad813f!important;border-radius:11px!important;color:#f2d89e!important;background:#171008!important}
+#game .royal-footer{text-align:center!important;color:#e7c77f!important;font-weight:950!important;letter-spacing:2px!important}
+#game .royal-footer small{display:block!important;margin-top:5px!important;color:#a98c5c!important;font-size:9px!important}
+@media(max-width:370px){
+ #game{width:calc(100% - 6px)!important;padding:4px!important}
+ #game .royal-room{padding:7px!important}
+ #game .royal-header-tools{gap:5px!important}
+ #game .royal-room-code,#game .royal-online-identity{padding:6px!important;font-size:9px!important}
+ #game .moderator-seat{padding:12px 8px!important}
+ #game .royal-players-frame{padding:5px!important}
+ #game .club-control-panel,#game .royal-game-panel,#game .royal-bottom-bar{padding:8px!important}
+}
+@media(prefers-reduced-motion:reduce){#game *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
